@@ -712,7 +712,8 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 /* ‏واليومُ الفارغُ «+» هادئ: يظهر بحبرٍ خافت، ويقوى عند المرور والتركيز */
 .rv-cd-add{display:flex; align-items:center; justify-content:center; align-self:flex-end; margin-top:auto; min-width:var(--tap); min-height:var(--tap);
   border-radius:var(--r-inline); color:var(--ink-2); text-decoration:none; font-size:var(--t-body); opacity:.7}
-.rv-cd-add:hover,.rv-cd-add:focus-visible{opacity:1; color:var(--accent); background:var(--surface)}
+.rv-cd-add:focus-visible{opacity:1; color:var(--accent); background:var(--surface)}
+@media (hover:hover){.rv-cd-add:hover{opacity:1; color:var(--accent); background:var(--surface)}}
 .rv-cd-w{display:none}
 @media(hover:hover){.rv-mini:hover{border-color:var(--field); color:var(--ink)}}
 /* ── لوحُ البطاقة (D-330): «<dialog>» بجانب الشاشة على العريض، وورقةٌ من الأسفل على الهاتف ── */
@@ -880,7 +881,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-said{margin-inline-start:auto; font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--ink-2)}
 .cr-form{display:grid; gap:var(--s-3)}
 .cr-note{display:grid; gap:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
-.cr-note textarea{width:100%; font:inherit; font-size:var(--t-ui); line-height:var(--lh-ui); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
+.cr-note textarea{width:100%; font:inherit; font-size:var(--t-body); line-height:var(--lh-body); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
 .cr-acts{display:flex; flex-wrap:wrap; gap:var(--s-2)}
 .cr-all{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3)}
 .cr-hero{gap:var(--s-3)}
