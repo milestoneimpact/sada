@@ -39,6 +39,7 @@ import { COMMAND_SCRIPT } from '../../routes/ui/command'
 import { CONFIRM_SCRIPT, COPY_SCRIPT, DENSITY_SCRIPT, IMG_SCRIPT, KIT_SCRIPT, THEME_SCRIPT, TZ_SCRIPT, ERRSUM_SCRIPT, SIZE_SCRIPT, SHORTCUTS_SCRIPT, SIGNOUT_SCRIPT, TIP_SCRIPT, MOTION_SCRIPT, RAIL_SCRIPT } from '../../routes/ui/scripts'
 import { WEB_VITALS_IIFE } from './vendor/webVitals'
 import { artAt } from '../../routes/ui/art'
+import { PLAN_REVIEW_SCRIPT } from '../../routes/ui/planReviewScript'
 
 /**
  * بصمةٌ متزامنة — **مفتاحُ تخبئةٍ لا حارس**.
@@ -131,6 +132,7 @@ export interface ScriptAsset {
 
 let ui: ScriptAsset | null = null
 let panel: ScriptAsset | null = null
+let review: ScriptAsset | null = null
 
 /** ما تحمله كلُّ صفحة: الثيمُ والكثافةُ والنسخُ وسلوكُ العُدّة ولوحةُ الأوامر والوقت. */
 /**
@@ -184,10 +186,22 @@ export function panelScript(): ScriptAsset {
   return panel
 }
 
+/**
+ * ‏سكربتُ شاشة الخطّة (D-456): كان سطرًا بـ`nonce` (‏12.6KB مضغوطًا من سقف ‏16KB)، **وهو ثابتٌ حرفًا** لا يتبدّل بالطلب —
+ * ‏فصار أصلًا ببصمةٍ كسكربت اللوحة، ووزنُ الشاشة وسمُها وحدَه.
+ */
+export function reviewScript(): ScriptAsset {
+  if (review === null) {
+    const body = stripJs(PLAN_REVIEW_SCRIPT)
+    review = { path: `/a/r.${fingerprint(body)}.js`, body }
+  }
+  return review
+}
+
 /** ما يُخدَم من `/a/…` بمساره — أو لا شيء. */
 export function assetAt(path: string): { readonly body: string; readonly type: string } | null {
   if (path === STYLE_PATH) return { body: STYLE_BODY, type: 'text/css; charset=utf-8' }
-  for (const a of [uiScript(), panelScript()]) {
+  for (const a of [uiScript(), panelScript(), reviewScript()]) {
     if (path === a.path) return { body: a.body, type: 'text/javascript; charset=utf-8' }
   }
   // ‏‏ورسومُ البدء (D-455): ملفّاتٌ ببصمتها، فتصحّ لها «immutable» كالورقة

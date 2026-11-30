@@ -27,7 +27,7 @@ import { spreadScreen } from '../src/routes/ui/spreadView'
 import { importsScreen, monthJourneyCard, monthScreen } from '../src/routes/ui/planMonthView'
 import { approvalLine, monthJourney } from '../src/lib/plan/month'
 import { PLAN_NEW_SCRIPT, planNewScreen } from '../src/routes/ui/planNewView'
-import { PLAN_REVIEW_SCRIPT, planReviewScreen } from '../src/routes/ui/planReviewView'
+import { reviewScriptTag, planReviewScreen } from '../src/routes/ui/planReviewView'
 import { PLAN_BUILD_SCRIPT, planBuildScreen } from '../src/routes/ui/planBuildView'
 import { libraryScreen } from '../src/routes/ui/libraryView'
 import { packageScreen } from '../src/routes/ui/packageView'
@@ -547,7 +547,7 @@ writeAudited(
   )
   writeAudited(
     '/tmp/screen-plan-review.html',
-    soloPage('صدى — راجع الخطّة', { href: '/panel#posts', label: 'المنشورات' }, planReviewScreen(reviewSample, null, { week: '1', orgName: 'ميلستون', authors: { linkedin: 'عمر', x: 'عمر' } }), 'n', PLAN_REVIEW_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
+    soloPage('صدى — راجع الخطّة', { href: '/panel#posts', label: 'المنشورات' }, planReviewScreen(reviewSample, null, { week: '1', orgName: 'ميلستون', authors: { linkedin: 'عمر', x: 'عمر' } }) + reviewScriptTag('n'), 'n', '', buildCommands({ onPanel: false }), soloNav('plan')),
   )
   writeAudited(
     '/tmp/screen-plan-doc.html',

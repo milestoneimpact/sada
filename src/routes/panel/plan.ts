@@ -18,7 +18,7 @@ import type { PlanImageStyle } from '../../lib/plan/prompt'
 import { generateForPost } from '../../lib/image/job'
 import { autoImageRoom } from '../../lib/image/auto'
 import { reviewModel, addItem, delayItem, dropItem, moveItem, pinPlan, settlePlan, undoItem } from '../../lib/plan/review'
-import { PLAN_REVIEW_SCRIPT, planReviewScreen, planSheet, SHARE_LINK_SCRIPT, shareLinkBox, weekOfDay } from '../ui/planReviewView'
+import { reviewScriptTag, planReviewScreen, planSheet, SHARE_LINK_SCRIPT, shareLinkBox, weekOfDay } from '../ui/planReviewView'
 import { postEditScreen } from '../ui/postEditView'
 import { COUNT_SCRIPT } from '../ui/scripts'
 import { vtName } from '../ui/parts'
@@ -771,12 +771,12 @@ plan.get('/panel/plan/review', async (c) => {
   const checked = planChecks(await reviewCheckInput(c.env.DB, org, model, await storedZone(c.env.DB), new Date()), await readRules(c.env.DB, org))
   const strip = checksStrip({ findings: checked, planId: current.id, w: c.req.query('w') ?? '', canFix: allows(session.record.role ?? 'owner', 'publisher') })
   const body = pkgBadge + strip + planReviewScreen(model, zone ?? null, { week: c.req.query('w') ?? null, now: new Date(), orgName: orgRow?.name ?? 'خطّتي', authors, share, verdicts,
-    filter: { only: c.req.query('only') ?? null, day: c.req.query('d') ?? null }, seatedIdeas: (await seatedIdeaPosts(c.env.DB, org, current.id)).length }) +
+    filter: { only: c.req.query('only') ?? null, day: c.req.query('d') ?? null }, cal: c.req.query('cal') ?? null, add: c.req.query('add') ?? null, seatedIdeas: (await seatedIdeaPosts(c.env.DB, org, current.id)).length }) +
     (flash === null ? '' : flash.link !== undefined ? shareLinkBox(flash.text, flash.link)
       : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
   return page((nonce) =>
-    soloPage('صدى — راجع الخطّة', { href: panelHref('posts'), label: 'المنشورات', at: '/panel/plan/review' }, injectCsrf(body, session.record.csrf), nonce,
-      PLAN_REVIEW_SCRIPT + (flash?.link === undefined ? '' : SHARE_LINK_SCRIPT), buildCommands({ onPanel: false }), soloNav('plan')),
+    soloPage('صدى — راجع الخطّة', { href: panelHref('posts'), label: 'المنشورات', at: '/panel/plan/review' }, injectCsrf(body, session.record.csrf) + reviewScriptTag(nonce), nonce,
+      flash?.link === undefined ? '' : SHARE_LINK_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
 })
 

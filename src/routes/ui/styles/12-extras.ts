@@ -697,12 +697,23 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .rv-share > summary{list-style:none}
 .rv-share > summary::-webkit-details-marker{display:none}
 .rv-share[open]{flex-basis:100%; order:9; padding:var(--s-3); border:var(--bd-soft); border-radius:var(--r-control)}
-/* ‏حالُ المصغَّرة نقطةٌ بلونها، واسمُها نصٌّ لقارئ الشاشة بجانبها — اللونُ لا يقول وحدَه */
-.rv-st{flex:none; margin-inline-start:auto; width:var(--s-2); height:var(--s-2); border-radius:var(--r-pill); background:var(--ink-3)}
-.rv-mini[data-st=wait] .rv-st{background:var(--warn)}
-.rv-mini[data-st=set] .rv-st{background:var(--ok)}
-.rv-mini[data-st=done] .rv-st{background:var(--accent)}
-.rv-mini[data-st=bad] .rv-st{background:var(--bad)}
+/* ‏حالُ المصغَّرة (D-456): نقطةٌ بلونها وكلمتُها ظاهرةً بجانبها — اللونُ لا يقول وحدَه، والكلمةُ بحبر النصّ فتباينُها تباينُه في الثيمين */
+.rv-cal .rv-mini .rv-st{flex:none; margin-inline-start:auto; display:inline-flex; align-items:center; gap:var(--s-1); color:var(--ink-2); font-weight:600}
+.rv-st::before{content:""; width:var(--s-2); height:var(--s-2); border-radius:var(--r-pill); background:var(--ink-3)}
+.rv-mini[data-st=wait] .rv-st::before{background:var(--warn)}
+.rv-mini[data-st=set] .rv-st::before{background:var(--ok)}
+.rv-mini[data-st=done] .rv-st::before{background:var(--accent)}
+.rv-mini[data-st=bad] .rv-st::before{background:var(--bad)}
+.rv-cal .rv-mini .rv-mini-t{color:var(--ink); font-weight:400; font-size:var(--t-small); line-height:var(--lh-small)}
+/* ‏منظارُ التقويم (D-456): رابطان بشكل المقطع — الشهرُ والأسبوع */
+.rv-calv{display:inline-flex; gap:var(--s-0); padding:var(--s-0); margin-top:var(--s-3); background:var(--surface-2); border-radius:var(--r-control)}
+.rv-calv a{display:inline-flex; align-items:center; min-height:var(--tap); padding:0 var(--s-4); border-radius:var(--r-control); color:var(--ink-2); text-decoration:none; font-weight:600}
+.rv-calv a[aria-current]{background:var(--surface); color:var(--ink); box-shadow:var(--sh-1)}
+/* ‏واليومُ الفارغُ «+» هادئ: يظهر بحبرٍ خافت، ويقوى عند المرور والتركيز */
+.rv-cd-add{display:flex; align-items:center; justify-content:center; align-self:flex-end; margin-top:auto; min-width:var(--tap); min-height:var(--tap);
+  border-radius:var(--r-inline); color:var(--ink-2); text-decoration:none; font-size:var(--t-body); opacity:.7}
+.rv-cd-add:hover,.rv-cd-add:focus-visible{opacity:1; color:var(--accent); background:var(--surface)}
+.rv-cd-w{display:none}
 @media(hover:hover){.rv-mini:hover{border-color:var(--field); color:var(--ink)}}
 /* ── لوحُ البطاقة (D-330): «<dialog>» بجانب الشاشة على العريض، وورقةٌ من الأسفل على الهاتف ── */
 .rv-sheet{position:fixed; inset-block:0; inset-inline:auto 0; margin:0; width:min(100%,30rem); max-width:none; height:100%; max-height:none; padding:0;
@@ -738,6 +749,8 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
   .rv-cal.is-board{display:flex; flex-direction:column}
   .rv-cal.is-board .rv-wd,.rv-cal.is-board .rv-cd:not(.is-on){display:none}
   .rv-cal.is-board .rv-cd{padding:var(--s-2); gap:var(--s-1)}
+  /* ‏وفي قائمة الهاتف اسمُ اليوم بجانب رقمه (D-456): «8 أحد» لا «8» وحدَه */
+  .rv-cal.is-board .rv-cd-w{display:inline; flex:1; margin-inline-start:var(--s-2); color:var(--ink-2)}
   .rv-sheet{inset-block:auto 0; inset-inline:0; width:100%; height:auto; max-height:92%; border-inline-start:0; border-top:var(--bd); border-radius:var(--r-sheet) var(--r-sheet) 0 0}
   /* ‏والمعاينةُ داخل بطاقةٍ أضيقُ من عرض المنصّة عند 320: شريطُ أفعال LinkedIn يفيض بـ2px بالخطّ الأكبر — فتأخذ من حشوة البطاقة */
   .rv-pv{margin-inline:calc(-1 * var(--s-3))}

@@ -236,10 +236,12 @@ describe('بندٌ بمعرّفه، ولكلّ منصّةٍ صورتُها (D-32
   it('كلُّ بندٍ ببطاقة مسوّدته، و«اعتمد» على أحدهما يجدوله في موعده وحدَه — والآخرُ ينتظر', async () => {
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
+    // ‏والتقويمُ يحمل أوائلَ النصّ في مصغَّراته (D-456): الترتيبُ يُقرأ في البطاقات تحته
+    const days = html.slice(html.indexOf('class="rv-days"'))
     // ‏ترتيبُ الإدراج عكسُ ترتيب البنود: المطابقةُ بالمعرّف لا بأوّل مسوّدةٍ للمصدر والمنصّة
-    expect(html.indexOf('نصُّ منشور الصباح')).toBeLessThan(html.indexOf('نصُّ منشور المساء'))
-    expect(html.indexOf('id="c-0"')).toBeLessThan(html.indexOf('نصُّ منشور الصباح'))
-    expect(html.indexOf('نصُّ منشور الصباح')).toBeLessThan(html.indexOf('id="c-1"'))
+    expect(days.indexOf('نصُّ منشور الصباح')).toBeLessThan(days.indexOf('نصُّ منشور المساء'))
+    expect(days.indexOf('id="c-0"')).toBeLessThan(days.indexOf('نصُّ منشور الصباح'))
+    expect(days.indexOf('نصُّ منشور الصباح')).toBeLessThan(days.indexOf('id="c-1"'))
     // ‏«بلا صورة» لـ X لا تُعَدّ نقصًا، ورسمُ LinkedIn الفنّيُّ يُطلب بنوعه من زرّ البطاقة
     expect(html).toContain('2 بلا صورة')
     expect(html).toContain('name="style" value="illustration"')
