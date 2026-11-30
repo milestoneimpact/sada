@@ -5,6 +5,7 @@
 import { html, raw, type Html } from './html'
 import { nativePost } from './nativePost'
 import { button } from './components/button'
+import { field } from './components/field'
 import { cardClass } from './components/card'
 import { ICON } from './icons'
 import { ART } from './art'
@@ -18,7 +19,7 @@ import { clock, dayKey, zoneName } from '../../lib/time/zone'
 /** كعكةُ منطقة العميل (D-428): على `/r` وحده، فلا تلتبس بـ`sada_tz` منطقةِ المالك في اللوحة. */
 export const CLIENT_TZ_COOKIE = 'sada_ctz'
 export const CLIENT_TZ_SCRIPT = '(function(){try{var tz=Intl.DateTimeFormat().resolvedOptions().timeZone||\'\';' +
-  'if(tz!==\'\')document.cookie=\'' + CLIENT_TZ_COOKIE + '=\'+encodeURIComponent(tz)+\'; Path=/r; SameSite=Strict; Max-Age=86400\'+' +
+  'if(tz!==\'\')document.cookie=\'' + CLIENT_TZ_COOKIE + '=\'+encodeURIComponent(tz)+\'; Path=\'+(location.pathname.indexOf(\'/c/\')===0?\'/c\':\'/r\')+\'; SameSite=Strict; Max-Age=86400\'+' +
   '(location.protocol===\'https:\'?\'; Secure\':\'\');}catch(e){}})();'
 
 /**
@@ -53,7 +54,10 @@ export interface ClientReviewData {
   readonly zone: string | null
   /** منطقةُ متصفّح العميل إن عُرفت (`sada_ctz`) — وإلّا فمنطقةُ المالك. */
   readonly clientZone: string | null
-  readonly expiresAt: string
+  /** آخرُ يومٍ يعمل فيه الرابط — و`null` لرابط العميل الدائم (D-460). */
+  readonly expiresAt: string | null
+  /** مسارُ الصفحة: ‏`/r/<رمز>` لرابط الخطّة، و`/c/<رمز>` أو `/c/e/<رمز>` لرابط العميل (D-460). الغيابُ ‏`/r/<رمز>`. */
+  readonly base?: string
   readonly saved: boolean
   /**
    * ‏أيُّ منشورٍ يُعرض (D-457): رقمُه من `?i=`، أو `'end'` لشاشة «شكرًا» — و`null` يعني «أوّلُ ما لا رأيَ فيه، وإلّا فشكرًا».
@@ -69,6 +73,8 @@ export function clientAt(at: ClientReviewData['at'], shown: readonly ClientCard[
   return first === -1 ? 'end' : first
 }
 
+const baseOf = (d: ClientReviewData): string => d.base ?? '/r/' + d.token
+
 const SAID: Readonly<Record<VerdictRow['verdict'], string>> = { approve: 'وافقتَ عليه', changes: 'طلبتَ تعديله' }
 
 function item(c: ClientCard, d: ClientReviewData, n: number): Html {
@@ -80,7 +86,7 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
   const v = d.verdicts.get(c.card.key)
   const media = c.card.mediaId === null || c.mediaSrc === null ? null
     : { id: c.card.mediaId, mime: c.card.mediaMime ?? 'image/png', composed: true, width: c.card.mediaWidth ?? null, height: c.card.mediaHeight ?? null, src: c.mediaSrc }
-  const action = '/r/' + d.token
+  const action = baseOf(d)
   return html`<article class="${cardClass()} cr-item" id="i${String(n)}"${v === undefined ? '' : raw(' data-verdict="' + v.verdict + '"')}>
     <div class="cr-head"><b>${platformLabel(it.platform as never)}</b><span class="ago">${dayLabel(when.day)} · ${when.label}</span>
       ${v === undefined ? html`` : html`<span class="cr-said">${SAID[v.verdict]}</span>`}</div>
@@ -101,7 +107,7 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
  * ‏**التنقّلُ بلا سكربت** (D-457): «السابق» و«التالي» رابطان إلى `?i=` — يعملان في كلّ متصفّح، ويُحفظ الموضعُ في العنوان.
  */
 function pager(d: ClientReviewData, n: number, total: number): Html {
-  const href = (i: number | 'end'): string => '/r/' + d.token + '?i=' + String(i)
+  const href = (i: number | 'end'): string => baseOf(d) + '?i=' + String(i)
   return html`<nav class="cr-pager" aria-label="التنقّل بين المنشورات">
     ${n === 0 ? html`<span class="cr-pg-gap"></span>` : html`<a class="tap cr-pg" rel="prev" href="${href(n - 1)}">${raw(ICON.back)}<span>السابق</span></a>`}
     <span class="cr-pos" aria-current="step">المنشور ${String(n + 1)} من ${String(total)}</span>
@@ -118,9 +124,9 @@ function thanks(d: ClientReviewData, shown: readonly ClientCard[]): Html {
     <p class="m-0">${left === -1 ? 'وصل رأيُك في كلّ المنشورات إلى الفريق.' : 'وصل ما قلتَه إلى الفريق، وبقيت منشوراتٌ بلا رأي.'} ${NOT_NOW}</p>
     <ol class="cr-sum">${shown.map((c, n) => {
       const v = d.verdicts.get(c.card.key)
-      return html`<li><a class="tap" href="${'/r/' + d.token + '?i=' + String(n)}">المنشور ${String(n + 1)} · ${platformLabel(c.card.item.platform as never)}</a> — ${v === undefined ? 'بلا رأيٍ بعد' : SAID[v.verdict]}</li>`
+      return html`<li><a class="tap" href="${baseOf(d) + '?i=' + String(n)}">المنشور ${String(n + 1)} · ${platformLabel(c.card.item.platform as never)}</a> — ${v === undefined ? 'بلا رأيٍ بعد' : SAID[v.verdict]}</li>`
     })}</ol>
-    ${left === -1 ? html`` : html`<p class="m-0">${raw(button({ label: 'أكمل المراجعة', href: '/r/' + d.token + '?i=' + String(left), variant: 'primary' }))}</p>`}
+    ${left === -1 ? html`` : html`<p class="m-0">${raw(button({ label: 'أكمل المراجعة', href: baseOf(d) + '?i=' + String(left), variant: 'primary' }))}</p>`}
   </section>`
 }
 
@@ -140,11 +146,12 @@ export function clientReviewScreen(d: ClientReviewData): string {
       <p class="ph-lede m-0">كلُّ منشورٍ كما سيظهر في منصّته، واحدًا بعد واحد. قل «موافق» أو «أطلب تعديلًا» واكتب ما تريد تغييره — يصل إلى الفريق فورًا.</p>
       <div class="ph-kpis">
         <div class="ph-kpi"><b>${String(done)}<em> / ${String(shown.length)}</em></b><span>قلتَ فيها رأيك</span></div>
-        <div class="ph-kpi"><b>${dayLabel(d.expiresAt.slice(0, 10))}</b><span>آخرُ يومٍ يعمل فيه الرابط</span></div>
+        ${d.expiresAt === null ? html`<div class="ph-kpi"><b>دائم</b><span>رابطُك يفتح كلَّ خطّةٍ جديدة</span></div>`
+          : html`<div class="ph-kpi"><b>${dayLabel(d.expiresAt.slice(0, 10))}</b><span>آخرُ يومٍ يعمل فيه الرابط</span></div>`}
       </div>
     </header>
     ${d.saved ? html`<p class="cr-saved" role="status">حُفظ رأيك. شكرًا لك.</p>` : html``}
-    ${pending < 2 ? html`` : approveAll(d.token, pending)}
+    ${pending < 2 ? html`` : approveAll(baseOf(d), pending)}
     ${shown.length === 0
       ? html`<div class="${cardClass()}"><h2 class="m-0">لا منشوراتَ مكتوبةً بعد</h2><p class="hint m-0">افتح الرابطَ نفسَه لاحقًا: تظهر هنا حين تُكتب.</p></div>`
       : cur === null || at === 'end' ? thanks(d, shown)
@@ -158,8 +165,8 @@ export function clientReviewScreen(d: ClientReviewData): string {
  * **«اعتمد الكلّ»** (D-453): نموذجٌ واحدٌ بلا سكربت يكتب «موافق» لكلّ بندٍ لم يقل فيه العميلُ رأيًا بعد — وما طلب تعديلَه
  * يبقى كما هو. والقرارُ على بصمة كلّ بندٍ كما لو ضُغط «موافق» عليه، فحارسُ الجدولة (D-412/D-425) يقرؤه كما يقرأ الواحد.
  */
-function approveAll(token: string, pending: number): Html {
-  return html`<form method="POST" action="${'/r/' + token}" class="${cardClass()} cr-all">
+function approveAll(action: string, pending: number): Html {
+  return html`<form method="POST" action="${action}" class="${cardClass()} cr-all">
     <input type="hidden" name="all" value="1"><input type="hidden" name="verdict" value="approve">
     <p class="m-0"><b>${String(pending)} منشوراتٍ بانتظار رأيك.</b> إن رضيتَها كلَّها فاعتمدها بضغطةٍ واحدة — وما طلبتَ تعديلَه يبقى كما هو.</p>
     ${raw(button({ label: 'اعتمد الكلّ', variant: 'primary', type: 'submit', icon: ICON.check }))}
@@ -171,4 +178,23 @@ export function clientReviewGone(): string {
   return html`<main class="cr-page"><div class="${cardClass()}">
     <h1 class="m-0">هذا الرابطُ لم يعد يعمل</h1>
     <p class="hint m-0">انتهت مدّتُه أو أُلغي أو صارت للخطّة نسخةٌ أحدث. اطلب من الفريق رابطًا جديدًا.</p></div></main>`.value
+}
+
+/**
+ * **بابُ العودة بالبريد** (D-460): العميلُ يكتب بريدَه، فإن سجّله الفريقُ له وصله رابطُ دخول. بلا كلمة مرور، وبلا سكربت،
+ * والجوابُ بعد الإرسال واحدٌ طابق البريدُ أم لا — فلا يُعلَم منه أيُّ العناوين مسجّل.
+ */
+export function clientEnterScreen(d: { readonly sent: boolean; readonly gone?: boolean }): string {
+  return html`<main class="cr-page" data-surface="onboard"><div class="${cardClass()} stack">
+    <h1 class="m-0">${d.gone === true ? 'هذا الرابطُ لم يعد يعمل' : 'ادخل إلى صفحة مراجعتك'}</h1>
+    ${d.gone === true ? html`<p class="hint m-0">لعلّ الفريقَ جدّده أو ألغاه. اكتب بريدَك، فإن كان مسجّلًا لك وصلك رابطُ دخولٍ جديد.</p>` : html``}
+    ${d.sent
+      ? html`<p class="cr-saved m-0" role="status">إن كان هذا البريدُ مسجّلًا لدى الفريق فقد وصلك رابطُ دخولٍ يعمل سبعةَ أيّام. افتح بريدك.</p>`
+      : html`<form method="POST" action="/c" class="stack">
+      ${raw(field({ id: 'ce-email', label: 'بريدُك الذي سجّله الفريق',
+        control: '<input type="email" id="ce-email" name="email" required autocomplete="email" inputmode="email" dir="ltr" maxlength="254">' }))}
+      <div class="cr-acts">${raw(button({ label: 'أرسل لي رابطَ دخول', variant: 'primary', type: 'submit' }))}</div>
+    </form>`}
+    <p class="hint m-0">لا كلمةَ مرور: الرابطُ في بريدك هو الدخول.</p>
+  </div></main>`.value
 }

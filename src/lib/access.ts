@@ -140,6 +140,8 @@ const RULES: readonly (readonly [RegExp, Role])[] = [
   // ‏و«تراجَع» في إشعار الجدولة (D-324) لمن يجدول: يعيد ما فعله قبل ثوانٍ
   [/^\/panel\/drafts\/undo-schedule$/, 'publisher'],
   [/^\/panel\/client\/report\/send$/, 'publisher'],
+  // ‏رابطُ العميل الدائم (D-460) كرابط الخطّة: إنشاؤه وتدويره وإلغاؤه وتذكيرُه وبريدُ العودة لمن يعتمد
+  [/^\/panel\/client\/(link|link\/revoke|link\/remind|contact)$/, 'publisher'],
   // ‏والحذفُ (D-322) لمن يعتمد: المسوّدةُ والمقطعُ وصورةُ الأصول، و«تراجَع» عنها — والمصدرُ للمدير كإضافته (سطرُ «sources» أعلاه)
   [/^\/panel\/(drafts\/delete|uploads\/[^/]+\/delete|assets\/delete|trash\/restore)$/, 'publisher'],
   // ‏**وما يُنفق مالًا لمن يعتمد** (D-318): توليدُ الخطّة، والكتابةُ بالذكاء (من مصدرٍ أو فكرةٍ أو نصوصِ مقطع)، والصورُ،

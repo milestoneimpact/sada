@@ -6,9 +6,12 @@
  * - الرفضُ جوابٌ واحد بلا سبب (لا يوجد · انتهى · أُلغي · أحدث): لا يُعلَم من الجواب أيُّ الرموز كان صحيحًا.
  * - والعميلُ لا ينشر ولا يعتمد: قرارُه يُكتب في `review_verdicts`، ويُسجَّل في السجلّ، ويظهر إشعارًا للمالك.
  */
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { Env } from '../env'
-import { clientIdentity, findLink, recordVerdict, verdictsFor, type ClientVerdict } from '../lib/clientReview'
+import { clientIdentity, findLink, recordVerdict, verdictsFor, type ClientVerdict, type ReviewLink } from '../lib/clientReview'
+import { findClientLink, findEntry, issueEntries, markOpened, normEmail, shadowReviewLink } from '../lib/clientLink'
+import { ipBucket } from '../lib/rateLimit'
+import { sendText } from '../lib/mail/send'
 import { validZone } from '../lib/time/zone'
 import { CLIENT_TZ_COOKIE, CLIENT_TZ_SCRIPT } from './ui/clientReviewView'
 import { latestPlan } from '../lib/plan/job'
@@ -17,7 +20,7 @@ import { ownerZone } from '../lib/time/ownerZone'
 import { signMediaToken } from '../lib/media/link'
 import { record } from '../lib/audit'
 import { shell } from './ui/shell'
-import { clientReviewGone, clientReviewScreen, type ClientCard } from './ui/clientReviewView'
+import { clientEnterScreen, clientReviewGone, clientReviewScreen, type ClientCard } from './ui/clientReviewView'
 import { page } from './panel/shared'
 
 /** صورةُ المعاينة: أيقونةُ صدى من الخادم نفسِه (`/icons/sada.png`، D-151) — لا CDN ولا صورةَ منشور. */
@@ -53,19 +56,29 @@ export function atOf(q: string | undefined): number | 'end' | null {
   return q !== undefined && /^\d{1,4}$/.test(q) ? Number(q) : null
 }
 
-review.get('/r/:token', async (c) => {
-  const now = new Date()
-  const link = await findLink(c.env.DB, c.req.param('token'), now)
-  if (link === null) return gone()
-  const plan = await latestPlan(c.env.DB, link.org)
-  if (plan === null || plan.id !== link.planId) return gone()
+/**
+ * ‏ما تحتاجه الصفحةُ من رابطها: المنظّمة، والخطّةُ التي يفتحها، ومسارُه، وصفُّ `review_links` الذي يُكتب عليه الرأي.
+ */
+interface Opened {
+  readonly org: string
+  readonly planId: string
+  readonly base: string
+  readonly expiresAt: string | null
+  readonly link: () => Promise<ReviewLink>
+}
+
+type C = Context<{ Bindings: Env }>
+
+async function show(c: C, o: Opened, now: Date): Promise<Response> {
+  const plan = await latestPlan(c.env.DB, o.org)
+  if (plan === null || plan.id !== o.planId) return gone()
   const [model, verdicts, zone, identity, accounts] = await Promise.all([
-    reviewModel(c.env.DB, link.org, plan),
-    verdictsFor(c.env.DB, link.org, plan.id),
+    reviewModel(c.env.DB, o.org, plan),
+    verdictsFor(c.env.DB, o.org, plan.id),
     ownerZone(c.env.DB, null),
-    clientIdentity(c.env.DB, link.org),
+    clientIdentity(c.env.DB, o.org),
     c.env.DB.prepare("SELECT platform, display_name FROM accounts WHERE org_id = ? AND status = 'active' ORDER BY id")
-      .bind(link.org).all<{ platform: string; display_name: string | null }>().then((r) => r.results).catch(() => []),
+      .bind(o.org).all<{ platform: string; display_name: string | null }>().then((r) => r.results).catch(() => []),
   ])
   const authors: Record<string, string> = {}
   for (const a of accounts) if (authors[a.platform] === undefined && a.display_name !== null) authors[a.platform] = a.display_name
@@ -74,33 +87,33 @@ review.get('/r/:token', async (c) => {
     mediaSrc: card.mediaId === null ? null : '/m/' + await signMediaToken(c.env.TOKEN_ENC_KEY, card.mediaId, now).catch(() => ''),
   })))
   const body = clientReviewScreen({
-    token: c.req.param('token'), orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
+    token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
-    expiresAt: link.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')),
+    expiresAt: o.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')),
   })
   // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
   const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
   // ‏العددُ للبنود التي لا رأيَ فيها بعدُ وحدها — كما يعدّها «اعتمد الكلّ»
   const posted = cards.filter((x) => x.card.post !== null)
   const waiting = posted.filter((x) => !verdicts.has(x.card.key)).length
-  const og = { url: base + '/r/' + c.req.param('token'), image: base + OG_IMAGE }
+  const og = { url: base + o.base, image: base + OG_IMAGE }
   const description = posted.length === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.'
     : waiting === 0 ? 'قلتَ رأيك في كلّ المنشورات — شكرًا لك.'
     : waitingPhrase(waiting) + ' بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
   const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description }))
   // ‏الرمزُ في العنوان: لا يُرسَل إلى موقعٍ آخر في «Referer»، ولا تُخزَّن الصفحةُ في وسيط
+  return privately(res)
+}
+
+function privately(res: Response): Response {
   res.headers.set('Referrer-Policy', 'no-referrer')
   res.headers.set('Cache-Control', 'no-store')
   return res
-})
+}
 
-review.post('/r/:token', async (c) => {
-  const now = new Date()
-  const token = c.req.param('token')
-  const link = await findLink(c.env.DB, token, now)
-  if (link === null) return gone()
-  const plan = await latestPlan(c.env.DB, link.org)
-  if (plan === null || plan.id !== link.planId) return gone()
+async function say(c: C, o: Opened, now: Date): Promise<Response> {
+  const plan = await latestPlan(c.env.DB, o.org)
+  if (plan === null || plan.id !== o.planId) return gone()
   let form: FormData
   try { form = await c.req.formData() } catch { form = new FormData() }
   const key = String(form.get('key') ?? '')
@@ -111,18 +124,96 @@ review.post('/r/:token', async (c) => {
   const anchor = atRaw === null ? '' : '&i=' + String(Number(atRaw[1]) + 1)
   if (verdict !== 'approve' && verdict !== 'changes') return c.text('قرارٌ غير معروف', 400)
   // ‏البندُ من هذه الخطّة وحدها — بصمةٌ لا تطابق بندًا قائمًا لا تُكتب
-  const model = await reviewModel(c.env.DB, link.org, plan)
+  const model = await reviewModel(c.env.DB, o.org, plan)
   if (all) {
     // ‏«اعتمد الكلّ» (D-453): الموافقةُ وحدها، وللبنود التي لا رأيَ فيها بعدُ وحدها — «أطلب تعديلًا» لا تُمحى بضغطةٍ جامعة
     if (verdict !== 'approve') return c.text('قرارٌ غير معروف', 400)
-    const said = await verdictsFor(c.env.DB, link.org, plan.id)
+    const said = await verdictsFor(c.env.DB, o.org, plan.id)
     const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key)).map((x) => x.key)
+    const link = await o.link()
     for (const k of keys) await recordVerdict(c.env.DB, link, k, 'approve', '', now)
     await record(c.env.DB, { actor: 'client', action: 'review.approve_all', target: plan.id, detail: String(keys.length) }, c.req.raw)
-    return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+    return new Response(null, { status: 303, headers: { Location: o.base + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
   }
   if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
-  await recordVerdict(c.env.DB, link, key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)
+  await recordVerdict(c.env.DB, await o.link(), key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)
   await record(c.env.DB, { actor: 'client', action: 'review.' + verdict, target: plan.id, detail: key }, c.req.raw)
-  return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1' + anchor, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+  return new Response(null, { status: 303, headers: { Location: o.base + '?saved=1' + anchor, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+}
+
+/** رابطُ الخطّة (D-353). */
+async function byPlanLink(c: C, now: Date): Promise<Opened | null> {
+  const token = c.req.param('token') ?? ''
+  const link = await findLink(c.env.DB, token, now)
+  return link === null ? null : { org: link.org, planId: link.planId, base: '/r/' + token, expiresAt: link.expiresAt, link: async () => link }
+}
+
+/** رابطُ العميل الدائم أو رابطُ دخوله بالبريد (D-460): يفتح أحدثَ خطّةٍ للعميل أيًّا كانت. */
+async function byClientLink(c: C, entry: boolean, now: Date): Promise<Opened | null> {
+  const token = c.req.param('token') ?? ''
+  const link = entry ? await findEntry(c.env.DB, token, now) : await findClientLink(c.env.DB, token)
+  if (link === null) return null
+  const plan = await latestPlan(c.env.DB, link.org)
+  if (plan === null) return null
+  return { org: link.org, planId: plan.id, base: (entry ? '/c/e/' : '/c/') + token, expiresAt: null, link: () => shadowReviewLink(c.env.DB, link, plan.id) }
+}
+
+function goneClient(): Response {
+  return privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: false, gone: true }), nonce), 404))
+}
+
+review.get('/r/:token', async (c) => {
+  const now = new Date()
+  const o = await byPlanLink(c, now)
+  return o === null ? gone() : show(c, o, now)
+})
+
+review.post('/r/:token', async (c) => {
+  const now = new Date()
+  const o = await byPlanLink(c, now)
+  return o === null ? gone() : say(c, o, now)
+})
+
+for (const entry of [false, true]) {
+  const path = entry ? '/c/e/:token' : '/c/:token'
+  review.get(path, async (c) => {
+    const now = new Date()
+    const o = await byClientLink(c, entry, now)
+    if (o === null) return goneClient()
+    const link = entry ? await findEntry(c.env.DB, c.req.param('token'), now) : await findClientLink(c.env.DB, c.req.param('token'))
+    if (link !== null) await markOpened(c.env.DB, link, now)
+    return show(c, o, now)
+  })
+  review.post(path, async (c) => {
+    const now = new Date()
+    const o = await byClientLink(c, entry, now)
+    return o === null ? goneClient() : say(c, o, now)
+  })
+}
+
+/** ‏بابُ العودة بالبريد (D-460). */
+review.get('/c', (c) => privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: c.req.query('sent') === '1' }), nonce))))
+
+/** ‏حدُّ الطلب: خمسةٌ في ربع ساعةٍ لكلّ عنوان (أو شبكة `/64`) — والزائدُ يُجاب بالجواب نفسِه ولا يُرسَل شيء. */
+export const ENTRY_MAX = 5
+
+review.post('/c', async (c) => {
+  let form: FormData
+  try { form = await c.req.formData() } catch { form = new FormData() }
+  const email = normEmail(String(form.get('email') ?? ''))
+  const done = new Response(null, { status: 303, headers: { Location: '/c?sent=1', 'Cache-Control': 'no-store' } })
+  const bucket = 'client-entry:' + ipBucket(c.req.raw)
+  const tries = Number(await c.env.KV.get(bucket).catch(() => null) ?? '0')
+  if (email === null || tries >= ENTRY_MAX) return done
+  await c.env.KV.put(bucket, String(tries + 1), { expirationTtl: 15 * 60 }).catch(() => undefined)
+  const entries = await issueEntries(c.env.DB, email)
+  const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
+  for (const e of entries) {
+    const name = (await clientIdentity(c.env.DB, e.org)).name
+    const r = await sendText(c.env.EMAIL, email, name + ' — رابطُ الدخول إلى صفحة مراجعتك',
+      'افتح هذا الرابط لترى منشورات ' + name + ' وتقول رأيك فيها. يعمل سبعةَ أيّام، ولا تشاركه.\n\n' + base + '/c/e/' + e.token + '\n')
+    // ‏السببُ وحده يُسجَّل — لا البريدُ ولا الرمز
+    await record(c.env.DB, { actor: 'client', action: 'client_link.entry', target: e.org, detail: r.sent ? 'أُرسل' : 'تعذّر: ' + r.reason, org: e.org }, c.req.raw)
+  }
+  return done
 })
