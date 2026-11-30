@@ -108,6 +108,14 @@ export async function journeyCounts(db: Db, org: string, now: Date, periods: rea
   }
 }
 
+/**
+ * ‏**هل جُدول شيءٌ قطّ؟** (D-449): في الطابور أو نُشر أو فشل بعد موعده. قبله لا دورةَ إرسالٍ تعني شيئًا للمالك،
+ * ‏فتنبيهاتُ التشغيل تنتظره.
+ */
+export function everScheduled(counts: JourneyCounts): boolean {
+  return total(counts, 'queued') + total(counts, 'published') + total(counts, 'failed') > 0
+}
+
 /** مجموعُ حالٍ على المنصّات كلّها. */
 export function total(counts: JourneyCounts, key: Exclude<keyof PlatformCounts, 'nextAt' | 'recentFailed'>): number {
   return Object.values(counts.perPlatform).reduce((n, p) => n + p[key], 0)
@@ -180,6 +188,11 @@ export interface HomeFacts {
   readonly scheduled?: readonly { readonly platform: string; readonly at: string }[]
   /** متى كُتب كلُّ منشورٍ من الستّين المرسومة (UTC) — لأعمدة الأيّام (D-265). */
   readonly written?: readonly string[]
+  /**
+   * ‏**تنبيهاتُ التشغيل صامتة** (D-449): لغير المدير، أو قبل أوّل منشورٍ مجدول. «النشر المجدول متوقّف» لا معنى له
+   * ‏ولا شيءَ مجدول، ولا يملك غيرُ المدير إصلاحَه — فلا يفتح اليومُ الأوّل على إنذار.
+   */
+  readonly opsQuiet?: boolean
 }
 
 export type StepState = 'done' | 'now' | 'waiting' | 'failed'
@@ -416,7 +429,7 @@ export function nextAction(f: HomeFacts, now: Date = new Date()): NextAction {
    * ‏والإرسالُ المتوقّف قبل الفشل: الفشلُ يُرى بسببه، والتوقّفُ صامت — كانت الحبّةُ
    * ‏خضراءَ و«خطوتك التالية» كما هي ودوراتُ النشر متوقّفةٌ منذ ثلاثة أيّام
    */
-  const stall = stalledDispatch(f.pulses)
+  const stall = f.opsQuiet === true ? null : stalledDispatch(f.pulses)
   if (stall !== null) {
     const when = stall.beat === null ? '' : relativeTime(stall.beat.at, now)
     return {

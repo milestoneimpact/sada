@@ -815,10 +815,10 @@ describe('هندسة نظرة عامّة (D-136 · D-232)', () => {
     const html = await (await app.request('/panel', withSession(cookie), env)).text()
     expect(html).toContain('<div class="card grid tiles c4">')
     const waiting = html.indexOf('<h2 id="hw-t">ما ينتظرك</h2>')
-    // ‏والكلفةُ بطاقةٌ برقمين، وما عداهما خلف «التفاصيل» (D-381 · SPEC-v1 §6.1)
-    const cost = html.indexOf('<h2 id="hc-t">الكلفة وما وقع</h2>', waiting)
+    // ‏والكلفةُ بطاقةٌ برقمين، وما عداهما خلف «التفاصيل» (D-381 · SPEC-v1 §6.1) — ولا رقمَ قبل أوّل كلفة (D-449)
+    const cost = html.indexOf('<h2 id="hc-t">ما وقع</h2>', waiting)
     expect(cost).toBeGreaterThan(waiting)
-    expect(html.slice(cost, html.indexOf('id="ops"', cost))).toMatch(/إنفاق اليوم[\s\S]*إنفاق 14 يومًا/)
+    expect(html.slice(cost, html.indexOf('id="ops"', cost))).not.toContain('إنفاق اليوم')
     const ops = html.indexOf('id="ops"', cost)
     const happened = html.indexOf('<h2>ما وقع اليوم</h2>', ops)
     const spend = html.indexOf('الإنفاق — 14 يومًا', happened)
@@ -4304,7 +4304,19 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
 
   it('وحبّة النظام من النبض: إرسال توقّف منذ أيّام يُقال في الرأس وفي «خطوتك التالية»', async () => {
     db.raw.exec(`INSERT INTO heartbeats (job, at, outcome) VALUES ('dispatch', datetime('now', '-3 days'), 'ok')`)
+    // ‏‏وقبل أوّل جدولةٍ تصمت (D-449): لا حبّةَ ولا «افحص الآلة» على حسابٍ لم يجدول شيئًا
+    const quiet = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(quiet).not.toContain('class="pill bad"')
+    expect(quiet).not.toContain('href="#machine"')
+    const id = crypto.randomUUID()
+    await db
+      .prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at, scheduled_at)
+                VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now'), datetime('now'))`)
+      .bind(id, `k-${id}`)
+      .run()
     const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    // ‏‏وتُقال مرّةً في الرأس لا في الرافدة أيضًا (D-449)
+    expect(html.match(/class="pill bad"/g)?.length).toBe(1)
     expect(html).toMatch(/<a class="pill bad" href="\/panel\/settings#machine"[^>]*><i class="led"><\/i>النشر متوقّف<\/a>/)
     // ‏والبطاقةُ في «النظام» بالإعدادات (D-221)، والمرساةُ تُتبَع إليها
     expect(html).not.toContain('id="machine"')
@@ -5602,6 +5614,13 @@ describe('المنظّمات من حساب الدخول', () => {
 describe('شريط اليوم الأوّل (D-227)', () => {
   it('أعلى الرئيسيّة حتّى يُفهَم أوّل مصدر، ثمّ يختفي', async () => {
     const cookie = await login()
+    // ‏‏وما دامت قائمةُ البدء يُطوى (D-449): حسابٌ ربط ونشر ولم يُحلَّل له مصدرٌ بعد
+    const pub = crypto.randomUUID()
+    await db
+      .prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at, scheduled_at)
+                VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now'), datetime('now'))`)
+      .bind(pub, `k-${pub}`)
+      .run()
     const before = await (await app.request('/panel', withSession(cookie), env)).text()
     expect(before).toContain('<div class="first-band" aria-hidden="true">')
     expect(before).toContain('data-echo="deep"')

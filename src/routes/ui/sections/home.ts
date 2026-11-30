@@ -179,6 +179,13 @@ export function activityCard(f: HomeFacts, now: Date): string {
   </div>`
 }
 
+/**
+ * ‏**كلمةُ الشدّة بجانب النقطة** (D-449 · WCAG 1.4.1): اللونُ وحدَه لا يقول «عاجل» لمن لا يميّز الأحمر من البرتقاليّ.
+ */
+export function sevWord(kind: 'bad' | 'warn' | 'ok'): string {
+  return kind === 'bad' ? '<b class="sev">عاجل:</b> ' : kind === 'warn' ? '<b class="sev">تنبيه:</b> ' : ''
+}
+
 const FR_MARK = {
   done: { g: '●', cls: 'ok', label: 'تمّت' },
   now: { g: '◍', cls: 'warn', label: 'الآن' },
@@ -274,9 +281,9 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   const deskN = Number(/data-desk-n>(\d+)</.exec(kpis)?.[1] ?? 0)
   const waitingN = Math.max(total(f.counts, 'draft'), deskN)
   const status = html`<p class="hello-status m-0">${waitingN > 0 ? html`<a href="#desk"><b class="num">${String(waitingN)}</b> بانتظار قرارك</a>` : html`<b class="num">${String(waitingN)}</b> بانتظار قرارك`} · <b class="num">${String(weekCount(f.scheduled ?? [], now))}</b> مجدولة هذا الأسبوع</p>`
-  const head = html`<div class="home-head"><div class="hello-t"><p class="hello m-0">${greeting(now, f.zone)}</p>${bare ? html`` : status}</div><span class="grow"></span>${raw(entry)}</div>`
-  const nextRow = repeated || idle ? '' : html`<li class="todo-next" data-tone="${next.tone}"><span class="dot ${next.tone}"></span>
-      <span><span class="next-k">خطوتُك التالية</span> ${next.text}</span>
+  const head = html`<div class="home-head"><div class="hello-t"><h1 class="hello m-0">${greeting(now, f.zone)}<span class="vh"> — الرئيسيّة</span></h1>${bare ? html`` : status}</div><span class="grow"></span>${raw(entry)}</div>`
+  const nextRow = repeated || idle ? '' : html`<li class="todo-next" data-tone="${next.tone}"><span class="dot ${next.tone}" aria-hidden="true"></span>
+      <span><span class="next-k">خطوتُك التالية</span> ${raw(sevWord(next.tone))}${next.text}</span>
       <span class="todo-go"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></span></li>`.value
   const rest = waiting.rest ?? []
   const rows = nextRow + waiting.rows
@@ -290,10 +297,11 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   </div>`
   // ‏‏**القرارُ قبل الصيانة** (D-431): ما ينتظر قرارك أوّلًا حين يكون، فـ«اعتمد · غدًا» في الشاشة الأولى على الهاتف
   const deskFirst = kpis !== ''
+  // ‏‏**والبدءُ أوّلُ بطاقة** ما دام لم يكتمل (D-449): كان ثانيًا تحت حدّ الشاشة، والشريطُ السفليُّ يغطّيه على الهاتف
   return `${head.value}
+  ${run === null ? '' : firstRunCard(run, f, now)}
   ${deskFirst ? kpis : ''}
   ${box.value}
-  ${run === null ? '' : firstRunCard(run, f, now)}
   ${bare ? '' : stats(f)}
   ${/* ‏وطابورُ القرار بعد الأرقام (§6.1): بطاقةٌ بمنشورين كاملين كانت تدفع الأرقامَ تحت الطيّة، والخطوةُ الأولى في «ما ينتظرك» أصلًا */''}
   ${deskFirst ? '' : kpis}

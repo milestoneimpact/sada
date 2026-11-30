@@ -57,7 +57,7 @@ describe('لوحة القيادة (D-194)', () => {
     const html = homeTop(facts({ zone: 'Asia/Riyadh', counts: { perPlatform: {
       x: { draft: 3, approved: 0, queued: 2, published: 5, failed: 1, recentFailed: 1, nextAt: null } }, publishedWeek: 4 } }), NOW)
     // ‏‏D-355: التحيّةُ في رأس الرئيسيّة
-    expect(html).toContain('<p class="hello m-0">نهارك سعيد</p>')
+    expect(html).toContain('<h1 class="hello m-0">نهارك سعيد<span class="vh"> — الرئيسيّة</span></h1>')
     expect(html.match(/class="hs-n num">(\d+)</g)!.map((m) => m.replace(/\D/g, ''))).toEqual(['3', '2', '4', '1'])
   })
   it('أعمدة الأيّام من تواريخ الكتابة الحقيقيّة، وبلا شيء رسمٌ فارغ لا أعمدة مسطّحة', () => {
@@ -106,8 +106,8 @@ describe('قائمةُ البدء في الرئيسيّة (D-326 · خطّة ا�
     expect(html).toMatch(/data-fr-count>الخطوة 1 من 3</)
     expect(html).toContain('<progress max="3" value="0"')
     for (const p of ['linkedin', 'x', 'instagram']) expect(html).toContain(`href="${setupHref(p)}"`)
-    // ‏والخطوةُ التالية تبقى أوّلَ الرئيسيّة بزرّها الأوّليّ الواحد، والقائمةُ بعدها بلا زرٍّ أوّليّ
-    expect(html.indexOf('خطوتُك التالية')).toBeLessThan(html.indexOf('id="first-run"'))
+    // ‏‏والقائمةُ أوّلُ بطاقة (D-449)، و«خطوتُك التالية» بزرّها الأوّليّ الواحد بعدها، والقائمةُ بلا زرٍّ أوّليّ
+    expect(html.indexOf('id="first-run"')).toBeLessThan(html.indexOf('خطوتُك التالية'))
     const list = html.slice(html.indexOf('id="first-run"'), html.indexOf('</ol>', html.indexOf('id="first-run"')))
     expect(list).not.toContain('btn-primary')
   })
