@@ -54,4 +54,13 @@ describe('نظرةُ الوكالة (D-463)', () => {
     expect(mine.map((r) => r.id)).toEqual(['org_b'])
     expect(byNeed(await agencyOverview(db, NOW)).map((r) => r.id).slice(0, 2)).toEqual(['org_a', 'org_b'])
   })
+
+  it('ردٌّ بصيغة ISO صباحًا لا يُسقط رابطًا أُرسل ظهرَ اليوم نفسه (D-463)', async () => {
+    const db = seed()
+    db.raw.exec(`INSERT INTO review_links (id, org_id, plan_id, token_hash, created_by, created_at, expires_at, revoked_at) VALUES
+      ('ld', 'org_b', 'pb', 'h4', 'owner', '2026-11-26 10:00:00', '2026-12-06T00:00:00.000Z', NULL)`)
+    db.raw.exec(`UPDATE review_verdicts SET at = '2026-11-26T08:00:00.000Z' WHERE link_id = 'lb'`)
+    const rows = await agencyOverview(db, NOW)
+    expect(rows.find((r) => r.id === 'org_b')).toMatchObject({ client: 1 })
+  })
 })

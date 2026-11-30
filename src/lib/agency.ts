@@ -27,7 +27,7 @@ export const AGENCY_SQL = `SELECT o.id, o.name, o.is_demo,
     (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'draft') AS decide,
     (SELECT COUNT(DISTINCT l.plan_id) FROM review_links l
       WHERE l.org_id = o.id AND l.revoked_at IS NULL AND l.expires_at > ?1 AND l.created_by <> 'client-link'
-        AND NOT EXISTS (SELECT 1 FROM review_verdicts v WHERE v.org_id = o.id AND v.plan_id = l.plan_id AND v.at >= l.created_at)) AS client,
+        AND NOT EXISTS (SELECT 1 FROM review_verdicts v WHERE v.org_id = o.id AND v.plan_id = l.plan_id AND replace(substr(v.at, 1, 19), 'T', ' ') >= replace(substr(l.created_at, 1, 19), 'T', ' '))) AS client,
     (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'queued'
         AND replace(substr(p.scheduled_at, 1, 19), 'T', ' ') >= ?2 AND replace(substr(p.scheduled_at, 1, 19), 'T', ' ') < ?3) AS week,
     (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'failed') AS failed
