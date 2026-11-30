@@ -120,12 +120,21 @@ describe('جدول النشر (D-386)', () => {
     // ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455): إلى بطاقة البدء، ولحظةُ أوّل اعتمادٍ مرسومةٌ هناك
     db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0006-4000-8000-000000000006', 'linkedin', 'text', '${TEXT} مرّة', 'draft', 'k6', 'a1', '2026-01-02 10:00:00')`)
     const home = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0006-4000-8000-000000000006', do: 'approve', back: 'home' }), headers: { Cookie: cookie } }, env)
-    expect(home.headers.get('Location')).toBe('/panel#first-run')
+    // ‏‏والخطّةُ موضوعةٌ فالاعتمادُ أتمّ البدءَ ولا بطاقةَ تُرسم (D-458): إلى بطاقة المنشور، لا مرساةٍ ميّتة
+    expect(home.headers.get('Location')).toBe('/panel#s-0a1b2c3d-0006-4000-8000-000000000006')
     const f = form({ _csrf: csrf, id: '0a1b2c3d-0001-4000-8000-000000000001', back: 'feed' })
     const all = await app.request('/panel/drafts/approve-many', { method: 'POST', body: f, headers: { Cookie: cookie } }, env)
     expect(all.headers.get('Location')).toBe('/panel/feed#feed')
     const res = await app.request('/panel/plan/approve-all', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(res.headers.get('Location')).toBe('/panel/feed')
+    // ‏وبلا خطّةٍ تبقى بطاقةُ البدء ولحظتُها، فإليها
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0007-4000-8000-000000000007', 'linkedin', 'text', '${TEXT} ثالثة', 'draft', 'k7', 'a1', '2026-01-02 10:00:00'), ('0a1b2c3d-0008-4000-8000-000000000008', 'linkedin', 'text', '${TEXT} رابعة', 'draft', 'k8', 'a1', '2026-01-02 10:00:00')`)
+    db.raw.exec(`UPDATE posts SET plan_id = NULL; DELETE FROM plans`)
+    const first = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0007-4000-8000-000000000007', do: 'approve', back: 'home' }), headers: { Cookie: cookie } }, env)
+    expect(first.headers.get('Location')).toBe('/panel#first-run')
+    // ‏والرفضُ من الرئيسيّة إلى بطاقة المسوّدة لا إلى بطاقة البدء
+    const no = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0008-4000-8000-000000000008', do: 'reject', back: 'home' }), headers: { Cookie: cookie } }, env)
+    expect(no.headers.get('Location')).toBe('/panel#d-0a1b2c3d-0008-4000-8000-000000000008')
   })
 
   it('بعد «اعتمد» يعود التحويلُ إلى البطاقة التالية التي تنتظر بحقل «next»، وما ليس بنمط vtName يُترك (D-417)', async () => {

@@ -4242,6 +4242,18 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     const accounts = await (await app.request('/panel/accounts', withSession(await login()), env)).text()
     for (const label of ['LinkedIn', 'X', 'Instagram', 'TikTok', 'YouTube']) expect(accounts).toContain(label)
   })
+  it('بعد أوّل اعتمادٍ وقبل الخطّة: «اعتمد» في الرئيسيّة تبديلٌ في مكانه، لا تحميلٌ إلى #first-run (D-458)', async () => {
+    await db.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES ('linkedin:member:m1', 'linkedin', 'member', 'm1', 'عمر', 'active')`).run()
+    await seedPost('draft')
+    const before = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(before).toContain('<input type="hidden" name="back" value="home">')
+    await seedPost('approved')
+    const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(html).toContain('id="first-run"')
+    expect(html).not.toContain('<input type="hidden" name="back" value="home">')
+    expect(html).toContain('action="/panel/drafts/decide" data-busy="جار…" data-swap>')
+  })
+
   /*
    * ‏**«لا قناة مربوطة» تُقال حين لا تقولها قائمةُ البدء** (مراجعة D-326): كان الشرطُ «لا مربوطة وفي منصّةٍ حساب» — و`viewChannels`
    * ‏تجعل كلَّ منصّةٍ مبنيّةٍ بحسابٍ غيرِ مفصولٍ «مربوطة» أو «تحتاج تجديدًا» — فلا يقع أبدًا. ومن نشر ثمّ فصل حساباتِه كلَّها لا قائمةَ

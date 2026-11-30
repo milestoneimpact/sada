@@ -51,3 +51,18 @@ describe('تقويمُ الخطّة (D-456)', () => {
     expect(assetAt(reviewScript().path)?.body.length).toBeGreaterThan(PLAN_REVIEW_SCRIPT.length / 2)
   })
 })
+
+describe('شريطُ الأسابيع والتقويمُ تحت التصفية (D-458)', () => {
+  it('شريطُ الأسابيع يحفظ المنظارَ والتصفية', () => {
+    const wk = planReviewScreen(m, null, { week: '1', now, cal: 'week', filter: { only: 'x' } })
+    expect(wk).toContain('href="?w=2&amp;only=x&amp;cal=week"')
+    expect(wk).toContain('href="?w=all&amp;only=x&amp;cal=week"')
+  })
+  it('يومٌ صفّت التصفيةُ منشوراتِه لا يُرسم فارغًا بـ«+»، ويقول عددَه وما ينتظر وما خُفي', () => {
+    const h = calendar(m, undefined, { zone: null, cardHref: () => '#', addHref: (d) => '?add=' + d, kept: (c) => (c as { item: { platform: string } }).item.platform === 'x' }, now).value
+    expect(h).not.toContain('href="?add=2026-11-09"')
+    expect(h).not.toContain('data-key="k0"')
+    expect(h).toMatch(/data-day="2026-11-09"[\s\S]*?1<i class="vh"> منشور، 1 تنتظر، 1 مخفيّة بالتصفية<\/i>/)
+    expect(h).not.toMatch(/data-day="2026-11-09"[^]*?كلُّها مجدولة/)
+  })
+})

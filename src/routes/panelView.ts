@@ -1223,7 +1223,8 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   ${d.sources.some((x) => x.analyzed) || firstRun(facts) !== null ? '' : firstBand()}
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
-  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts) === null ? 'feed' : 'home'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
+  ${/* ‏و`back=home` قبل أوّل اعتمادٍ وحدَه (D-458): بعده يعود الاعتمادُ تبديلًا في مكانه بتراجُعه (D-431) ولو بقيت الخطّة */''}
+  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
     // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),

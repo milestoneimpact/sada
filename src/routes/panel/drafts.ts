@@ -31,6 +31,7 @@ import { clock, dayLabel, localParts, validZone, zoneNote } from '../../lib/time
 import { ownerZone } from '../../lib/time/ownerZone'
 import { backTo } from '../../lib/nav/back'
 import { sayDecided } from '../../lib/plan/say'
+import { latestPlan } from '../../lib/plan/job'
 import { autoImageRoom } from '../../lib/image/auto'
 import { privateReach } from '../../lib/media/uploads'
 import { localToUtc, presetAt } from '../../lib/time/local'
@@ -486,8 +487,14 @@ drafts.post('/panel/drafts/decide', async (c) => {
     c.req.raw,
   )
   await setFlash(c.env, c.req.raw, flash)
-  // ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455) إلى بطاقة البدء: لحظةُ أوّل اعتمادٍ هناك
-  if (form.get('back') === 'home') return back('first-run')
+  /*
+   * ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455) إلى بطاقة البدء: لحظةُ أوّل اعتمادٍ هناك — **إن بقيت البطاقةُ مرسومة** (D-458):
+   * ‏اعتمادٌ ناجحٌ والخطّةُ لم توضع بعد. وإلّا (رفضٌ، أو قرارٌ مردود، أو اعتمادٌ أتمّ البدء) فإلى بطاقة المنشور كسائر القرارات
+   */
+  if (form.get('back') === 'home') {
+    if (result.ok && result.status !== 'rejected' && await latestPlan(c.env.DB, activeOrg(gate.session.record)) === null) return back('first-run')
+    return toCard(result.ok && result.status !== 'rejected' ? 's' : 'd', id)
+  }
   // ‏ومن جدول النشر (D-386) إلى بطاقته فيه
   if (form.get('back') === 'feed') return feedNext(form, id)
   /*

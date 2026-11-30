@@ -251,6 +251,8 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
   readonly addHref?: ((day: string) => string) | undefined
   /** ‏(D-456) منظارُ الأسبوع: من أوّل يومٍ فيه سبعةُ أيّام — وبلا قيمةٍ الشهرُ كلُّه. */
   readonly from?: string | undefined
+  /** ‏(D-458) التصفية: تُخفي المصغَّراتِ وحدَها — والعددُ و«تنتظر» و«+» من الخطّة كلِّها، فلا يُقال يومٌ مشغولٌ فارغًا. */
+  readonly kept?: ((c: ReviewCard) => boolean) | undefined
 }, now: Date = new Date()): Html {
   const start = board?.from ?? m.plan.week
   // ‏«اليوم» بمنطقة المالك (D-401): اللوحةُ تحملها؛ ووثيقةُ الخطّة بلا منطقةٍ فبالاحتياط (الرياض · D-201) كسائر الواجهة
@@ -275,7 +277,9 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
     }
     const open = cards.filter((c) => c.post === null || waits(c)).length
     const platforms = [...new Set(cards.map((c) => c.item.platform))]
-    const said = html`<span>${AR(n)}<i class="vh"> ${n === 1 ? 'منشور' : 'منشورات'}${open > 0 ? '، ' + AR(open) + ' تنتظر' : '، كلُّها مجدولة'}</i></span>`
+    const shownCards = board?.kept === undefined ? cards : cards.filter(board.kept)
+    const hid = n - shownCards.length
+    const said = html`<span>${AR(n)}<i class="vh"> ${n === 1 ? 'منشور' : 'منشورات'}${open > 0 ? '، ' + AR(open) + ' تنتظر' : '، كلُّها مجدولة'}${hid > 0 ? '، ' + AR(hid) + ' مخفيّة بالتصفية' : ''}</i></span>`
     if (board === undefined) {
       // ‏والاسمُ ممّا يُرى (WCAG 2.5.3): رقمُ اليوم والعددُ نصٌّ ظاهر، وما يشرحهما نصٌّ لقارئ الشاشة بينهما — لا `aria-label` يحجبهما
       cells.push(html`<a class="rv-cd is-on${open > 0 ? ' is-wait' : ''}" href="${hrefOf(day)}"${raw(cur(day))}><b>${dayLabel(day, 'short')}</b>
@@ -288,7 +292,7 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
      */
     cells.push(html`<div class="rv-cd is-on is-day${open > 0 ? ' is-wait' : ''}" data-day="${day}"${raw(cur(day))}>
       <a class="rv-cd-h" href="${hrefOf(day)}"><b>${dayLabel(day, 'short')}</b><span class="rv-cd-w" aria-hidden="true">${WEEKDAYS[new Date(day + 'T12:00:00Z').getUTCDay()]}</span>${said}</a>
-      ${cards.map((c) => {
+      ${hid > 0 && shownCards.length === 0 ? html`<span class="ago" aria-hidden="true">مخفيّة بالتصفية</span>` : html``}${shownCards.map((c) => {
         const st = c.post === null ? (c.failed !== undefined ? 'bad' : 'writing') : waits(c) ? 'wait' : c.post.status === 'published' ? 'done' : c.post.status === 'failed' ? 'bad' : 'set'
         const movable = c.post === null || c.post.status !== 'published'
         return html`<a class="rv-mini" href="${board.cardHref(c)}" data-sheet="${String(c.index)}" data-st="${st}"${movable ? raw(' draggable="true" data-move="' + String(c.index) + '"') : ''} data-key="${c.key}">
@@ -315,7 +319,7 @@ function gapsBar(m: ReviewModel): Html {
 /** شريطُ الأسابيع: رابطٌ لكلّ أسبوعٍ بمداه وما ينتظر فيه، و«الكلّ». ولا شريطَ لخطّة أسبوعٍ واحد. */
 const scopeName = (m: ReviewModel, shown: number): string => shown === 0 ? 'الخطّة' : weeksOf(m) === 1 ? 'الأسبوع' : 'الأسبوع ' + AR(shown)
 
-function weekTabs(m: ReviewModel, shown: number): Html {
+function weekTabs(m: ReviewModel, shown: number, q = ''): Html {
   const weeks = Math.ceil(spanDays(m.plan.span ?? 'week') / 7)
   if (weeks <= 1) return html``
   const tabs: Html[] = []
@@ -323,10 +327,10 @@ function weekTabs(m: ReviewModel, shown: number): Html {
     const from = shift(m.plan.week, (w - 1) * 7)
     const inWeek = m.cards.filter((c) => weekOfDay(m.plan.week, c.item.day) === w)
     const open = inWeek.filter((c) => c.post === null || waits(c)).length
-    tabs.push(html`<a class="rv-wk${w === shown ? ' is-on' : ''}" href="?w=${String(w)}"${w === shown ? raw(' aria-current="page"') : ''}><b>الأسبوع ${AR(w)}</b>
+    tabs.push(html`<a class="rv-wk${w === shown ? ' is-on' : ''}" href="?w=${String(w)}${q}"${w === shown ? raw(' aria-current="page"') : ''}><b>الأسبوع ${AR(w)}</b>
       <span class="ago">${dayLabel(from, 'short')}–${dayLabel(shift(from, 6), 'short')} · ${AR(inWeek.length)} ${open > 0 ? html`· <em>${AR(open)} تنتظر</em>` : ''}</span></a>`)
   }
-  tabs.push(html`<a class="rv-wk${shown === 0 ? ' is-on' : ''}" href="?w=all"${shown === 0 ? raw(' aria-current="page"') : ''}><b>الكلّ</b><span class="ago">${counted(m.cards.length, NOUNS.post)}</span></a>`)
+  tabs.push(html`<a class="rv-wk${shown === 0 ? ' is-on' : ''}" href="?w=all${q}"${shown === 0 ? raw(' aria-current="page"') : ''}><b>الكلّ</b><span class="ago">${counted(m.cards.length, NOUNS.post)}</span></a>`)
   return html`<nav class="rv-weeks" aria-label="أسابيع الخطّة">${tabs}</nav>`
 }
 
@@ -485,9 +489,9 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     ${unpinned}
     ${progress}
     ${calToggle}
-    ${calendar({ ...m, cards: m.cards.filter(kept) }, weekHref, { zone, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + calQ + '#c-' + String(c.index),
+    ${calendar(m, weekHref, { zone, kept, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + calQ + '#c-' + String(c.index),
       addHref: channels.length === 0 ? undefined : (day) => '?w=' + String(weekOfDay(m.plan.week, day)) + calQ + '&add=' + day + '#rv-add', from: wk ? firstDayOf(m, Math.max(1, shown)) : undefined }, view.now)}
-    ${weekTabs(m, shown)}
+    ${/* ‏وشريطُ الأسابيع يحفظ المنظارَ والتصفية (D-458) كسائر روابط اللوحة */''}${weekTabs(m, shown, keep + calQ)}
     ${filterBar(m, w, oneDay, fl, wk)}
     ${gapsBar(m)}
     <form method="POST" action="/panel/plan/review/bulk" id="rv-bulk" class="rv-bulk card card-inset">
