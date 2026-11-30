@@ -116,6 +116,17 @@ export function everScheduled(counts: JourneyCounts): boolean {
   return total(counts, 'queued') + total(counts, 'published') + total(counts, 'failed') > 0
 }
 
+/**
+ * ‏‏ومثلُه بسطرٍ واحد لكلّ لوح (D-450): EXISTS على المنشورات، لا عدٌّ ولا نافذة.
+ */
+export async function everScheduledPost(db: Db, org: string): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT EXISTS (SELECT 1 FROM posts WHERE org_id = ? AND status IN ('queued', 'published', 'failed')) AS hit`)
+    .bind(org)
+    .first<{ hit: number }>()
+  return (row?.hit ?? 0) === 1
+}
+
 /** مجموعُ حالٍ على المنصّات كلّها. */
 export function total(counts: JourneyCounts, key: Exclude<keyof PlatformCounts, 'nextAt' | 'recentFailed'>): number {
   return Object.values(counts.perPlatform).reduce((n, p) => n + p[key], 0)

@@ -370,6 +370,8 @@ export interface PanelData {
   readonly unread?: number
   /** تبويبُ «حزمة المحتوى»: أرُبطت حزمة، وكم تغييرًا ينتظر قرارك (`packageNav`). */
   readonly packageNav?: { readonly linked: boolean; readonly awaiting: number }
+  /** أجُدول منشورٌ قطّ — من EXISTS في الهيكل لا من نافذة المسوّدات (D-450). */
+  readonly everScheduled?: boolean
   readonly autoEnqueue: boolean
   /** صورةٌ مع كلّ مسوّدة (D-255) وسقفُها وما وُلّد اليوم. */
   readonly autoImage: boolean
@@ -530,7 +532,7 @@ export interface PanelData {
 
 /** ما يرسمه الهيكلُ لكلّ لوح: الرافدةُ بأعدادها، والترويسةُ وحبّةُ الحال، والإشعارُ وشريطُ المنصّات المنقطعة. */
 export type ShellData = Pick<PanelData,
-  'env' | 'role' | 'paused' | 'pulses' | 'rpId' | 'flash' | 'now' | 'csrf' | 'nonce' | 'orgs' | 'org' | 'drafts' | 'channels' | 'zone' | 'unread' | 'packageNav'>
+  'env' | 'role' | 'paused' | 'pulses' | 'rpId' | 'flash' | 'now' | 'csrf' | 'nonce' | 'orgs' | 'org' | 'drafts' | 'channels' | 'zone' | 'unread' | 'packageNav' | 'everScheduled'>
 
 /** «نظرة عامّة»: الرحلةُ و«ما ينتظرك» والبطاقاتُ (`TileSource`) و«الكلفة وما وقع». */
 export type OverviewData = Pick<PanelData,
@@ -1080,9 +1082,11 @@ function pendingSources(sources: readonly PanelSource[]): number {
  * ‏الآلة» و«لا عامل ثانٍ» و«المفتاحُ لم يُختبر» إنذارٌ على حسابٍ لم يجدول شيئًا — فتحت به الرئيسيّةُ الأولى عند المقيّمين الستّة.
  * ‏والإيقافُ بقرار المالك ليس منها: يُقال دائمًا.
  */
-function opsLive(d: Pick<ShellData, 'role' | 'drafts'> & { readonly journey?: OverviewData['journey'] }): boolean {
+function opsLive(d: Pick<ShellData, 'role' | 'drafts' | 'everScheduled'> & { readonly journey?: OverviewData['journey'] }): boolean {
   if (!allows(d.role ?? 'owner', 'admin')) return false
-  return (d.journey !== undefined && everScheduled(d.journey))
+  // ‏‏والعلمُ من الهيكل أوّلًا (D-450): يصدق على كلّ لوح، فلا تختلف الحبّةُ بين الرئيسيّة و«الآلة»
+  return d.everScheduled === true
+    || (d.journey !== undefined && everScheduled(d.journey))
     || d.drafts.some((x) => x.status === 'queued' || x.status === 'published' || x.status === 'failed')
 }
 

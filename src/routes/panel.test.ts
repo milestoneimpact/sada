@@ -4326,6 +4326,28 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     expect(next).toContain('قبل 3 أيّام')
   })
 
+  it('وحبّةُ النظام على لوحٍ غير الرئيسيّة وإن امتلأت نافذةُ المسوّدات بمسوّدات (D-450)', async () => {
+    db.raw.exec(`INSERT INTO heartbeats (job, at, outcome) VALUES ('dispatch', datetime('now', '-3 days'), 'ok')`)
+    const old = crypto.randomUUID()
+    await db
+      .prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at, scheduled_at, created_at)
+                VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now', '-30 days'), datetime('now', '-30 days'), datetime('now', '-30 days'))`)
+      .bind(old, `k-${old}`)
+      .run()
+    for (let i = 0; i < 61; i++) {
+      const id = crypto.randomUUID()
+      await db
+        .prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key) VALUES (?, 'x', 'text', 'نصّ', 'draft', ?)`)
+        .bind(id, `k-${id}`)
+        .run()
+    }
+    const cookie = await login()
+    const machine = await (await app.request('/panel/settings', withSession(cookie), env)).text()
+    expect(machine).toMatch(/<a class="pill bad" href="\/panel\/settings#machine"/)
+    const overview = await (await app.request('/panel', withSession(cookie), env)).text()
+    expect(overview).toMatch(/<a class="pill bad" href="\/panel\/settings#machine"/)
+  })
+
   it('وسقف اليوم: الفعل إلى حقل السقف، وزرّ الكتابة معطَّل وسببُه تحته (ر-10)', async () => {
     const source = await seedSource('تقرير الأثر')
     await db
