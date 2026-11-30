@@ -10,6 +10,8 @@ import { PLAN_DOC_SCRIPT, planDocScreen } from '../ui/planDocView'
 import { fillGaps, seatPlan, previewSeat, seatedPosts, toTable } from '../../lib/plan/seat'
 import { PLAN_SEAT_SCRIPT, planSeatScreen } from '../ui/planSeatView'
 import { planPreviewScreen } from '../ui/planPreviewView'
+import { planOccasionsScreen } from '../ui/planOccasionsView'
+import { occasionsCsv, readChoice } from '../../lib/plan/occasions'
 import { versionsScreen } from '../ui/planVersionsView'
 import { diffVersions, readPlanVersions, type PlanVersion } from '../../lib/plan/versions'
 import { widenPlan } from '../../lib/plan/widen'
@@ -1390,6 +1392,45 @@ plan.get('/panel/plan/import', async (c) => {
     soloPage('صدى — عندي خطّة', { href: panelHref('posts'), label: 'المنشورات' }, injectCsrf(body, session.record.csrf), nonce,
       PLAN_SEAT_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
+})
+
+/** يومُ المالك «YYYY-MM-DD» بمنطقته. */
+function localDayOf(now: Date, zone: string): string {
+  const p = localParts(now, zone)
+  return String(p.year) + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0')
+}
+
+// ‏قوالبُ المواسم (D-465): جدولٌ بأعمدة القالب يمرّ بـ«هذا ما فهمته» كأيّ ملف — بلا نموذجٍ ولا كلفة، والبناءُ مسوّدات
+plan.get('/panel/plan/occasions', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const facts = await planFacts(c.env, activeOrg(session.record), c.req.header('Cookie') ?? null, new Date())
+  const today = localDayOf(new Date(), facts.zone)
+  const flash = await takeFlash(c.env, c.req.raw)
+  const said = flash === null ? '' : toastRegion(notice({ tone: flash.kind, alert: flash.kind === 'bad', html: escapeHtml(flash.text) }))
+  const body = said + planOccasionsScreen({ today, canRead: allows(session.record.role ?? 'owner', 'admin') })
+  return page((nonce) =>
+    soloPage('صدى — قوالب المواسم', { href: '/panel/plan/import', label: 'عندي خطّة' }, injectCsrf(body, session.record.csrf), nonce,
+      '', buildCommands({ onPanel: false }), soloNav('plan')),
+  )
+})
+
+plan.post('/panel/plan/occasions', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const facts = await planFacts(c.env, org, c.req.header('Cookie') ?? null, new Date())
+  const today = localDayOf(new Date(), facts.zone)
+  const read = readChoice(gate.form, today)
+  if ('problem' in read) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: read.problem + '.' })
+    return c.redirect('/panel/plan/occasions', 303)
+  }
+  const key = crypto.randomUUID()
+  await c.env.KV.put('plan-preview:' + key, JSON.stringify({
+    org, csv: occasionsCsv([read.choice]), filled: {}, via: 'csv', widened: false, cost: 0, imageStyle: null, rules: null,
+  }), { expirationTtl: 3600 })
+  return c.redirect('/panel/plan/import/preview?k=' + key, 303)
 })
 
 plan.post('/panel/plan/import', async (c) => {

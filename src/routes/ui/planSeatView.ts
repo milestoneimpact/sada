@@ -6,6 +6,7 @@
  */
 import { html, raw } from './html'
 import { pageHead } from './parts'
+import { button } from './components/button'
 import { planWays } from './planPackageView'
 import { panelHref } from '../../lib/nav/panes'
 import { SEAT_EXTENSIONS } from '../../lib/plan/seat'
@@ -30,7 +31,8 @@ export function planSeatScreen(d: { readonly canRead: boolean; readonly hasPacka
         <div class="wz-opts">${styles.map((x) => html`<label class="wz-opt card"><input type="radio" name="image_style" value="${x.v}"${x.v === 'none' ? raw(' checked') : ''}>
           <span class="wz-big">${x.title}</span><span class="ago">${x.note}</span></label>`)}</div></fieldset>
       <p class="hint m-0">الجدولُ يُقرأ بلا كلفة. وPDF وWord والنصُّ الحرّ يقرؤها نموذجُ الكتابة بنداءٍ واحدٍ في الدفتر.</p>
-      <div class="row"><a class="btn btn-secondary btn-sm" href="/panel/plan-import/template.csv" download>نزّل نموذج الجدول</a></div>
+      <div class="row"><a class="btn btn-secondary btn-sm" href="/panel/plan-import/template.csv" download>نزّل نموذج الجدول</a>
+        ${raw(button({ label: 'قوالب المواسم', size: 'sm', href: '/panel/plan/occasions' }))}</div>
       ${d.canRead
         ? html`<div class="row"><button class="btn btn-primary" type="submit">اقرأ الخطّة</button></div>`
         : html`<p class="m-0">قراءةُ الخطط للمدير فأعلى. <a href="${panelHref('posts')}">عُد إلى المنشورات</a></p>`}
