@@ -4,6 +4,7 @@
  * جزءٌ من `panel.ts` قُسم على أقسامه (D-278) بلا تغييرٍ في سلوك. **وكلُّ لوحٍ يُحمَّل له ما يقرأ وحدَه** (D-280):
  * الهيكلُ لكلّ لوح، ثمّ محمِّلٌ للوح المطلوب — انظر `panelRoute`.
  */
+import { isAgencyOrg } from '../../lib/oauth/connect'
 import { packageNav } from '../../lib/package/revision'
 import { waitingImages } from '../../lib/image/job'
 import { NEURON_USD } from '../../lib/ai/imagePricing'
@@ -281,7 +282,7 @@ async function shellData(
     if (configured.has(name)) return true
     const value = env[name]
     return typeof value === 'string' && value.length > 0
-  })
+  }, { client: !isAgencyOrg(org) })
 
   // ‏عدّادُ الإشعارات (D-294): مراجعُ الذاكرة (النبضُ والسقف) محمَّلةٌ أصلًا، والقاعدةُ جملةٌ واحدةٌ تُكمل العدّ
   const beatsNow = pulses(beats, now)
