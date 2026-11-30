@@ -105,15 +105,37 @@ describe('رابطُ العميل الدائم (D-460)', () => {
   it('العودةُ بالبريد: بريدٌ مسجّلٌ يصله رابطُ دخولٍ يفتح، وغيرُه الجوابُ نفسُه بلا رسالة', async () => {
     await rotateClientLink(db, 'org_owner', 'owner')
     await writeContact(db, 'org_owner', { email: 'client@example.com', phone: null })
-    const other = await app.request('/c', { method: 'POST', body: form({ email: 'nobody@example.com' }) }, env)
+    const later: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => { later.push(p) }, passThroughOnException() {}, props: {} }
+    const other = await app.request('/c', { method: 'POST', body: form({ email: 'nobody@example.com' }) }, env, ctx as never)
     expect(other.headers.get('Location')).toBe('/c?sent=1')
+    await Promise.all(later)
     expect(mails.length).toBe(0)
-    const res = await app.request('/c', { method: 'POST', body: form({ email: ' Client@Example.com ' }) }, env)
+    const res = await app.request('/c', { method: 'POST', body: form({ email: ' Client@Example.com ' }) }, env, ctx as never)
     expect(res.headers.get('Location')).toBe('/c?sent=1')
+    await Promise.all(later)
     expect(mails.length).toBe(1)
     expect(sent.at(-1)!.to).toBe('client@example.com')
     // ‏الرمزُ لا يُحفظ: يُستخرَج من الرسالة (قد تُرمَّز) — فيُجرَّب الدخولُ بالقاعدة: صفٌّ واحدٌ ببصمةٍ لا برمز
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM client_entries').get()).toEqual({ n: 1 })
+  })
+
+  it('الجوابُ لا ينتظر الإرسال: بريدٌ مسجّلٌ يُجاب 303 قبل أن يبدأ العمل، فلا يكشف الزمنُ التسجيل (D-461)', async () => {
+    await rotateClientLink(db, 'org_owner', 'owner')
+    await writeContact(db, 'org_owner', { email: 'client@example.com', phone: null })
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((r) => { release = r })
+    const real = env['EMAIL'] as { send: (m: unknown) => Promise<unknown> }
+    env['EMAIL'] = { send: async (m: unknown) => { await gate; return real.send(m) } }
+    const later: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => { later.push(p) }, passThroughOnException() {}, props: {} }
+    const res = await app.request('/c', { method: 'POST', body: form({ email: 'client@example.com' }) }, env, ctx as never)
+    expect(res.status).toBe(303)
+    expect(later.length).toBe(1)
+    expect(mails.length).toBe(0)
+    release()
+    await Promise.all(later)
+    expect(mails.length).toBe(1)
   })
 
   it('رابطُ الدخول يفتح الصفحة، ويسقط بإلغاء الرابط الدائم', async () => {

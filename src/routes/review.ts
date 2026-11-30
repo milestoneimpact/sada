@@ -206,14 +206,21 @@ review.post('/c', async (c) => {
   const tries = Number(await c.env.KV.get(bucket).catch(() => null) ?? '0')
   if (email === null || tries >= ENTRY_MAX) return done
   await c.env.KV.put(bucket, String(tries + 1), { expirationTtl: 15 * 60 }).catch(() => undefined)
-  const entries = await issueEntries(c.env.DB, email)
-  const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
-  for (const e of entries) {
-    const name = (await clientIdentity(c.env.DB, e.org)).name
-    const r = await sendText(c.env.EMAIL, email, name + ' — رابطُ الدخول إلى صفحة مراجعتك',
-      'افتح هذا الرابط لترى منشورات ' + name + ' وتقول رأيك فيها. يعمل سبعةَ أيّام، ولا تشاركه.\n\n' + base + '/c/e/' + e.token + '\n')
-    // ‏السببُ وحده يُسجَّل — لا البريدُ ولا الرمز
-    await record(c.env.DB, { actor: 'client', action: 'client_link.entry', target: e.org, detail: r.sent ? 'أُرسل' : 'تعذّر: ' + r.reason, org: e.org }, c.req.raw)
-  }
+  // ‏العملُ كلُّه بعد الجواب (D-461): الردُّ 303 فورًا في الحالين، فلا يكشف زمنُه أنّ البريد مسجَّل
+  const env = c.env
+  const raw = c.req.raw
+  const base = env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
+  const work = (async () => {
+    for (const e of await issueEntries(env.DB, email)) {
+      const name = (await clientIdentity(env.DB, e.org)).name
+      const r = await sendText(env.EMAIL, email, name + ' — رابطُ الدخول إلى صفحة مراجعتك',
+        'افتح هذا الرابط لترى منشورات ' + name + ' وتقول رأيك فيها. يعمل سبعةَ أيّام، ولا تشاركه.\n\n' + base + '/c/e/' + e.token + '\n')
+      // ‏السببُ وحده يُسجَّل — لا البريدُ ولا الرمز
+      await record(env.DB, { actor: 'client', action: 'client_link.entry', target: e.org, detail: r.sent ? 'أُرسل' : 'تعذّر: ' + r.reason, org: e.org }, raw)
+    }
+  })().catch(() => undefined)
+  let ctx: { waitUntil(p: Promise<unknown>): void } | null = null
+  try { ctx = c.executionCtx } catch { ctx = null }
+  ctx?.waitUntil(work)
   return done
 })
