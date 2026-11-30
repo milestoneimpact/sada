@@ -935,7 +935,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .pk-foot{display:flex; justify-content:flex-end; padding-top:var(--s-3); border-top:var(--bd)}
 .pk-foot .btn-danger{background:transparent; background-image:none; border-color:transparent; box-shadow:none}
 .pk-prog progress{inline-size:100%; block-size:var(--s-2); accent-color:var(--link)}
-/* ‏التيّار (D-386): عمودٌ واحدٌ بعرض القراءة، وبطاقةٌ لكلّ منشور — رأسٌ وثلاثةُ أسطرٍ وصورةٌ وفعلٌ واحد. وخطُّ «الآن» يفصل ما سيُنشر عمّا نُشر */
+/* ‏جدول النشر (D-386): عمودٌ واحدٌ بعرض القراءة، وبطاقةٌ لكلّ منشور — رأسٌ وثلاثةُ أسطرٍ وصورةٌ وفعلٌ واحد. وخطُّ «الآن» يفصل ما سيُنشر عمّا نُشر */
 .fd{display:grid; gap:var(--s-5); max-inline-size:44rem; margin-inline:auto}
 .fd-sec{display:grid; gap:var(--s-3)}
 .fd-h{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3); font-weight:600}

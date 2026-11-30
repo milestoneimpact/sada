@@ -51,8 +51,9 @@ export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: reado
   }).join('')
   const more = due.length > DESK_MAX
     ? `<a class="tap" href="/panel#posts">و${due.length - DESK_MAX} غيرُها في المنشورات</a>` : ''
-  return `<div class="card desk" id="desk">
-    <div class="card-head"><h2>ينتظر قرارك</h2><div class="grow"></div><span class="count" data-desk-n>${due.length}</span></div>
+  // ‏‏**بلا بطاقةٍ ولا عنوانٍ ولا عدّاد** (D-451): الطابورُ أوّلُ ما في «بانتظار قرارك» على الرئيسيّة، والعدّادُ عدّادُها
+  // ‏‏الواحد — فـ`data-desk-n` يُقرأ ولا يُرى
+  return `<div class="desk" id="desk"><span hidden data-desk-n>${due.length}</span>
     <ul class="desk-list">${rows}</ul>${more}
   </div>`
 }

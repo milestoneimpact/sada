@@ -171,7 +171,7 @@ describe('حبّة النظام ونبض الإرسال', () => {
     expect(systemPill(false, stale)).toEqual({ tone: 'bad', text: 'النشر متوقّف' })
     const f = facts({ pulses: stale, counts: { perPlatform: { x: counts({ failed: 1 }) }, publishedWeek: 0 } })
     const a = nextAction(f, NOW)
-    expect(a).toMatchObject({ tone: 'bad', href: '#machine', label: 'افحص الآلة' })
+    expect(a).toMatchObject({ tone: 'bad', href: '#machine', label: 'أصلح النشر' })
     expect(a.text).toContain('قبل 3 أيّام')
   })
 

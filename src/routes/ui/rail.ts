@@ -63,7 +63,7 @@ function moreSheet(input: RailInput, counts: Readonly<Record<string, number>>): 
 
 export function railHtml(input: RailInput): string {
   const counts = input.counts ?? {}
-  // ‏وصفحةٌ قسمُها مطويٌّ (الخطّةُ وحزمتُها والمنشورات) تُعلِّم «التيّار» أبًا (D-388): هو بابُها المرئيّ، ولا تُعلَن صفحتان حاليّتان
+  // ‏وصفحةٌ قسمُها مطويٌّ (الخطّةُ وحزمتُها والمنشورات) تُعلِّم «جدول النشر» أبًا (D-388): هو بابُها المرئيّ، ولا تُعلَن صفحتان حاليّتان
   const tuckedActive = input.active !== undefined && SECTIONS.some((s) => s.id === input.active && s.tucked !== undefined)
   const active = tuckedActive ? 'feed' : input.active
   const parent = tuckedActive || input.parent === true

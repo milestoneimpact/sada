@@ -1078,9 +1078,15 @@ home.post('/panel/scan', async (c) => {
       { actor: 'panel', action: 'drive.scan', detail: parts.join(' · ') },
       c.req.raw,
     )
+    // ‏‏بالعربيّة الدارجة لا بلغة السجلّ (D-451): «تمّ المسح، رأى 3 · جديد 1» كانت سطرَ السجلّ نفسَه
+    const said = ['الملفّات في مجلّدك ' + String(report.seen)]
+    if (report.added.length > 0) said.push(String(report.added.length) + ' منها جديد')
+    if (report.changed.length > 0) said.push('و' + String(report.changed.length) + ' تغيّر')
+    if (report.missing.length > 0) said.push('و' + String(report.missing.length) + ' لم يعد موجودًا')
+    const wait = report.toAnalyze.length
     await setFlash(c.env, c.req.raw, {
       kind: 'ok',
-      text: `تمّ المسح — ${parts.join(' · ')}. ${report.toAnalyze.length} تنتظر تحليلا.`,
+      text: 'انتهى فحص Drive: ' + said.join('، ') + '.' + (wait > 0 ? ' و' + String(wait) + ' بانتظار التحليل.' : ' ولا شيء بانتظار التحليل.'),
     })
   } catch (error) {
     await setFlash(c.env, c.req.raw, {

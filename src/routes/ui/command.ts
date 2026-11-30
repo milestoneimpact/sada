@@ -126,7 +126,7 @@ export interface Section {
   /**
    * ‏**مطويٌّ** (D-388): قسمٌ خرج من الرافدة ومن «أقسام» لوحة الأوامر، وبقي مسارُه وبقي في الجدول (رأسُه وعنوانُه من
    * ‏`sectionLabel`). ‏`'more'` يُبلَغ من «المزيد» على الهاتف ومن أفعال اللوحة؛ و`'palette'` من أفعال اللوحة وحدَها —
-   * ‏والطريقُ المرئيُّ إليه من حيث يُحتاج: «ورشة الخطّة» من رأس التيّار، و«حزمة المحتوى» من الإعدادات و«من GitHub».
+   * ‏والطريقُ المرئيُّ إليه من حيث يُحتاج: «ورشة الخطّة» من رأس جدول النشر، و«حزمة المحتوى» من الإعدادات و«من GitHub».
    */
   readonly tucked?: 'more' | 'palette'
 }
@@ -140,25 +140,25 @@ export interface Section {
  */
 export const SECTIONS: readonly Section[] = [
   /*
-   * ‏**ثلاثُ وجهاتٍ ثمّ ثلاثٌ ثمّ الذيل** (D-388، بعد «خمسٍ ثمّ اثنتين» في D-204): **العمل** الرئيسيّةُ والتيّارُ والنتائج،
-   * ‏**والموارد** المكتبةُ والحساباتُ وما عليك، **والإعدادات** في الذيل. والتيّارُ محورٌ: الخطّةُ ورشةٌ تُبلَغ من رأسه،
+   * ‏**ثلاثُ وجهاتٍ ثمّ ثلاثٌ ثمّ الذيل** (D-388، بعد «خمسٍ ثمّ اثنتين» في D-204): **العمل** الرئيسيّةُ وجدولُ النشر والنتائج،
+   * ‏**والموارد** المكتبةُ والحساباتُ وما عليك، **والإعدادات** في الذيل. وجدولُ النشر محورٌ: الخطّةُ ورشةٌ تُبلَغ من رأسه،
    * ‏والمنشوراتُ من «المزيد» على الهاتف ومن «افتح» على بطاقاته، وحزمةُ المحتوى من الإعدادات. **والمراسي القديمة تبقى**:
    * ‏`#sources` و`#channels` و`#pivot` و`#providers` و`#security` معرّفاتُ أقسامٍ في ألواحها.
    */
-  { id: 'overview', label: 'الرئيسيّة', note: 'خطوتُك التالية، واليوم بالأرقام، وما ينتظرك', icon: ICON.overview, group: 'العمل', alias: 'overview home', bar: true },
-  // ‏**والتيّارُ بعد الرئيسيّة** (D-386) وفي شريط الهاتف (D-387): الاعتمادُ يقع فيه، ومنه الورشةُ والتقويمُ وبابا المنشور (D-388)
-  { id: 'feed', label: 'التيّار', note: 'ما سيُنشر وما نُشر في تيّارٍ واحد — وهنا يقع الاعتماد', icon: ICON.feed, group: 'العمل', alias: 'feed stream timeline تيار سيل', page: '/panel/feed', bar: true },
+  { id: 'overview', label: 'الرئيسيّة', note: 'خطوتُك التالية، واليوم بالأرقام، وما بانتظار قرارك', icon: ICON.overview, group: 'العمل', alias: 'overview home', bar: true },
+  // ‏**وجدولُ النشر بعد الرئيسيّة** (D-386) وفي شريط الهاتف (D-387): الاعتمادُ يقع فيه، ومنه الورشةُ والتقويمُ وبابا المنشور (D-388)
+  { id: 'feed', label: 'جدول النشر', note: 'ما سيُنشر وما نُشر في صفحةٍ واحدة — وهنا يقع الاعتماد', icon: ICON.feed, group: 'العمل', alias: 'feed stream timeline تيار سيل جدول نشر', page: '/panel/feed', bar: true },
   { id: 'results', label: 'النتائج', note: 'هذا الأسبوع، وما أُنفق هذا الشهر، وتحليل مفصّل', icon: ICON.report, group: 'العمل', alias: 'spend cost month انفاق انفقت كلفه تكلفه مصروف results report weekly pivot analysis تقرير اسبوعي جدول محوري تحليل', bar: true, page: '/panel/report' },
-  // ‏والمنشوراتُ مطويّة (D-388): لوحُها باقٍ بمسوّداته ومحرّره، يُبلَغ من «المزيد» ومن بطاقات التيّار، لا من الرافدة
+  // ‏والمنشوراتُ مطويّة (D-388): لوحُها باقٍ بمسوّداته ومحرّره، يُبلَغ من «المزيد» ومن بطاقات جدول النشر، لا من الرافدة
   { id: 'posts', label: 'المسوّدات والفيديو', note: 'المسوّدات والكتابة والفيديو', icon: ICON.posts, group: 'العمل', alias: 'posts drafts video منشورات مسودات فيديو', tight: 'مسوّدات', tucked: 'more' },
-  // ‏والخطّةُ ورشةٌ لا وجهة (D-388، بعد D-289): `/panel/plan` يفتح المراجعةَ، و«ورشة الخطّة» رابطُها في رأس التيّار
-  { id: 'plan', label: 'الخطّة', note: 'ورشةُ الخطّة: راجعها واعتمدها وعدّلها', icon: ICON.plan, group: 'العمل', alias: 'plan calendar month خطه تقويم شهر اسبوع ورشه', page: '/panel/plan', tucked: 'more' },
+  // ‏والخطّةُ ورشةٌ لا وجهة (D-388، بعد D-289): `/panel/plan` يفتح المراجعةَ، و«ورشة الخطّة» رابطُها في رأس جدول النشر
+  { id: 'plan', label: 'الخطّة', note: 'ورشةُ الخطّة: راجعها واعتمدها وعدّلها', icon: ICON.plan, group: 'العمل', alias: 'plan calendar month خطه تقويم شهر اسبوع ورشه', page: '/panel/plan' },
   // ‏والثانيةُ ما يُعدّ له: المكتبةُ ثمّ الحساباتُ ثمّ ما عليك
   { id: 'library', label: 'المكتبة', note: 'ملفّات Drive — ومسحُها وتحليلُها', icon: ICON.sources, group: 'الموارد', alias: 'library sources drive scan مصادر درايف ملفات', page: '/panel/library' },
   // ‏وحزمةُ المحتوى من الإعدادات («المصادر والقواعد») ومن بطاقة «من GitHub» (D-388)، ولوحةُ الأوامر تفهرسها دائمًا
   { id: 'package', label: 'حزمة المحتوى', note: 'وسائطك وخطّتك ونصوصك من GitHub', icon: ICON.package, group: 'الموارد', alias: 'github مستودع', page: '/panel/package', tucked: 'palette' },
   { id: 'accounts', label: 'الحسابات', note: 'ربط المنصّات وحال كلّ منها', icon: ICON.channels, group: 'الموارد', alias: 'accounts channels link قنوات حسابات لينكدإن تويتر يوتيوب تيكتوك', page: '/panel/accounts' },
-  { id: 'tasks', label: 'ما عليك', note: 'المهامّ اليدويّة التي لا يقدر عليها صدى', icon: ICON.tasks, group: 'الموارد', alias: 'tasks todo مهام', page: '/panel/tasks' },
+  { id: 'tasks', label: 'مهامّك', note: 'المهامّ اليدويّة التي لا يقدر عليها صدى', icon: ICON.tasks, group: 'الموارد', alias: 'tasks todo مهام ما عليك', page: '/panel/tasks' },
   // ‏والإعداداتُ في ذيل الرافدة مع حال النظام (`foot`)، وفي «المزيد» على الهاتف
   { id: 'settings', label: 'الإعدادات', note: 'الإنفاق والحدود، وخدمات الكتابة والصور، والأمان — والمصادر والقواعد', icon: ICON.settings, group: 'الإعدادات', alias: 'settings limits budget providers keys security sessions rules imports ميزانيه اعدادات سقف مزودون مفاتيح امان جلسات قواعد استيرادات', page: '/panel/settings', foot: true },
 ]
@@ -166,7 +166,7 @@ export const SECTIONS: readonly Section[] = [
 /**
  * اسمُ اللوح من الفهرس — **ومن هنا وحدَه** (D-166).
  *
- * كان رأسُ كلّ لوحٍ مكتوبًا بيد، يطابق الرافدةَ مصادفة: «ما عليك» في الرافدة
+ * كان رأسُ كلّ لوحٍ مكتوبًا بيد، يطابق الرافدةَ مصادفة: «مهامّك» في الرافدة
  * تفتح صفحةً عنوانُها «مهامُّ المالك»، ورابطُ العودة من التقرير «التقارير»
  * واسمُه «التقرير الأسبوعيّ». فالرأسُ والعنوانُ ورابطُ العودة يقرأون من هنا.
  */
@@ -240,7 +240,7 @@ export function buildCommands(
     { label: 'اكتب منشورًا من مصدر', note: 'من خلاصة مصدر محلَّل — نداء مدفوع', id: 'posts', anchor: 'write', alias: 'write new post draft جديد كتابه مسوده' },
     { label: 'ارفع فيديو', note: 'مقطعُك إلى YouTube وTikTok وInstagram', id: 'posts', anchor: 'videos', alias: 'upload video clip reel short مقطع رفع' },
     { label: 'امسح Drive', note: 'يقرأ الملفّات الجديدة — والزرّ في المكتبة', id: 'library', anchor: 'sources', alias: 'scan drive درايف مسح' },
-    { label: 'اعتمد مسوّدة', note: 'القرار لك وحدَك — في التيّار', id: 'feed', alias: 'approve draft' },
+    { label: 'اعتمد مسوّدة', note: 'القرار لك وحدَك — في جدول النشر', id: 'feed', alias: 'approve draft' },
     { label: 'اربط حسابًا جديدًا', note: 'LinkedIn · X · YouTube · TikTok', id: 'accounts', anchor: 'channels', alias: 'connect account oauth ربط حساب' },
     { label: 'بدّل سقف الإنفاق', note: 'الحدّ اليوميّ وعدد التحليلات', id: 'settings', anchor: 'limits', alias: 'budget cap spend ميزانيه انفاق سقف' },
     { label: 'راجع الجلسات', note: 'ما هو مفتوح الآن، وإنهاؤه', id: 'settings', anchor: 'security', alias: 'sessions revoke' },
@@ -290,9 +290,9 @@ export function buildCommands(
     label: 'المساعدة', note: 'كيف يعمل صدى في سبع محطّات، والأسئلةُ الأولى، والاختصارات', group: 'الأفعال',
     href: '/panel/help', icon: '', alias: 'help faq keys shortcuts guide مساعده اسئله اختصارات دليل',
   },
-  // ‏وتقويمُ الشهر (D-388) بدل الخطّ الزمنيّ للمحفظة الذي حلّ التيّارُ محلَّه: شاراتُ الحمل و«اعتمد الشهر»
+  // ‏وتقويمُ الشهر (D-388) بدل الخطّ الزمنيّ للمحفظة الذي حلّ جدولُ النشر محلَّه: شاراتُ الحمل و«اعتمد الشهر»
   {
-    label: 'تقويم الشهر', note: 'شهرٌ بشارات حمل كلّ يوم، و«اعتمد الشهر» — من رأس التيّار', group: 'الأفعال',
+    label: 'تقويم الشهر', note: 'شهرٌ بشارات حمل كلّ يوم، و«اعتمد الشهر» — من رأس جدول النشر', group: 'الأفعال',
     href: '/panel/plan/month', icon: '', alias: 'calendar month timeline gantt تقويم شهر خط زمني',
   })
 

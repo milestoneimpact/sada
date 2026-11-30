@@ -367,7 +367,7 @@ function scheduleUndo(id: string, at: string, to: 'draft' | 'approved', now: Dat
  * موافقةً بشريّة، وموافقةٌ بلا أثرٍ يُقرأ لا تُراجَع بعد شهر.
  */
 /**
- * ‏**ومن التيّار إلى البطاقة التالية التي تنتظر** (D-417): `next` يملؤه التيّارُ بترتيب `awaitingIds`، ولا يُكتب في
+ * ‏**ومن جدول النشر إلى البطاقة التالية التي تنتظر** (D-417): `next` يملؤه جدولُ النشر بترتيب `awaitingIds`، ولا يُكتب في
  * ‏العنوان إلّا بنمط `vtName` — وما سواه إلى البطاقة نفسِها.
  */
 function feedNext(form: FormData, id: string): Response {
@@ -486,7 +486,7 @@ drafts.post('/panel/drafts/decide', async (c) => {
     c.req.raw,
   )
   await setFlash(c.env, c.req.raw, flash)
-  // ‏ومن التيّار (D-386) إلى بطاقته فيه
+  // ‏ومن جدول النشر (D-386) إلى بطاقته فيه
   if (form.get('back') === 'feed') return feedNext(form, id)
   /*
    * ‏ومن المحرّر (D-198): المردودةُ والمعتمَدةُ بلا موعدٍ إلى المحرّر نفسِه (موعدُها فيه)، والمجدولةُ
@@ -602,7 +602,7 @@ drafts.post('/panel/drafts/approve-many', async (c) => {
 
   // **والمتعثّرُ يُسمَّى بسببه**: حصيلةٌ تقول «فشل بعضُها» تجعل المالك
   // يعيد الكلَّ — ولا يعرف أيَّها مضى
-  // ‏وبجملة D-384 (D-387): العددُ، وما تعذّر بسببه — والمعتمَدُ بلا موعدٍ يُفتح من بطاقته في التيّار
+  // ‏وبجملة D-384 (D-387): العددُ، وما تعذّر بسببه — والمعتمَدُ بلا موعدٍ يُفتح من بطاقته في جدول النشر
   const flash: PanelFlash = {
     kind: result.failed.length === 0 ? 'ok' : result.done.length === 0 ? 'bad' : 'warn',
     text: sayDecided('اعتُمدت', result.done.length, [], result.failed.map((f) => f.reason)) + (result.done.length === 0 ? '' : ' واختر لكلٍّ حسابًا وموعدًا من بطاقتها.'),
@@ -618,7 +618,7 @@ drafts.post('/panel/drafts/approve-many', async (c) => {
     c.req.raw,
   )
   await setFlash(c.env, c.req.raw, flash)
-  // ‏ومن التيّار (D-386) إليه
+  // ‏ومن جدول النشر (D-386) إليه
   return back(gate.form.get('back') === 'feed' ? 'feed' : 'posts')
 })
 
@@ -963,7 +963,7 @@ drafts.post('/panel/drafts/reschedule', async (c) => {
   await setFlash(c.env, c.req.raw, result.ok
     ? { kind: 'ok', text: `تغيّر الموعد: ${platformLabel(result.platform)}${result.account === '' ? '' : ` (${result.account})`} ${ownerWhen(result.at, zone, now)}.` }
     : { kind: 'bad', text: `لم يتغيّر الموعد: ${result.reason}` })
-  // ‏ومن التيّار (D-433) يعود إلى بطاقته فيه
+  // ‏ومن جدول النشر (D-433) يعود إلى بطاقته فيه
   return result.ok ? (form.get('back') === 'feed' ? toFeed(id) : toCard('d', id)) : toEditor(id, 'ed-when')
 })
 
@@ -1037,7 +1037,7 @@ drafts.post('/panel/drafts/requeue', async (c) => {
   const to = backTo(gate.form.get('return'), '')
   const card = result.ok && (await onBoard(c.env.DB, activeOrg(gate.session.record), id))
   // ‏ورحلةُ المنشور لا تقرأ الإشعار: لا يُكتب لها فيظهر بعدها في غير موضعه — وحالُه فيها «معتمَد»
-  // ‏ومن التيّار (D-386) إلى بطاقته فيه، بإشعاره
+  // ‏ومن جدول النشر (D-386) إلى بطاقته فيه، بإشعاره
   const fromFeed = gate.form.get('back') === 'feed'
   if (result.ok && !card && to === '' && !fromFeed) return toJourney(id)
   await setFlash(c.env, c.req.raw, result.ok

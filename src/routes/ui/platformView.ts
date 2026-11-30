@@ -846,7 +846,7 @@ function reachCard(platform: 'youtube' | 'tiktok', isPublic: boolean, noScope = 
          <b>وإن لم تكن ${who} قد أجازت تطبيقك</b> فسيصل خاصًّا رغم ذلك — أعده خاصًّا حتّى تُجاز.</p>`
     : `<p class="hint">${why} فيصل كلّ مقطع خاصًّا، وتنشره أنت ${where}.
          <b>وبعد أن تُجيز ${who} تطبيقَك</b> اقلب هذا، ${after}
-         <a class="tap" href="${taskHref(platform === 'youtube' ? 'M-28' : 'M-29')}">ما عليك لتُجاز</a></p>`
+         <a class="tap" href="${taskHref(platform === 'youtube' ? 'M-28' : 'M-29')}">مهامّك لتُجاز</a></p>`
   const confirm = isPublic
     ? `يعود كلّ مقطع على ${platformLabel(platform)} خاصًّا تنشره أنت ${where}. أتمضي؟`
     : `أأجازت ${who} تطبيقك؟ قبل الإجازة يصل المقطع خاصًّا مهما طُلب. من الآن يُطلب لكلّ مقطع على ${platformLabel(platform)} النشر للعامّة.`
@@ -972,7 +972,7 @@ export function pageConnectCard(ready: boolean, base: string, accounts: readonly
         ${pages.length === 0 ? '' : html`<ul class="plain stack">${pages.map((p) => html`<li>LinkedIn · صفحة <bdi>${p.displayName}</bdi> — ${p.pagePublish === true ? 'تنشر' : 'إذنُها بلا w_organization_social، أعد ربطها'}</li>`)}</ul>`}
         <div class="row mt-3">${raw(button({ label: 'اربط صفحة LinkedIn', variant: 'primary', href: '/oauth/linkedin-page/start' }))}</div>`
       : html`<p class="hint"><b>${PAGE_SAY.pending}.</b> وحتّى تصل الموافقة يبقى النشرُ من حسابك الشخصيّ كما هو. وبعدها: سرّا LINKEDIN_ORG_CLIENT_ID وLINKEDIN_ORG_CLIENT_SECRET في أسرار Worker، ثمّ «اربط صفحة LinkedIn» هنا.</p>
-        <div class="row mt-3">${raw(button({ label: 'ما عليك (M-03)', href: taskHref('M-03') }))}</div>`}
+        <div class="row mt-3">${raw(button({ label: 'مهامّك (M-03)', href: taskHref('M-03') }))}</div>`}
     <details class="setup mt-2"><summary>عنوانُ العودة للتطبيق الثاني</summary>
       <p class="hint"><span class="mono" dir="ltr">${callback}</span></p></details>`.value
   return card({

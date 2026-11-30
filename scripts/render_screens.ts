@@ -367,11 +367,11 @@ writeAudited(
   ),
 )
 
-// ── «ما عليك»: الحالاتُ الثلاث في صفحةٍ واحدة ───────────────────────
+// ── «مهامّك»: الحالاتُ الثلاث في صفحةٍ واحدة ───────────────────────
 // حالٌ وسطى في البوّابات: بندٌ تحقّق، وبندٌ لا، وبندٌ لا يُقاس.
 // **وواحدٌ لا اثنان**: كان هذا الحرفيُّ مكتوبا مرّتين — للبوّابات وللمرحلة
 // — فيُعدَّل أحدُهما وتُرسَم شاشةٌ تناقض نفسَها.
-// ‏وصار يُقرأ في عيّنتين (دمجُ D-318 مع D-324): مرحلةُ سطر «ما عليك» وبطاقاتُ «بوّابات المراحل» من الحقائق نفسِها
+// ‏وصار يُقرأ في عيّنتين (دمجُ D-318 مع D-324): مرحلةُ سطر «مهامّك» وبطاقاتُ «بوّابات المراحل» من الحقائق نفسِها
 const GATE_FIXTURE: GateFacts = {
   publishedPerPlatform: { linkedin: 4, x: 2 },
   publishedWithMedia: { linkedin: 1 },
@@ -382,7 +382,7 @@ const GATE_FIXTURE: GateFacts = {
 }
 const GATES = gatesOf(GATE_FIXTURE)
 
-// ‏المهامُّ كلُّها بحالٍ وسطى: بعضٌ تمّ، وبعضٌ عليك، وبعضٌ لا يُعرَف. و«ما عليك» يرسم ما يوقف أو يحرس منها ويعدّ القدرةَ في سطر،
+// ‏المهامُّ كلُّها بحالٍ وسطى: بعضٌ تمّ، وبعضٌ عليك، وبعضٌ لا يُعرَف. و«مهامّك» يرسم ما يوقف أو يحرس منها ويعدّ القدرةَ في سطر،
 // ‏و«تفتح قدرة» يرسم القدرةَ (متابعة D-324) — من الصفوف نفسِها، فالعددُ في السطر عددُ الصفحة
 const OWNER_ROWS = ownerRows({
   secrets: new Set(['TOKEN_ENC_KEY', 'ADMIN_TOKEN']),
@@ -409,8 +409,8 @@ writeAudited(
   ),
 )
 
-// ── «تفتح قدرة» (متابعة D-324): مهامُّ القدرة خرجت من «ما عليك» إلى صفحتها، فتُرسَم كما تُخدَم ────
-// ‏والعودةُ إلى «ما عليك» والرافدةُ عليها وشريطُ عائلتها (D-342) كما في المسار، فيُقاس وزنُها كما يصل
+// ── «تفتح قدرة» (متابعة D-324): مهامُّ القدرة خرجت من «مهامّك» إلى صفحتها، فتُرسَم كما تُخدَم ────
+// ‏والعودةُ إلى «مهامّك» والرافدةُ عليها وشريطُ عائلتها (D-342) كما في المسار، فيُقاس وزنُها كما يصل
 writeAudited(
   '/tmp/screen-tasks-later.html',
   soloPage(laterTitle(), { href: '/panel/tasks', label: sectionLabel('tasks'), at: '/panel/tasks/later' },
@@ -418,8 +418,8 @@ writeAudited(
     buildCommands({ onPanel: false }), soloNav('tasks')),
 )
 
-// ── «بوّابات المراحل» (دمجُ D-318 مع D-324): خرجت من «ما عليك» إلى صفحتها، فتُرسَم كما تُخدَم ────
-// ‏حالٌ وسطى في البوّابات كذلك: بندٌ تحقّق، وبندٌ لا، وبندٌ لا يُقاس. والعودةُ إلى «ما عليك» والرافدةُ عليها كما في المسار
+// ── «بوّابات المراحل» (دمجُ D-318 مع D-324): خرجت من «مهامّك» إلى صفحتها، فتُرسَم كما تُخدَم ────
+// ‏حالٌ وسطى في البوّابات كذلك: بندٌ تحقّق، وبندٌ لا، وبندٌ لا يُقاس. والعودةُ إلى «مهامّك» والرافدةُ عليها كما في المسار
 writeAudited(
   '/tmp/screen-gates.html',
   soloPage('صدى — بوّابات المراحل', { href: '/panel/tasks', label: sectionLabel('tasks') },
@@ -439,7 +439,7 @@ writeAudited(
         { ref: 'reauth:a1:2026-09-06 07:00:00', kind: 'reauth', tone: 'bad', text: 'انقطع إذن LinkedIn (عمر) — والنشر عليه متوقّف حتّى يُعاد الربط', href: '/oauth/linkedin/start', action: 'أعد الربط', at: '2026-09-06 07:00:00' },
         { ref: 'quota:2026-09-06', kind: 'quota', tone: 'warn', text: '3 صور تنتظر حصّةَ الغد المجّانيّة — ارسمها اليوم بالدفع أو انتظر', href: '/panel#posts', action: 'المنشورات', at: '2026-09-06 06:30:00' },
         { ref: 'token:a2:access:5', kind: 'token', tone: 'warn', text: 'إذن الوصول لـ X (omar_sada) يقترب — بقي 5 أيّام', href: '/panel/accounts', action: 'الحسابات', at: '2026-09-06 03:00:00' },
-        { ref: 'pulse:renew:2026-09-06 05:00:00', kind: 'pulse', tone: 'warn', text: 'دورة «تجديد الأذونات» لم تدُر منذ 210 دقيقة فوق موعدها — هل العدّاء يعمل؟', href: '/panel#machine', action: 'افتح «هل الآلة تعمل؟»', at: '2026-09-06 05:00:00' },
+        { ref: 'pulse:renew:2026-09-06 05:00:00', kind: 'pulse', tone: 'warn', text: 'دورة «تجديد الأذونات» لم تدُر منذ 210 دقيقة فوق موعدها — هل العدّاء يعمل؟', href: '/panel#machine', action: 'افتح «هل النشر يعمل؟»', at: '2026-09-06 05:00:00' },
         { ref: 'budget:2026-09-06', kind: 'budget', tone: 'warn', text: 'بلغ الإنفاقُ سقفَ اليوم ($5.00) — لا كتابةَ ولا صورَ حتّى الغد أو حتّى ترفعه', href: '/panel/settings#limits', action: 'الإنفاق والحدود', at: '2026-09-06 08:00:00' },
       ],
       reads: [
@@ -664,7 +664,7 @@ writeAudited(
   ], true), 'n', '', buildCommands({ onPanel: false }), soloNav('posts')),
 )
 
-// ‏التيّار (D-386): بطاقاتٌ بكلّ حال — نُشر بمقاييسه، ومجدولٌ، وينتظرُ اعتمادك، ويُكتب الآن، وفشل، وواحدٌ بتحذير «محتوى مكرّر»
+// ‏جدول النشر (D-386): بطاقاتٌ بكلّ حال — نُشر بمقاييسه، ومجدولٌ، وينتظرُ اعتمادك، ويُكتب الآن، وفشل، وواحدٌ بتحذير «محتوى مكرّر»
 {
   const zone = 'Asia/Riyadh'
   const fnow = new Date('2026-11-24T07:00:00Z')
@@ -700,11 +700,11 @@ writeAudited(
   // ‏«منشورات جديدة» (D-387): المختارُ بطرقه الثلاث، والحزمةُ مربوطة
   writeAudited(
     '/tmp/screen-new.html',
-    soloPage('صدى — منشورات جديدة', { href: '/panel/feed', label: 'التيّار', at: '/panel/new' }, newScreen({ hasPackage: true }), 'n', '', buildCommands({ onPanel: false }), soloNav('feed')),
+    soloPage('صدى — منشورات جديدة', { href: '/panel/feed', label: 'جدول النشر', at: '/panel/new' }, newScreen({ hasPackage: true }), 'n', '', buildCommands({ onPanel: false }), soloNav('feed')),
   )
   writeAudited(
     '/tmp/screen-feed.html',
-    soloPage('صدى — التيّار', { href: '/panel', label: 'الرئيسيّة' }, feedScreen({ model, zone, now: fnow, role: 'owner' }), 'n', '', buildCommands({ onPanel: false }), soloNav('feed')),
+    soloPage('صدى — جدول النشر', { href: '/panel', label: 'الرئيسيّة' }, feedScreen({ model, zone, now: fnow, role: 'owner' }), 'n', '', buildCommands({ onPanel: false }), soloNav('feed')),
     { 'fm1?w=800': feedPreview },
   )
 }

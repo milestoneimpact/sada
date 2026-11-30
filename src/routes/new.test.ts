@@ -1,6 +1,6 @@
 /**
- * **«منشورات جديدة»** (D-387): المختارُ ثلاثُ بطاقاتٍ إلى الطرق الثلاثة القائمة، وللمحرّر فأعلى (القارئُ يُردّ إلى التيّار)؛
- * والاعتمادُ من المراجعة يهبط في التيّار؛ و«اعتمد فقط» غائبٌ عن المراجعة والتيّار والرئيسيّة؛ والتيّارُ في شريط الهاتف.
+ * **«منشورات جديدة»** (D-387): المختارُ ثلاثُ بطاقاتٍ إلى الطرق الثلاثة القائمة، وللمحرّر فأعلى (القارئُ يُردّ إلى جدول النشر)؛
+ * والاعتمادُ من المراجعة يهبط في جدول النشر؛ و«اعتمد فقط» غائبٌ عن المراجعة وجدول النشر والرئيسيّة؛ وجدولُ النشر في شريط الهاتف.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
@@ -64,7 +64,7 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect((await app.request('/panel/new', {}, env)).status).toBe(401)
   })
 
-  it('القارئُ لا يفتح المختار: يُردّ إلى التيّار بسببه، ولا بابَ «منشورات جديدة» في رأسه', async () => {
+  it('القارئُ لا يفتح المختار: يُردّ إلى جدول النشر بسببه، ولا بابَ «منشورات جديدة» في رأسه', async () => {
     db.raw.prepare("INSERT INTO members (email, role, orgs, invited_by) VALUES ('v@example.com', 'viewer', '*', 'owner')").run()
     const { cookie } = await session('v@example.com')
     const res = await app.request('/panel/new', { headers: { Cookie: cookie } }, env)
@@ -76,13 +76,13 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(feed).not.toMatch(/class="btn btn-(?:primary|secondary)[^"]*" href="\/panel\/new"/)
   })
 
-  it('الاعتمادُ من المراجعة يهبط في التيّار: البطاقةُ إلى بطاقتها، والجملةُ إلى رأسه — والتأخيرُ يبقى في الورشة', async () => {
+  it('الاعتمادُ من المراجعة يهبط في جدول النشر: البطاقةُ إلى بطاقتها، والجملةُ إلى رأسه — والتأخيرُ يبقى في الورشة', async () => {
     const { cookie, csrf } = await session()
     const review = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     // ‏نماذجُ المراجعة تحمل back=feed سلفًا، وزرُّ الذيل واحد «اعتمد الأسبوع»
     expect(review).toContain('action="/panel/plan/review/approve"')
     expect(review.match(/name="back" value="feed"/g)!.length).toBeGreaterThanOrEqual(2)
-    // ‏و«اعتمد المحدّد» يبقى في المراجعة (D-436): ما ردّه الفحصُ يُرى في بطاقته، لا في التيّار
+    // ‏و«اعتمد المحدّد» يبقى في المراجعة (D-436): ما ردّه الفحصُ يُرى في بطاقته، لا في جدول النشر
     expect(review).toMatch(/id="rv-bulk"[\s\S]*?name="back" value="review"/)
     expect(review).toContain('اعتمد الأسبوع (1)')
     expect(review).toContain('>اعتمد المحدّد</button>')
@@ -105,17 +105,17 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(later.headers.get('Location')).toMatch(/^\/panel\/plan\/review/)
   })
 
-  it('«اعتمد» من الرئيسيّة يهبط في التيّار، و«اعتمد فقط» غائبٌ عن الرئيسيّة والتيّار، والتيّارُ في شريط الهاتف', async () => {
+  it('«اعتمد» من الرئيسيّة يهبط في جدول النشر، و«اعتمد فقط» غائبٌ عن الرئيسيّة وجدول النشر، وجدولُ النشر في شريط الهاتف', async () => {
     const { cookie, csrf } = await session()
     const home = await (await app.request('/panel', { headers: { Cookie: cookie } }, env)).text()
     expect(home).not.toContain('اعتمد فقط')
     expect(home).toMatch(/name="id" value="0a1b2c3d-0002-4000-8000-000000000002"><input type="hidden" name="back" value="feed">/)
-    expect(home).toMatch(/<a href="\/panel\/feed" data-bar aria-label="[^"]*التيّار/)
+    expect(home).toMatch(/<a href="\/panel\/feed" data-bar aria-label="[^"]*جدول النشر/)
     expect(home).not.toMatch(/<a href="#posts" data-bar/)
     const res = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0002-4000-8000-000000000002', do: 'approve', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(res.headers.get('Location')).toBe('/panel/feed#f-0a1b2c3d-0002-4000-8000-000000000002')
     const feed = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     expect(feed).not.toContain('اعتمد فقط')
-    expect(feed).toContain('<h1>التيّار</h1>')
+    expect(feed).toContain('<h1>جدول النشر</h1>')
   })
 })

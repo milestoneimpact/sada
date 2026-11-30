@@ -116,7 +116,7 @@
   },
   "routes/ui/sections/desk.ts": {
     "buttons": 2,
-    "cards": 1,
+    "cards": 0,
     "inputs": 0
   },
   "routes/ui/sections/drafts.ts": {

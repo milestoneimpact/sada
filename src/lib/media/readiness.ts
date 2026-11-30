@@ -69,7 +69,7 @@ export interface MediaLine {
 const LIMITS = { label: 'افتح الحدود', href: '#limits' } as const
 const PROVIDERS = { label: 'افتح المزوّدين', href: '#providers' } as const
 // ‏مفتاحُ المتصفّح ومعرّفُ الحساب مهمّةُ M-19، وهي قدرةٌ في «تفتح قدرة» منذ متابعة D-324: الرابطُ يصل صفحتَها وعنوانَها فيها
-const TASKS = { label: 'ما عليك', href: taskHref('M-19') } as const
+const TASKS = { label: 'مهامّك', href: taskHref('M-19') } as const
 
 /**
  * سببُ الحارس في ستّ كلماتٍ فأقلّ — **شاملٌ للأنواع الخمسة**.

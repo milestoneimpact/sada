@@ -115,7 +115,7 @@ export function planMediaFor(
   if (hit !== null) {
     const name = hit.file.path.split('/').pop() ?? hit.file.path
     const ref = (f: PackageFile | null): string | null => (f === null || f.r2Key === null ? null : 'g:' + f.blobSha)
-    if (hit.file.r2Key === null) return { ref: null, note: `«${name}» لم يُنقل من الحزمة بعد — زامنها`, byPath: true }
+    if (hit.file.r2Key === null) return { ref: null, note: `«${name}» لم يُنقل من D-451عد — زامنها`, byPath: true }
     if (hit.file.role === 'cover' || isVideoPlatform(platform)) return { ref: ref(hit.file), note: null, byPath: true }
     const misfit = isVideoTarget(platform) ? videoMisfit(platform, hit.file.size) : 'المنصّةُ لا تنشر المقاطع'
     if (misfit === null) return { ref: ref(hit.file), note: null, byPath: true }

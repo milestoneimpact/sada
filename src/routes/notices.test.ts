@@ -178,7 +178,7 @@ describe('إشعاراتُ الذاكرة: النبضُ والسقف', () => {
     const notes = memoryNotices(late, null, now)
     expect(notes.map((n) => n.kind)).toEqual(['pulse'])
     expect(notes[0]!.text).toContain('لم تدُر')
-    // ‏وبطاقةُ «هل الآلة تعمل؟» في الإعدادات لا في الرئيسيّة (D-435)
+    // ‏وبطاقةُ «هل النشر يعمل؟» في الإعدادات لا في الرئيسيّة (D-435)
     expect(notes[0]!.href).toBe('/panel/settings#machine')
     const fresh = pulses([{ job: 'renew', at: '2026-11-04 11:55:00', outcome: 'ok', detail: '' }], now)
     expect(memoryNotices(fresh, null, now)).toEqual([])

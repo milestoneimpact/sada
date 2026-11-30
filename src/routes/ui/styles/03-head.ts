@@ -34,7 +34,7 @@ export const HEAD = `/* ══ رأسُ الصفحة ═════════
 .lede-lead{margin:0 0 var(--s-5); font-size:var(--t-body); line-height:var(--lh-body);
   color:var(--ink-2); max-width:var(--measure)}
 
-/* ‏**شرائحُ حال التيّار** (D-446): أربعةُ روابط تحت الرأس بترتيب ما يطلب يدَك — الرقمُ جدوليٌّ بحجم عنوانٍ ثالث،
+/* ‏**شرائحُ حال جدول النشر** (D-446): أربعةُ روابط تحت الرأس بترتيب ما يطلب يدَك — الرقمُ جدوليٌّ بحجم عنوانٍ ثالث،
    والتسميةُ تحته بالحبر الخافت. والمختارةُ بحدّ الرابط، والهدفُ ‏٤٤ على الأقلّ */
 .fd-chips{margin:calc(-1 * var(--s-3)) 0 var(--s-5)}
 .fd-chips ul{display:flex; flex-wrap:wrap; gap:var(--s-2); align-items:stretch}

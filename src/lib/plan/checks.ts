@@ -102,7 +102,7 @@ export const RULE_LABEL: Readonly<Record<RuleId, string>> = {
   other_plan: 'تداخل مع خطّة أخرى',
   near_post: 'تداخل مع منشور قائم',
   platform_cap: 'سقف المنصّة اليوميّ',
-  daily_total: 'الحمل اليوميّ الكلّيّ',
+  daily_total: 'أقصى منشوراتٍ في اليوم',
   quiet: 'ساعات الهدوء',
   past: 'موعد مضى',
   no_text: 'نصّ ناقص',

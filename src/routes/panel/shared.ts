@@ -206,7 +206,7 @@ export function toCard(part: 'd' | 's', id: string): Response {
   return POST_ID.test(id) ? back(`${part}-${id}`) : back('posts')
 }
 
-/** وفعلٌ من التيّار (D-386) يعود إلى بطاقته فيه `f-<id>` — والمعرّفُ يُفحَص كما في `toCard`. */
+/** وفعلٌ من جدول النشر (D-386) يعود إلى بطاقته فيه `f-<id>` — والمعرّفُ يُفحَص كما في `toCard`. */
 export function toFeed(id: string): Response {
   return POST_ID.test(id) ? back('f-' + id) : back('feed')
 }
@@ -222,7 +222,7 @@ export type EnvFacts = Pick<OwnerFacts, 'secrets' | 'vars'>
 
 /**
  * **وجودُ السرّ يُفحَص لا قيمتُه** (D-042): ما تحتاجه نقاطُ الجاهزيّة والشريحةُ من حقائق المالك هو هذا وحدَه،
- * فيُقرأ من البيئة بلا الاستعلامات السبعة التي تجمعها `ownerFacts` لشاشة «ما عليك» (D-280).
+ * فيُقرأ من البيئة بلا الاستعلامات السبعة التي تجمعها `ownerFacts` لشاشة «مهامّك» (D-280).
  */
 export function envFacts(env: Env): EnvFacts {
   const bag = env as unknown as Record<string, string | undefined>

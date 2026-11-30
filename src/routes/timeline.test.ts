@@ -1,5 +1,5 @@
 /**
- * الخطُّ الزمنيّ للمحفظة (D-212) صار التيّار (D-388): المسارُ باقٍ للروابط المحفوظة ويحوّل دائمًا، ولا صفحةَ تُرسَم.
+ * الخطُّ الزمنيّ للمحفظة (D-212) صار جدول النشر (D-388): المسارُ باقٍ للروابط المحفوظة ويحوّل دائمًا، ولا صفحةَ تُرسَم.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
@@ -25,8 +25,8 @@ beforeEach(() => {
   }
 })
 
-describe('الخطّ الزمنيّ صار التيّار (D-388)', () => {
-  it('يحوّل دائمًا (301) إلى التيّار — بجلسةٍ وبلا جلسة، وبأيّ نافذة', async () => {
+describe('الخطّ الزمنيّ صار جدول النشر (D-388)', () => {
+  it('يحوّل دائمًا (301) إلى جدول النشر — بجلسةٍ وبلا جلسة، وبأيّ نافذة', async () => {
     const login = await emailLogin(app, env)
     const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
     for (const [path, headers] of [

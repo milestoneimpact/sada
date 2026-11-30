@@ -5,7 +5,7 @@
  * بطاقةٌ في الرئيسيّة، أو الشريطُ السفليّ على الهاتف، أو الرافدةُ على الحاسوب. والنجاحُ
  * يُقرأ من القاعدة لا من رسالةٍ في الصفحة.
  *
- * ‏**وكلُّ رحلةٍ في §6 تسلك طريقَ هدفها** (D-326): ر-0 «اعتمد» في «ينتظر قرارك» على الرئيسيّة، ور-2 ور-5 ور-14 من «منشور
+ * ‏**وكلُّ رحلةٍ في §6 تسلك طريقَ هدفها** (D-326): ر-0 «اعتمد» في «بانتظار قرارك» على الرئيسيّة، ور-2 ور-5 ور-14 من «منشور
  * ‏جديد ▾» (الترويسةُ على الحاسوب، وسطرُ التحيّة على الهاتف). كان بعضُها يدخل من محطّةٍ أو من «المنشورات» فيعدّ خطوةً ليست في
  * ‏الهدف. **والهدفُ مصدرُه مكتوبٌ معه** (`plan.target`)، والعتبةُ التي تُسقط التشغيلَ في `thresholds.json`. ولا جملةَ ثابتةً في
  * ‏الملاحظات: ما يُكتب فيها يُقرأ من الصفحة أو من القاعدة في التشغيل نفسِه.
@@ -234,14 +234,14 @@ const status = (stack: Stack, id: string) =>
 
 const R0: Journey = {
   id: 'R-0',
-  title: 'مراجعة ما ينتظر قرارك: اعتماد مسوّدة',
-  plan: { target: '1 (§6: [اعتمد · غدًا] في «ينتظر قرارك» على الرئيسيّة، بلا تحميل · D-431)' },
+  title: 'مراجعة ما بانتظار قرارك: اعتماد مسوّدة',
+  plan: { target: '1 (§6: [اعتمد · غدًا] في «بانتظار قرارك» على الرئيسيّة، بلا تحميل · D-431)' },
   async run({ page, m, stack }) {
     const id = stack.seeded.posts.draft
-    // ‏**طريقُ §6** (D-326): «اعتمد» على صفّها في «ينتظر قرارك» على الرئيسيّة نفسِها (D-216) — كانت الرحلةُ تنزل من محطّة
+    // ‏**طريقُ §6** (D-326): «اعتمد» على صفّها في «بانتظار قرارك» على الرئيسيّة نفسِها (D-216) — كانت الرحلةُ تنزل من محطّة
     // ‏«الاعتماد» إلى بطاقتها في «المنشورات» فتعدّ خطوةً ليست في الهدف
     const desk = page.locator('#desk li.desk-row').filter({ has: page.locator(`input[name="id"][value="${id}"]`) })
-    await m.tap(button(desk, /^اعتمد/), '«اعتمد» في «ينتظر قرارك» على الرئيسيّة', { key: true })
+    await m.tap(button(desk, /^اعتمد/), '«اعتمد» في «بانتظار قرارك» على الرئيسيّة', { key: true })
     const row = status(stack, id)
     crlf(m, stack, id)
     // ‏‏والحلقةُ اليوميّة (D-431): «اعتمد · غدًا» يعتمد ويُجدوِل بلا تحميل، فالنجاحُ «queued» لا «approved»
@@ -625,12 +625,12 @@ const R6: Journey = {
  */
 const R6home: Journey = {
   id: 'R-6·الرئيسيّة',
-  title: 'جدولة منشور معتمَد من «ينتظر قرارك» على الرئيسيّة',
+  title: 'جدولة منشور معتمَد من «بانتظار قرارك» على الرئيسيّة',
   plan: { target: '1 (D-431)' },
   async run({ page, m, stack }) {
     const id = stack.seeded.posts.youtubeEdited
     const desk = page.locator('#desk li.desk-row').filter({ has: page.locator(`input[name="id"][value="${id}"]`) })
-    await m.tap(button(desk, /^جدوِل/), '«جدوِل · غدًا» في «ينتظر قرارك» على الرئيسيّة', { key: true })
+    await m.tap(button(desk, /^جدوِل/), '«جدوِل · غدًا» في «بانتظار قرارك» على الرئيسيّة', { key: true })
     const row = status(stack, id)
     return { success: row?.status === 'queued', verified: `status = ${row?.status ?? '—'} · scheduled_at = ${row?.scheduled_at ?? '—'} (UTC)` }
   },
@@ -694,10 +694,10 @@ const R9: Journey = {
     const { page, m, stack } = j
     const id = stack.seeded.posts.queued
     const was = status(stack, id)?.scheduled_at
-    // ‏من التيّار (D-433): «انقلها إلى» على بطاقة المجدولة نفسِها — «الأحد 9:00 ص» بتوقيت المالك ضغطةً واحدة، بلا فتح اللوح
-    await goSection(page, m, 'التيّار')
+    // ‏من جدول النشر (D-433): «انقلها إلى» على بطاقة المجدولة نفسِها — «الأحد 9:00 ص» بتوقيت المالك ضغطةً واحدة، بلا فتح اللوح
+    await goSection(page, m, 'جدول النشر')
     await page.waitForURL(/\/panel\/feed/)
-    await m.tap(button(page.locator(`#f-${id}`), 'الأحد 9:00 ص'), '«الأحد 9:00 ص» على بطاقة المجدولة في التيّار', { key: true })
+    await m.tap(button(page.locator(`#f-${id}`), 'الأحد 9:00 ص'), '«الأحد 9:00 ص» على بطاقة المجدولة في جدول النشر', { key: true })
     m.mark('rescheduled')
     const row = status(stack, id)
     return {
@@ -1081,22 +1081,22 @@ const R15: Journey = {
 }
 
 /**
- * ‏**ر-17 · الاعتمادُ من التيّار** (D-386): من الرئيسيّة إلى «التيّار» (على الهاتف من «المزيد»)، ثمّ «اعتمد» على أوّل بطاقةٍ تنتظر —
+ * ‏**ر-17 · الاعتمادُ من جدول النشر** (D-386): من الرئيسيّة إلى «جدول النشر» (على الهاتف من «المزيد»)، ثمّ «اعتمد» على أوّل بطاقةٍ تنتظر —
  * ‏فتعود الصفحةُ إلى البطاقة نفسِها وهي «مجدولة». البذرةُ بذرةُ ر-13، والنجاحُ من القاعدة (منشورٌ مجدول) ومن الصفحة (بطاقتُه تقول «مجدولة»).
  */
 const R17: Journey = {
   id: 'R-17',
-  title: 'الاعتماد من التيّار: «التيّار» ثمّ «اعتمد» على بطاقةٍ تنتظر فتصير مجدولة',
+  title: 'الاعتماد من جدول النشر: «جدول النشر» ثمّ «اعتمد» على بطاقةٍ تنتظر فتصير مجدولة',
   plan: { target: '3 = البابُ (ومن «المزيد» على الهاتف) و«اعتمد» على البطاقة (D-386)' },
   prepare: (stack) => R13.prepare!(stack),
   async run({ page, m, stack }) {
-    await goSection(page, m, 'التيّار')
+    await goSection(page, m, 'جدول النشر')
     await page.waitForURL(/\/panel\/feed/)
     // ‏أوّلُ بطاقةٍ من الخطّة تنتظر: اعتمادُها يجدولها في موعد بندها (D-327)، وما ليس من خطّةٍ يُعتمَد بلا موعد
     const first = visible(page.locator('li.fd-card[data-status="draft"]:has(form[action="/panel/plan/review/approve"])')).first()
     const id = (await first.getAttribute('id') ?? '').replace(/^f-/, '')
     // ‏«اعتمد» صار «اعتمد وجدوِل» واسمُه لقارئ الشاشة يحمل الموعد (D-417)
-    await m.tap(button(first, /^اعتمد وجدوِل/), '«اعتمد وجدوِل» على أوّل بطاقةٍ تنتظر في التيّار')
+    await m.tap(button(first, /^اعتمد وجدوِل/), '«اعتمد وجدوِل» على أوّل بطاقةٍ تنتظر في جدول النشر')
     await page.waitForURL(/\/panel\/feed/)
     const queued = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE plan_id = ? AND status = 'queued'", r13Plan)?.n ?? 0
     const card = page.locator(`#f-${id}`)
@@ -1104,7 +1104,7 @@ const R17: Journey = {
     const status = await card.getAttribute('data-status').catch(() => null)
     return {
       success: queued === 1 && shown && status === 'queued',
-      verified: `مجدولٌ من الخطّة: ${queued} · البطاقةُ في التيّار بحال «${status ?? '—'}» وتقول «مجدولة»: ${shown ? 'نعم' : 'لا'}`,
+      verified: `مجدولٌ من الخطّة: ${queued} · البطاقةُ في جدول النشر بحال «${status ?? '—'}» وتقول «مجدولة»: ${shown ? 'نعم' : 'لا'}`,
     }
   },
 }
@@ -1134,7 +1134,7 @@ const R18: Journey = {
 
 /**
  * ‏**ر-20 · إشعار ← الإصلاح** (D-435): ثلاثةُ إشعاراتٍ تُفتح من «الإشعارات»، وكلٌّ بضغطةٍ واحدة إلى موضع إصلاحه — الآلةُ إلى
- * ‏«هل الآلة تعمل؟» في الإعدادات (كانت `/panel#machine` فتسقط على رأس الرئيسيّة)، وإذنٌ انتهى إلى بدء إعادة الربط (كان الحسابات)،
+ * ‏«هل النشر يعمل؟» في الإعدادات (كانت `/panel#machine` فتسقط على رأس الرئيسيّة)، وإذنٌ انتهى إلى بدء إعادة الربط (كان الحسابات)،
  * ‏وطلبُ تعديلٍ من العميل إلى بطاقة البند في أسبوعه (كان رأسَ الخطّة). وفتحُ الصفحة تمهيدٌ لا يُعدّ: الجرسُ بابُها في كلّ شاشة.
  */
 let r20Key = ''
@@ -1157,7 +1157,7 @@ const R20: Journey = {
     const open = async (): Promise<void> => { await page.goto(`${stack.url}/panel/notices`); await page.waitForLoadState('networkidle') }
     const act = (text: RegExp) => visible(page.locator('li', { hasText: text }).locator('.nt-act a')).first()
     await open()
-    await m.tap(act(/لم تدُر منذ/), '«افتح «هل الآلة تعمل؟»» على إشعار دورة التجديد')
+    await m.tap(act(/لم تدُر منذ/), '«افتح «هل النشر يعمل؟»» على إشعار دورة التجديد')
     const machine = new URL(page.url())
     const machineOk = machine.pathname === '/panel/settings' && machine.hash === '#machine' && (await page.locator('#machine').count()) > 0
     await open()

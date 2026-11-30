@@ -145,7 +145,7 @@ describe('العدد ومعدودُه (D-177)', () => {
   })
 
   /** «تأخّرت أو سقطت دورتان» — والفعلُ قبل المعدود فلا يُطابَق مثنّاه. */
-  it('ورأس «هل الآلة تعمل؟» يعدّ الدورات بعربيّة صحيحة', () => {
+  it('ورأس «هل النشر يعمل؟» يعدّ الدورات بعربيّة صحيحة', () => {
     const late = (job: Pulse['job']): Pulse => ({ job, label: job, state: 'late', beat: null, lateBy: 600 })
     expect(machineCard([late('scan')], NOW)).toContain('تأخّرت أو سقطت دورة واحدة')
     expect(machineCard([late('scan'), late('alerts')], NOW)).toContain('تأخّرت أو سقطت دورتان')

@@ -229,30 +229,30 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
   })
 
   /**
-   * والرافدةُ مجموعتان وذيل (D-388، §4.1): العملُ (الرئيسيّة · التيّار · النتائج) بترتيب شريط الهاتف نفسِه، ثمّ الموارد
+   * والرافدةُ مجموعتان وذيل (D-388، §4.1): العملُ (الرئيسيّة · جدول النشر · النتائج) بترتيب شريط الهاتف نفسِه، ثمّ الموارد
    * (المكتبة · الحسابات · ما عليك)، والإعداداتُ في الذيل. والمطويُّ في الجدول بمساره ولا يُرسم: «المنشورات» من «المزيد»،
-   * و«الخطّة» و«حزمة المحتوى» من رأس التيّار والإعدادات ولوحة الأوامر.
+   * و«الخطّة» و«حزمة المحتوى» من رأس جدول النشر والإعدادات ولوحة الأوامر.
    */
   it('**مجموعتان وذيل** بترتيب D-388، والمطويُّ في الجدول لا في الرافدة', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual(
-      ['الرئيسيّة', 'التيّار', 'النتائج', 'المسوّدات والفيديو', 'الخطّة', 'المكتبة', 'حزمة المحتوى', 'الحسابات', 'ما عليك', 'الإعدادات'])
-    expect(SECTIONS.filter((s) => s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results', 'library', 'accounts', 'tasks', 'settings'])
-    expect(SECTIONS.filter((s) => s.tucked !== undefined).map((s) => [s.id, s.tucked])).toEqual([['posts', 'more'], ['plan', 'more'], ['package', 'palette']])
-    expect(SECTIONS.filter((s) => s.group === 'العمل' && s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results'])
+      ['الرئيسيّة', 'جدول النشر', 'النتائج', 'المسوّدات والفيديو', 'الخطّة', 'المكتبة', 'حزمة المحتوى', 'الحسابات', 'مهامّك', 'الإعدادات'])
+    expect(SECTIONS.filter((s) => s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results', 'plan', 'library', 'accounts', 'tasks', 'settings'])
+    expect(SECTIONS.filter((s) => s.tucked !== undefined).map((s) => [s.id, s.tucked])).toEqual([['posts', 'more'], ['package', 'palette']])
+    expect(SECTIONS.filter((s) => s.group === 'العمل' && s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results', 'plan'])
     expect(SECTIONS.filter((s) => s.group === 'الموارد' && s.tucked === undefined).map((s) => s.id)).toEqual(['library', 'accounts', 'tasks'])
     expect(SECTIONS.filter((s) => s.foot === true).map((s) => s.id)).toEqual(['settings'])
     const rail = railHtml({ inPanel: true })
     expect(rail).toContain('<span class="lbl">العمل</span>')
     expect(rail).toContain('<span class="lbl">الموارد</span>')
-    for (const href of ['href="#posts"', 'href="/panel/plan"', 'href="/panel/package"']) expect(rail.slice(0, rail.indexOf('<details class="more-sheet">'))).not.toContain(href)
+    for (const href of ['href="#posts"', 'href="/panel/package"']) expect(rail.slice(0, rail.indexOf('<details class="more-sheet">'))).not.toContain(href)
     expect([...rail.matchAll(/<a href="([^"]+)"[^>]*aria-label=/g)].map((m) => m[1])).toEqual(
-      ['#overview', '/panel/feed', '/panel/report', '/panel/library', '/panel/accounts', '/panel/tasks', '/panel/settings'])
+      ['#overview', '/panel/feed', '/panel/report', '/panel/plan', '/panel/library', '/panel/accounts', '/panel/tasks', '/panel/settings'])
   })
 
-  it('ولكلّ مكانٍ اسمٌ واحد (D-419): الاعتمادُ في التيّار، والخطّةُ رابطٌ واحد، ولا «الضبط» مجموعةً', () => {
+  it('ولكلّ مكانٍ اسمٌ واحد (D-419): الاعتمادُ في جدول النشر، والخطّةُ رابطٌ واحد، ولا «الضبط» مجموعةً', () => {
     const cmds = buildCommands({ onPanel: false })
     const approve = cmds.find((c) => c.label === 'اعتمد مسوّدة')!
-    expect(approve.note).toContain('في التيّار')
+    expect(approve.note).toContain('في جدول النشر')
     expect(approve.href).toContain('/panel/feed')
     expect(SECTIONS.find((s) => s.id === 'posts')?.tight).toBe('مسوّدات')
     expect(SECTIONS.find((s) => s.id === 'plan')?.page).toBe('/panel/plan')
@@ -262,15 +262,17 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
 
   it('والمطويُّ في لوحة الأوامر بين الأفعال لا الأقسام، و«تقويم الشهر» بدل الخطّ الزمنيّ', () => {
     const cmds = buildCommands({ onPanel: false })
-    expect(cmds.filter((c) => c.group === 'الأقسام').map((c) => c.label)).toEqual(['الرئيسيّة', 'التيّار', 'النتائج', 'المكتبة', 'الحسابات', 'ما عليك', 'الإعدادات'])
-    for (const label of ['المسوّدات والفيديو', 'الخطّة', 'حزمة المحتوى']) expect(cmds.find((c) => c.label === label)?.group).toBe('الأفعال')
+    expect(cmds.filter((c) => c.group === 'الأقسام').map((c) => c.label)).toEqual(['الرئيسيّة', 'جدول النشر', 'النتائج', 'الخطّة', 'المكتبة', 'الحسابات', 'مهامّك', 'الإعدادات'])
+    for (const label of ['المسوّدات والفيديو', 'حزمة المحتوى']) expect(cmds.find((c) => c.label === label)?.group).toBe('الأفعال')
     expect(cmds.find((c) => c.label === 'تقويم الشهر')?.href).toBe('/panel/plan/month')
     expect(cmds.some((c) => c.href === '/panel/timeline')).toBe(false)
   })
 
-  /** وصفحةٌ قسمُها مطويّ تعلِّم «التيّار» أبًا: الخطّةُ وحزمتُها بابُهما رأسُ التيّار */
-  it('وصفحةٌ قسمُها مطويٌّ تعلِّم التيّار أبًا لا نفسَها', () => {
-    for (const active of ['plan', 'package', 'posts']) {
+  /** وصفحةٌ قسمُها مطويّ تعلِّم «جدول النشر» أبًا: الخطّةُ وحزمتُها بابُهما رأسُ جدول النشر */
+  it('وصفحةٌ قسمُها مطويٌّ تعلِّم جدول النشر أبًا لا نفسَها', () => {
+    // ‏و«الخطّة» وجهةٌ في الرافدة منذ D-451: صفحتُها تعلِّم نفسَها
+    expect(railHtml({ inPanel: false, active: 'plan' })).toContain('<a href="/panel/plan" aria-current="page" aria-label="')
+    for (const active of ['package', 'posts']) {
       const rail = railHtml({ inPanel: false, active })
       expect(rail).toContain('<a href="/panel/feed" data-bar aria-current="true" aria-label="')
       expect(rail.slice(0, rail.indexOf('<details class="more-sheet">'))).not.toContain('aria-current="page"')
@@ -296,7 +298,7 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
   /** والثلاثةُ هي التي تُفتَح كلَّ يوم — لا الضبطُ الذي يُفتَح مرّة. */
   it('وهي أقسام العمل اليوميّ', () => {
     const bar = SECTIONS.filter((s) => s.bar === true).map((s) => s.id)
-    // ‏الرئيسيّةُ والتيّارُ والنتائج (D-388): الاعتمادُ والخطّةُ وبابا المنشور كلُّها من التيّار، والمنشوراتُ من «المزيد»
+    // ‏الرئيسيّةُ وجدولُ النشر والنتائج (D-388): الاعتمادُ والخطّةُ وبابا المنشور كلُّها من جدول النشر، والمنشوراتُ من «المزيد»
     expect(bar).toEqual(['overview', 'feed', 'results'])
   })
 

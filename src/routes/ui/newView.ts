@@ -70,6 +70,6 @@ function way(w: Way): Html {
 }
 
 export function newScreen(v: NewView): string {
-  const head = pageHead('', 'منشورات جديدة', 'من أين تأتي المنشورات؟ طريقٌ واحد من ثلاثة — وبعده المراجعةُ والاعتمادُ في التيّار.')
+  const head = pageHead('', 'منشورات جديدة', 'من أين تأتي المنشورات؟ طريقٌ واحد من ثلاثة — وبعده المراجعةُ والاعتمادُ في جدول النشر.')
   return head + html`<ol class="plain nw-ways" aria-label="طرق المنشورات الجديدة">${newWays(v.hasPackage).map(way)}</ol>`.value
 }

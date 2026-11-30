@@ -144,7 +144,7 @@ export interface ScheduleConfirm {
 
 /** تأكيدُ «اعتمد الخطّة وجدولها» (D-382) — صفحةٌ بلا سكربت تقول ما سيقع قبل أن يقع. */
 export function scheduleConfirmScreen(m: ScheduleConfirm): string {
-  const head = pageHead('المنشورات', 'اعتمد الخطّة وجدولها', 'كلُّ مسوّدةٍ من الحزمة بنصّها تُعتمد وتُجدوَل في موعدها بتوقيتك. لا يُدفع شيءٌ الآن، والنشرُ في موعده.')
+  const head = pageHead('المنشورات', 'اعتمد الخطّة وجدولها', 'كلُّ مسوّدةٍ من D-451نصّها تُعتمد وتُجدوَل في موعدها بتوقيتك. لا يُدفع شيءٌ الآن، والنشرُ في موعده.')
   const skipped = m.skipped.length === 0 && m.waiting === 0 ? html``
     : html`<p class="m-0">${raw(statusBadge('warn', '!', 'يُتخطّى'))}</p><ul class="plain">${m.skipped.map((s) => html`<li>${s}</li>`)}${m.waiting === 0 ? html``
       : html`<li>ينتظر الكتابة: ${String(m.waiting)} · <a href="/panel/package">اكتب الناقص من أفكارها</a></li>`}</ul>`

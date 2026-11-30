@@ -134,7 +134,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(after).toContain('2 مجدولةً من 3')
   })
 
-  it('«اعتمد الخطّة كاملة» من شاشة الخطّة: تُعتمَد وتُجدوَل وتهبط في التيّار (D-388: لا «متابعة»)', async () => {
+  it('«اعتمد الخطّة كاملة» من شاشة الخطّة: تُعتمَد وتُجدوَل وتهبط في جدول النشر (D-388: لا «متابعة»)', async () => {
     const { cookie, csrf } = await session()
     const res = await app.request('/panel/plan/approve-all', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', back: 'review' }), headers: { Cookie: cookie } }, env)
     expect(res.headers.get('Location')).toBe('/panel/feed')
@@ -688,8 +688,8 @@ describe('ما تعذّرت كتابتُه يُقال ولا يُنتظر (PL-23
   })
 })
 
-describe('شاشاتُ الخطّة: أفعالُ الخطّة والإلغاء، والمتابعةُ صارت التيّار (D-388)', () => {
-  it('المراجعةُ فيها «أفعال الخطّة» (التيّار · اعرض · أعد البناء · ألغِ)، و«المتابعة» تحوّل إلى التيّار، والإلغاءُ يرفض المسوّدات ويُبقي المجدول', async () => {
+describe('شاشاتُ الخطّة: أفعالُ الخطّة والإلغاء، والمتابعةُ صارت جدول النشر (D-388)', () => {
+  it('المراجعةُ فيها «أفعال الخطّة» (جدول النشر · اعرض · أعد البناء · ألغِ)، و«المتابعة» تحوّل إلى جدول النشر، والإلغاءُ يرفض المسوّدات ويُبقي المجدول', async () => {
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     for (const s of ['أفعال الخطّة', 'href="/panel/feed"', 'أعد بناء الخطّة', 'action="/panel/plan/cancel"']) expect(html).toContain(s)

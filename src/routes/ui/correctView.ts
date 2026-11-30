@@ -51,7 +51,7 @@ function historyCard(rows: readonly CorrectionRow[]): string {
 
 export function correctScreen(m: CorrectScreen): string {
   const isX = m.platform === 'x'
-  const head = pageHead('التيّار', 'صحّح المنشور', isX
+  const head = pageHead('جدول النشر', 'صحّح المنشور', isX
     ? 'X لا يعدّل تغريدةً من الواجهة. ردٌّ تصحيحيّ تحتها يبقي إعجاباتها وردودها، وهو الأسلم.'
     : 'يُعدَّل النصُّ في مكانه على LinkedIn وتبقى التفاعلات، ويُحفظ النصُّ السابق هنا.')
   const flash = m.flash === null ? '' : noticeText(m.flash.tone, m.flash.text)
@@ -88,7 +88,7 @@ export function correctScreen(m: CorrectScreen): string {
     })
   }
   return html`${raw(head)}<div class="stack">${raw(flash)}${raw(current)}${raw(forms)}${raw(historyCard(m.history))}
-    <p class="m-0">${raw(button({ label: 'عودة إلى التيّار', variant: 'quiet', href: '/panel/feed#f-' + m.id }))}</p></div>`.value
+    <p class="m-0">${raw(button({ label: 'عودة إلى جدول النشر', variant: 'quiet', href: '/panel/feed#f-' + m.id }))}</p></div>`.value
 }
 
 export interface ReplaceConfirm {
@@ -110,7 +110,7 @@ export function replaceConfirmScreen(m: ReplaceConfirm): string {
       <li>تضيع إعجاباتُها وردودُها وإعاداتُ نشرها، ولا تنتقل إلى البديل.</li>
       <li>يتغيّر الرابط: كلُّ من حفظ الرابطَ القديم أو شاركه يجده محذوفًا.</li>
       <li>تُنشر تغريدةٌ جديدة بالنصّ أدناه، وتُحتسب كلفتُها كأيّ منشور.</li>
-      <li>إن نجح الحذفُ وفشل النشر تبقى الحالُ ظاهرةً في التيّار، و«أعد المحاولة» ينشر البديلَ وحده بلا حذفٍ ثانٍ.</li></ul>`.value,
+      <li>إن نجح الحذفُ وفشل النشر تبقى الحالُ ظاهرةً في جدول النشر، و«أعد المحاولة» ينشر البديلَ وحده بلا حذفٍ ثانٍ.</li></ul>`.value,
   })
   const texts = card({
     title: 'النصّان', level: 2,

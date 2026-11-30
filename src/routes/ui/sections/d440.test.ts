@@ -19,7 +19,7 @@ describe('D-440 · الرئيسيّة والمسوّدات والتنبيهات'
     const html = deskQueue([row('w', 'draft')], NOW, [PERSON, PAGE], [])
     expect(html).toContain('value="approve-schedule"')
     expect(html).toContain('name="account" value="a1"')
-    expect(html).toMatch(/اعتمد · غدًا 9:00 ص<\/button><span class="ago">على <bdi>عمر · LinkedIn<\/bdi><\/span>/)
+    expect(html).toMatch(/اعتمد · غدًا 9:00 ص<\/button> <span class="ago">على <bdi>عمر · LinkedIn<\/bdi><\/span>/)
   })
 
   it('الحسابُ المسمّى للمسوّدة يغلب، وحسابان شخصيّان بديلان لا افتراض بينهما', () => {

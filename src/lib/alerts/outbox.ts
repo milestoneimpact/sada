@@ -142,7 +142,7 @@ export function heartbeatAlert(late: LateJob): Alert {
     kind: 'heartbeat',
     org: OWNER_ORG,
     ref: failing ? `heartbeat:${late.job}:failed:${late.failedSince}` : `heartbeat:${late.job}:${late.lastAt ?? 'never'}`,
-    body: `${body} افتح «هل الآلة تعمل؟» في لوحة صدى.`,
+    body: `${body} افتح «هل النشر يعمل؟» في لوحة صدى.`,
   }
 }
 

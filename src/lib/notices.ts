@@ -125,7 +125,7 @@ export function memoryNotices(pulses: readonly Pulse[], allowance: Pick<Allowanc
           ? `دورة «${p.label}» سقطت في آخر مرّة${p.beat?.detail ? `: ${p.beat.detail}` : ''}`
           : `دورة «${p.label}» لم تدُر منذ ${minutes > 0 ? `${minutes} دقيقة فوق موعدها` : 'موعدها'} — هل العدّاء يعمل؟`,
         href: '/panel/settings#machine',
-        action: 'افتح «هل الآلة تعمل؟»',
+        action: 'افتح «هل النشر يعمل؟»',
         at: p.beat?.at ?? now.toISOString(),
       })
     }

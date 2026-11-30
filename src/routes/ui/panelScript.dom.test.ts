@@ -18,7 +18,7 @@ type Win = InstanceType<typeof Window>
 const NAV = `<nav class="tabs">
   <a href="#overview"><span>نظرة عامّة</span></a>
   <a href="#posts"><span>المنشورات</span></a>
-  <a href="/panel/tasks"><span>ما عليك</span></a>
+  <a href="/panel/tasks"><span>مهامّك</span></a>
 </nav><h1 id="pane-title"></h1>`
 
 const PANES = `<main id="main">

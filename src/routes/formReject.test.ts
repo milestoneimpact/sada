@@ -1,6 +1,6 @@
 /**
  * إرسالٌ رُدّ يُعَدّ (D-302): الردُّ لعيبٍ في المُدخَل يكتب `form.reject` بمساره وحقله ومفتاحه، والجملةُ من الكتالوج (ما وقع وما
- * تفعل)، و«ما عليك» تعرض العدّ.
+ * تفعل)، و«مهامّك» تعرض العدّ.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 
 describe('form.reject', () => {
-  it('عيّنةٌ لا تُقرأ تُردّ بجملة الكتالوج وتُعَدّ، و«ما عليك» تعرض العدّ', async () => {
+  it('عيّنةٌ لا تُقرأ تُردّ بجملة الكتالوج وتُعَدّ، و«مهامّك» تعرض العدّ', async () => {
     const login = await emailLogin(app, env)
     const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
     const tasks0 = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()

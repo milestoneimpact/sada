@@ -287,24 +287,25 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
       <span class="todo-go"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></span></li>`.value
   const rest = waiting.rest ?? []
   const rows = nextRow + waiting.rows
+  // ‏‏**مكانٌ واحدٌ بعدّادٍ واحد** (D-451): كان ما يحتاج المالكَ في ثلاثة مداخل — «ما ينتظرك» و«ينتظر قرارك» و«ما عليك».
+  // ‏‏فصار طابورُ القرار أوّلَ هذه البطاقة، وصفوفُ الصيانة تحته، والعدّادُ واحدٌ لهما
+  const attention = deskN + (rows.match(/<li\b/g) ?? []).length + rest.length
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
-    <div class="card-head"><h2 id="hw-t">ما ينتظرك</h2></div>
-    ${rows === ''
+    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${attention > 0 ? html`<span class="count">${String(attention)}</span>` : html``}</div>
+    ${raw(kpis)}
+    ${rows === '' && kpis !== '' ? html`` : rows === ''
       ? html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
       : html`<ul class="todo todo-act">${raw(rows)}</ul>`}
     ${rest.length === 0 ? html`` : html`<details class="fold"><summary><span>و${String(rest.length)} غيرُها</span></summary><ul class="todo todo-act">${raw(rest.join(''))}</ul></details>`}
     ${waiting.tools === '' ? html`` : html`<div class="row gap-2 mt-3">${raw(waiting.tools)}</div>`}
   </div>`
   // ‏‏**القرارُ قبل الصيانة** (D-431): ما ينتظر قرارك أوّلًا حين يكون، فـ«اعتمد · غدًا» في الشاشة الأولى على الهاتف
-  const deskFirst = kpis !== ''
-  // ‏‏**والبدءُ أوّلُ بطاقة** ما دام لم يكتمل (D-449): كان ثانيًا تحت حدّ الشاشة، والشريطُ السفليُّ يغطّيه على الهاتف
+    // ‏‏**والبدءُ أوّلُ بطاقة** ما دام لم يكتمل (D-449): كان ثانيًا تحت حدّ الشاشة، والشريطُ السفليُّ يغطّيه على الهاتف
   return `${head.value}
   ${run === null ? '' : firstRunCard(run, f, now)}
-  ${deskFirst ? kpis : ''}
   ${box.value}
   ${bare ? '' : stats(f)}
   ${/* ‏وطابورُ القرار بعد الأرقام (§6.1): بطاقةٌ بمنشورين كاملين كانت تدفع الأرقامَ تحت الطيّة، والخطوةُ الأولى في «ما ينتظرك» أصلًا */''}
-  ${deskFirst ? '' : kpis}
   ${bare ? '' : html`<div class="home-grid">
     <div class="home-main">${raw(week(f.scheduled ?? [], now, f.zone))}</div>
     <aside class="home-aside" aria-label="رحلة المنشور">

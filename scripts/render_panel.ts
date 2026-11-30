@@ -340,7 +340,7 @@ const data: PanelData = {
     { id: 's2', name: 'مراجعة المحفظة — الربع الثالث.pdf' },
   ],
   draftReady: true,
-  flash: { kind: 'ok', text: 'تمّ المسح — رأى 3 · جديد 1. مصدر واحد ينتظر تحليلا.' },
+  flash: { kind: 'ok', text: 'انتهى فحص Drive: الملفّات في مجلّدك 3، 1 منها جديد. و1 بانتظار التحليل.' },
   now,
   csrf: 'demo-csrf-token',
   nonce: 'demoNonce123',

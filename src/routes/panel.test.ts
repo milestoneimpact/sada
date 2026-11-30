@@ -775,7 +775,7 @@ describe('اللون يتبع المرجع لا الذوق', () => {
 describe('رقم واحد في الواجهة (D-147)', () => {
   it('لا رقمًا هنديًّا في اللوحة ولا في شاشة المنصّة ولا في أسماء المراحل', async () => {
     const cookie = await login()
-    // ‏وأسماءُ المراحل في صفحتها منذ دمج D-318 مع D-324 (`/panel/gates`)، وسطرُها في «ما عليك»؛ ومهامُّ القدرة في صفحتها (متابعة D-324)
+    // ‏وأسماءُ المراحل في صفحتها منذ دمج D-318 مع D-324 (`/panel/gates`)، وسطرُها في «مهامّك»؛ ومهامُّ القدرة في صفحتها (متابعة D-324)
     for (const path of ['/panel', '/panel/channels/linkedin', '/panel/tasks', '/panel/tasks/later', '/panel/gates']) {
       const html = await (await app.request(path, withSession(cookie), env)).text()
       // ‏وأسماءُ المراحل كذلك منذ D-323: نظامُ أرقامٍ واحد بلا استثناء («المرحلة 0» لا «المرحلة ٠»)
@@ -814,7 +814,7 @@ describe('هندسة نظرة عامّة (D-136 · D-232)', () => {
     const cookie = await login()
     const html = await (await app.request('/panel', withSession(cookie), env)).text()
     expect(html).toContain('<div class="card grid tiles c4">')
-    const waiting = html.indexOf('<h2 id="hw-t">ما ينتظرك</h2>')
+    const waiting = html.indexOf('<h2 id="hw-t">بانتظار قرارك</h2>')
     // ‏والكلفةُ بطاقةٌ برقمين، وما عداهما خلف «التفاصيل» (D-381 · SPEC-v1 §6.1) — ولا رقمَ قبل أوّل كلفة (D-449)
     const cost = html.indexOf('<h2 id="hc-t">ما وقع</h2>', waiting)
     expect(cost).toBeGreaterThan(waiting)
@@ -2892,7 +2892,7 @@ describe('الفعل يعود إلى بطاقته، والموعد بتوقيت 
     expect(row?.['scheduled_at']).toMatch(/ 06:00:00$/)
   })
 
-  it('«انقلها إلى» على بطاقة المجدولة في التيّار تغيّر الموعد وتعود إلى البطاقة فيه (D-433)', async () => {
+  it('«انقلها إلى» على بطاقة المجدولة في جدول النشر تغيّر الموعد وتعود إلى البطاقة فيه (D-433)', async () => {
     const id = await seedPost('linkedin', 'draft')
     await seedAccount('linkedin', 'عمر')
     const cookie = `${await login()}; sada_tz=Asia/Riyadh`
@@ -3385,12 +3385,12 @@ describe('روابط الشريط — والصفحات منها تُفتَح ف�
     expect(hrefs).toContain('/panel/tasks')
   })
 
-  it('و«ما عليك» تُفتَح صفحةً — لا تُعيد إلى اللوحة', async () => {
+  it('و«مهامّك» تُفتَح صفحةً — لا تُعيد إلى اللوحة', async () => {
     const cookie = await login()
     const response = await app.request('/panel/tasks', withSession(cookie), env)
     expect(response.status).toBe(200)
-    // ‏واسمُها اسمُها في الرافدة (D-166): كانت «مهامُّ المالك» والرابطُ «ما عليك»
-    expect(await response.text()).toContain('<h1>ما عليك</h1>')
+    // ‏واسمُها اسمُها في الرافدة (D-166): كانت «مهامُّ المالك» والرابطُ «مهامّك»
+    expect(await response.text()).toContain('<h1>مهامّك</h1>')
   })
 
   it('وشاشة المنصّة كذلك', async () => {
@@ -4097,7 +4097,7 @@ describe('مربوطة بلا إذن تُقال في كلّ موضع (D-166)', (
 })
 
 describe('رأس كلّ لوح اسمُه في الرافدة (D-166)', () => {
-  it('كلّ لوح في الصفحة رأسُه من SECTIONS، وشاشة «ما عليك» كذلك', async () => {
+  it('كلّ لوح في الصفحة رأسُه من SECTIONS، وشاشة «مهامّك» كذلك', async () => {
     const { SECTIONS } = await import('./ui/command')
     const cookie = await login()
     const html = await (await everyPane((p) => app.request(p, { headers: { Cookie: cookie } }, env)))
@@ -4109,8 +4109,8 @@ describe('رأس كلّ لوح اسمُه في الرافدة (D-166)', () => {
       expect(/<h1>([^<]+)<\/h1>/.exec(body!)?.[1], id).toBe(section.label)
     }
     const tasks = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
-    expect(tasks).toContain('<h1>ما عليك</h1>')
-    expect(tasks).toContain('<title>صدى — ما عليك</title>')
+    expect(tasks).toContain('<h1>مهامّك</h1>')
+    expect(tasks).toContain('<title>صدى — مهامّك</title>')
   })
 })
 /**
@@ -4304,7 +4304,7 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
 
   it('وحبّة النظام من النبض: إرسال توقّف منذ أيّام يُقال في الرأس وفي «خطوتك التالية»', async () => {
     db.raw.exec(`INSERT INTO heartbeats (job, at, outcome) VALUES ('dispatch', datetime('now', '-3 days'), 'ok')`)
-    // ‏‏وقبل أوّل جدولةٍ تصمت (D-449): لا حبّةَ ولا «افحص الآلة» على حسابٍ لم يجدول شيئًا
+    // ‏‏وقبل أوّل جدولةٍ تصمت (D-449): لا حبّةَ ولا «أصلح النشر» على حسابٍ لم يجدول شيئًا
     const quiet = await (await app.request('/panel', withSession(await login()), env)).text()
     expect(quiet).not.toContain('class="pill bad"')
     expect(quiet).not.toContain('href="#machine"')
@@ -5526,9 +5526,9 @@ describe('«المصادر والقواعد» في الإعدادات (D-388)', 
     }
     const rail = html.slice(html.indexOf('<aside class="rail">'), html.indexOf('</aside>'))
     expect(rail).not.toContain('href="/panel/package"')
-    // ‏والخطّةُ في «المزيد» وحدَه (D-419)، لا في الرافدة
+    // ‏و«الخطّة» وجهةٌ في الرافدة على سطح المكتب منذ D-451 (كانت في «المزيد» وحدَه، D-419)
     const head = rail.slice(0, rail.indexOf('<details class="more-sheet">'))
-    expect(head).not.toContain('href="/panel/plan"')
+    expect(head).toContain('href="/panel/plan"')
     expect(head).not.toContain('href="#posts"')
   })
 })

@@ -36,7 +36,7 @@ describe('/panel/help', () => {
     expect([401, 303]).toContain(r.status)
   })
 
-  it('المحطّاتُ السبع، والأسئلةُ العشر بمراسيها، والاختصاراتُ كما في المنشورات، ورابطُ «ما عليك»', async () => {
+  it('المحطّاتُ السبع، والأسئلةُ العشر بمراسيها، والاختصاراتُ كما في المنشورات، ورابطُ «مهامّك»', async () => {
     const login = await emailLogin(app, env)
     const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
     const r = await app.request('/panel/help', { headers: { Cookie: cookie } }, env)

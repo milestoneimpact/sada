@@ -875,7 +875,7 @@ function postsTabs(d: ShellData & PostsData, drafts: { readonly list: string; re
  * «الإعدادات» بأقسامها السبعة كما في خطّة التصميم 5.8 (D-204 · D-221): كانت ثلاثةَ ألواحٍ في الرافدة — «الحدود»
  * و«المزوّدون» و«الأمان» — تُفتح نادرًا وتأخذ ثلاثةَ أسطرٍ ممّا يُفتح كلَّ يوم. **والمراسي القديمة
  * أسماءُ أقسامها**: `#settings` يفتح الأوّل، و`#limits` و`#providers` و`#security` أقسامَها.
- * و«المظهر» و«النظام» أوّلًا (D-221): السمةُ والكثافةُ وبطاقاتُ اللوح، ثمّ «هل الآلةُ تعمل؟» نُقلت من الرئيسيّة.
+ * و«المظهر» و«النظام» أوّلًا (D-221): السمةُ والكثافةُ وبطاقاتُ اللوح، ثمّ «هل النشر يعمل؟» نُقلت من الرئيسيّة.
  */
 function settingsTabs(missing: number, owner: boolean): string {
   // ‏أربعةٌ لا ثمانية (EASE-PLAN ز): ما يُفتح كثيرًا تبويبٌ وحده، والنادرُ تحت «متقدّم».
@@ -976,7 +976,7 @@ function devPane(d: Pick<ShellData, 'channels' | 'env' | 'rpId'> & Pick<Settings
 
 /**
  * **أبوابُ الطرفيّة** (D-318) — ما يُنادى بكلمة الإدارة من الطرفيّة بلا عاملٍ ثانٍ. الجاهزيّةُ والمسحُ مفتوحان دائمًا (تذكرهما
- * «ما عليك» وسيرُ النشر)، والثلاثةُ التي لا يناديها شيءٌ في المستودع مغلقةٌ حتّى يفتحها المالكُ هنا، بتحقّقٍ للتوّ.
+ * «مهامّك» وسيرُ النشر)، والثلاثةُ التي لا يناديها شيءٌ في المستودع مغلقةٌ حتّى يفتحها المالكُ هنا، بتحقّقٍ للتوّ.
  *
  * ‏**والزرُّ `raw(button(…))`** (مراجعة D-325): `button()` يعيد نصًّا والقالبُ `html` يهرّب النصّ — فبلا `raw` صار الزرُّ وسمًا
  * ‏يُقرأ ولا يُضغط، والنموذجُ بلا إرسال. ويمسك ذلك `audit_markup` (دالّةُ عُدّةٍ في قالب `html` بلا `raw`).
@@ -1222,7 +1222,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
   ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
-    // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح التيّار» زال من هنا: الشريطُ السفليُّ يحمله
+    // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
     tools: linkedChannels === 0 ? '' : SCAN_BTN + button({ label: 'مراجعة المصادر', size: 'sm', variant: 'secondary', href: '#sources' }),
@@ -1433,11 +1433,11 @@ function sourcesRulesCard(): string {
   const rows = [
     ['/panel/package', 'حزمة المحتوى', 'وسائطُك وخطّتُك ونصوصُك من GitHub، وما تغيّر فيها'],
     ['/panel/plan/imports', 'الاستيرادات', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
-    ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «التيّار» و«تقويم الشهر»'],
+    ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «جدول النشر» و«تقويم الشهر»'],
     ['/panel/plan/month-template?f=md', 'نزّل قالب الشهر القادم', 'plans/YYYY-MM.md بأيّام الشهر وأوقاتٍ مقترحة، يُدفع إلى المستودع (وCSV وREADME من الحزمة)'],
   ] as const
   return card({ id: 'sources-rules', title: 'المصادر والقواعد', level: 2, body: html`
-    <p class="hint">من أين تأتي الخطّةُ وبأيّ قواعدَ تُجدوَل. <b>ولا شيءَ منها يُنشر بلا اعتمادك في التيّار.</b></p>
+    <p class="hint">من أين تأتي الخطّةُ وبأيّ قواعدَ تُجدوَل. <b>ولا شيءَ منها يُنشر بلا اعتمادك في جدول النشر.</b></p>
     <ul class="plain stack m-0">${rows.map(([href, label, note]) => html`<li><a class="tap" href="${href}">${label}</a> <span class="hint">— ${note}</span></li>`)}</ul>`.value })
 }
 
@@ -1605,7 +1605,7 @@ function settingsPane(d: ShellData & SettingsData): string {
           ${d.slide.missing.includes('key')
             ? (d.slide.missing.includes('account') ? 'مفتاحُ المتصفّح ومعرّفُ الحساب' : 'مفتاحُ المتصفّح')
             : 'معرّفُ الحساب'}،
-          <b>فلا يقع نداءٌ ولا كلفة</b>، وتخرج الصورة بلا عنوان. وخطواتُه في <a class="tap" href="${taskHref('M-19')}">ما عليك</a>.</span></div>
+          <b>فلا يقع نداءٌ ولا كلفة</b>، وتخرج الصورة بلا عنوان. وخطواتُه في <a class="tap" href="${taskHref('M-19')}">مهامّك</a>.</span></div>
         <details class="setup mt-2"><summary>للمطوّر</summary>
           <p class="hint">${d.slide.missing.includes('key')
             ? '<span class="mono">CF_BROWSER_TOKEN</span> في أسرار Worker، وصلاحيّتُه <span class="mono">Browser Rendering · Edit</span> لا صلاحيّة Workers AI. '
@@ -1851,7 +1851,7 @@ export function panelPage(view: PaneView): string {
   // ‏‏وتُرسَم مرّةً في الرأس لا في الرافدة أيضًا (D-449): كانت تُقال مرّتين، حمراءَ، ولقارئ الشاشة مرّتين. وتصمت حيث تصمت تنبيهاتُ
   // ‏التشغيل — إلّا الإيقافَ بقرار المالك
   const state = !d.paused && !opsLive(d) ? '' : `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
-    aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل الآلة تعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
+    aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل النشر يعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
 
   /*
    * **الرافدةُ تُرسَم من جدول الأقسام** (D-105)، وفي `rail.ts` منذ صارت لكلّ
@@ -1864,11 +1864,11 @@ export function panelPage(view: PaneView): string {
    */
   // ‏المنظّمةُ النشطة ومبدّلُها (‏scope.ts)، والانتقالُ يعود إلى هذه الصفحة نفسِها
   const scope = { orgs: d.orgs ?? [], active: d.org ?? OWNER_ORG, next: only === null ? '/panel' : panelHref(only) }
+  // ‏‏**وعدّادُ الانتباه واحد** (D-451): ما ينتظر قرارك من مسوّداتٍ وفاشلةٍ وتغييراتِ حزمةٍ يُعَدّ على «الرئيسيّة» وحدها، حيث
+  // ‏‏بطاقةُ «بانتظار قرارك» — لا على «المنشورات» في «المزيد» ولا على «حزمة المحتوى»
   const counts: Readonly<Record<string, number>> = {
-    posts: waitingDrafts + d.drafts.filter((x) => x.status === 'failed').length,
+    overview: waitingDrafts + d.drafts.filter((x) => x.status === 'failed').length + (d.packageNav?.awaiting ?? 0),
     accounts: d.channels.filter((c) => channelHealth(c, d.now).kind === 'broken').length,
-    // ‏وتغييراتُ الحزمة التي تنتظر قرارك — يدُ المالك كالمسوّدات
-    package: d.packageNav?.awaiting ?? 0,
   }
   // ‏و«حزمة المحتوى» من الإعدادات ومن «من GitHub» (D-388)، لا من الرافدة
 

@@ -92,7 +92,7 @@ function scheduleBlock(d: DraftRow, input: EditorInput): { readonly text: string
   if (input.targets.some((t) => t.platform === d.platform)) return null
   if (input.pageOnly.includes(d.platform)) {
     // ‏وموافقةُ Community Management مهمّةُ M-03، قدرةٌ في «تفتح قدرة» (متابعة D-324)
-    return { text: 'الصفحة مربوطة بلا إذن النشر باسمها (w_organization_social). اربطها من «اربط صفحة LinkedIn»، أو اربط حسابَك الشخصيّ لتنشر الآن.', label: 'ما عليك', href: taskHref('M-03') }
+    return { text: 'الصفحة مربوطة بلا إذن النشر باسمها (w_organization_social). اربطها من «اربط صفحة LinkedIn»، أو اربط حسابَك الشخصيّ لتنشر الآن.', label: 'مهامّك', href: taskHref('M-03') }
   }
   return { text: `لا قناة ${specOf(d.platform).label} مربوطة، ويبقى النصّ حتّى تُربَط.`, label: 'اربط قناة', href: '#channels' }
 }

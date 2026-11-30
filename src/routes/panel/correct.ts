@@ -25,7 +25,7 @@ import { guardPost, loginResponse, page, POST_ID, setFlash, takeFlash, toFeed } 
 export const correct = new Hono<{ Bindings: Env }>()
 
 function screen(body: string, csrf: string): Response {
-  return page((nonce) => soloPage('صدى — صحّح المنشور', { href: '/panel/feed', label: 'التيّار' }, injectCsrf(body, csrf), nonce,
+  return page((nonce) => soloPage('صدى — صحّح المنشور', { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('feed')))
 }
 
@@ -106,7 +106,7 @@ correct.post('/panel/posts/:id/correct', async (c) => {
   }, c.req.raw)
   await setFlash(c.env, c.req.raw, result.ok
     ? { kind: 'ok', text: kind === 'edit' ? 'عُدّل النصُّ على LinkedIn، وبقيت التفاعلات. النصُّ السابقُ محفوظ.' : kind === 'reply' ? 'نُشر الردُّ التصحيحيّ تحت المنشور على X.' : 'حُذف الأصلُ من X ونُشر البديل.' }
-    : { kind: 'bad', text: result.reason + (result.retry === true ? ' اضغط «أعد المحاولة» على بطاقته في التيّار.' : '') })
+    : { kind: 'bad', text: result.reason + (result.retry === true ? ' اضغط «أعد المحاولة» على بطاقته في جدول النشر.' : '') })
   return result.ok || result.retry === true ? toFeed(id) : back
 })
 

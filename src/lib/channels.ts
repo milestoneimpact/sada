@@ -250,7 +250,7 @@ export function callbackStep(guide: SetupGuide): number | null {
  *
  * ‏كان «اعرضها» ينزل إلى البطاقة في الصفحة نفسِها، ثمّ «اضبط سرّيه» يفتح تبويبَ
  * ‏المنشورات، ثمّ «اضبط التطبيق» يفتح الإعداد: ثلاثُ ضغطاتٍ وتحميلان قبل أوّل حقل.
- * ‏ورابطٌ واحدٌ تقرؤه البطاقةُ وصفحةُ الرفض و«ما عليك».
+ * ‏ورابطٌ واحدٌ تقرؤه البطاقةُ وصفحةُ الرفض و«مهامّك».
  */
 export function setupHref(id: string): string {
   return `/panel/channels/${encodeURIComponent(id)}?tab=setup#ci-${encodeURIComponent(id)}`
