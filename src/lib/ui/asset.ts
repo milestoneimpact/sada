@@ -40,6 +40,7 @@ import { CONFIRM_SCRIPT, COPY_SCRIPT, DENSITY_SCRIPT, IMG_SCRIPT, KIT_SCRIPT, TH
 import { WEB_VITALS_IIFE } from './vendor/webVitals'
 import { artAt } from '../../routes/ui/art'
 import { PLAN_REVIEW_SCRIPT } from '../../routes/ui/planReviewScript'
+import { LANDING_SHOT } from '../../routes/ui/landingShot'
 
 /**
  * بصمةٌ متزامنة — **مفتاحُ تخبئةٍ لا حارس**.
@@ -198,8 +199,25 @@ export function reviewScript(): ScriptAsset {
   return review
 }
 
+let shot: { readonly path: string; readonly bytes: Uint8Array<ArrayBuffer> } | null = null
+
+/**
+ * ‏‏لقطةُ المنتَج في الهبوط (D-457): صورةٌ ثنائيّة (WebP) من رسمٍ حقيقيّ للّوحة (`scripts/landing_shot.mjs`)، ببصمتها
+ * ‏في اسمها كالورقة — تُخبَّأ سنةً فلا يدفعها الزائرُ مرّتين، ولا تُحسب في ميزانيّة الوثيقة.
+ */
+export function landingShot(): { readonly path: string; readonly width: number; readonly height: number } {
+  if (shot === null) {
+    const bin = atob(LANDING_SHOT.b64)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
+    shot = { path: `/a/shot.${fingerprint(LANDING_SHOT.b64)}.webp`, bytes }
+  }
+  return { path: shot.path, width: LANDING_SHOT.width, height: LANDING_SHOT.height }
+}
+
 /** ما يُخدَم من `/a/…` بمساره — أو لا شيء. */
-export function assetAt(path: string): { readonly body: string; readonly type: string } | null {
+export function assetAt(path: string): { readonly body: string | Uint8Array<ArrayBuffer>; readonly type: string } | null {
+  if (path === landingShot().path && shot !== null) return { body: shot.bytes, type: LANDING_SHOT.type }
   if (path === STYLE_PATH) return { body: STYLE_BODY, type: 'text/css; charset=utf-8' }
   for (const a of [uiScript(), panelScript(), reviewScript()]) {
     if (path === a.path) return { body: a.body, type: 'text/javascript; charset=utf-8' }

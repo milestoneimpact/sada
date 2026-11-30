@@ -47,6 +47,12 @@ export function waitingPhrase(n: number): string {
   return n + ' منشورًا'
 }
 
+/** ‏موضعُ المنشور من `?i=` (D-457): رقمٌ أو «end» — وما سواهما كأنّه لم يُكتب. */
+export function atOf(q: string | undefined): number | 'end' | null {
+  if (q === 'end') return 'end'
+  return q !== undefined && /^\d{1,4}$/.test(q) ? Number(q) : null
+}
+
 review.get('/r/:token', async (c) => {
   const now = new Date()
   const link = await findLink(c.env.DB, c.req.param('token'), now)
@@ -70,7 +76,7 @@ review.get('/r/:token', async (c) => {
   const body = clientReviewScreen({
     token: c.req.param('token'), orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
-    expiresAt: link.expiresAt, saved: c.req.query('saved') === '1',
+    expiresAt: link.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')),
   })
   // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
   const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
@@ -100,7 +106,9 @@ review.post('/r/:token', async (c) => {
   const key = String(form.get('key') ?? '')
   const verdict = String(form.get('verdict') ?? '')
   const all = form.get('all') === '1'
-  const anchor = /^i\d{1,4}$/.test(String(form.get('at') ?? '')) ? '#' + String(form.get('at')) : ''
+  // ‏‏بعد الرأي ينتقل العميلُ إلى المنشور التالي (D-457) — وبعد الأخير إلى «شكرًا» (الصفحةُ تقرأ ما فوق العدد «end»)
+  const atRaw = /^i(\d{1,4})$/.exec(String(form.get('at') ?? ''))
+  const anchor = atRaw === null ? '' : '&i=' + String(Number(atRaw[1]) + 1)
   if (verdict !== 'approve' && verdict !== 'changes') return c.text('قرارٌ غير معروف', 400)
   // ‏البندُ من هذه الخطّة وحدها — بصمةٌ لا تطابق بندًا قائمًا لا تُكتب
   const model = await reviewModel(c.env.DB, link.org, plan)
@@ -111,7 +119,7 @@ review.post('/r/:token', async (c) => {
     const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key)).map((x) => x.key)
     for (const k of keys) await recordVerdict(c.env.DB, link, k, 'approve', '', now)
     await record(c.env.DB, { actor: 'client', action: 'review.approve_all', target: plan.id, detail: String(keys.length) }, c.req.raw)
-    return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+    return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
   }
   if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
   await recordVerdict(c.env.DB, link, key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)

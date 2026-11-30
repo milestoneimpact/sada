@@ -797,7 +797,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .ph-kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr)); gap:var(--s-4); width:min(100%,36rem); margin-top:var(--s-4)}
 .ph-kpi{display:flex; flex-direction:column; gap:var(--s-0); padding-inline-start:var(--s-3); border-inline-start:var(--stroke) solid var(--line)}
 .ph-kpi b{font-size:var(--t-h2); line-height:var(--lh-h2); font-weight:600; font-variant-numeric:tabular-nums}
-.ph-kpi b em{font-style:normal; font-weight:400; font-size:var(--t-small); color:var(--ink-2)}
+.ph-kpi b em{font-style:normal; font-weight:400; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .ph-kpi span{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .ph-acts{display:flex; flex-wrap:wrap; gap:var(--s-2); margin-top:var(--s-4)}
 .pd-sec h2{margin:0 0 var(--s-4); font-size:var(--t-h2); line-height:var(--lh-h2); font-weight:600}
@@ -873,7 +873,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-page{max-width:var(--measure); margin:0 auto; padding:var(--s-6) var(--s-4) var(--s-16)}
 .cr-list{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-6)}
 .cr-item{display:grid; gap:var(--s-4); scroll-margin-block-start:var(--s-6)}
-.cr-foot{margin-top:var(--s-8); text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.cr-foot{margin:var(--s-8) 0 0; text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .cr-item[data-verdict="approve"]{border-inline-start:var(--s-1) solid var(--ok)}
 .cr-item[data-verdict="changes"]{border-inline-start:var(--s-1) solid var(--warn)}
 .cr-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2)}
@@ -885,9 +885,21 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-all{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3)}
 .cr-hero{gap:var(--s-3)}
 .cr-brand{display:flex; align-items:center; gap:var(--s-3); font-size:var(--t-ui); line-height:var(--lh-ui)}
-.cr-mark{display:inline-grid; place-items:center; inline-size:var(--s-10); block-size:var(--s-10); flex:none; border-radius:var(--r-control); background:var(--ink); color:var(--surface); font-weight:600; font-size:var(--t-ui); line-height:1}
+.cr-mark{display:inline-grid; place-items:center; inline-size:var(--s-10); block-size:var(--s-10); flex:none; border-radius:var(--r-control); background:var(--ink); color:var(--surface); font-weight:600; font-size:var(--t-ui); line-height:var(--lh-ui)}
 .cr-powered{margin:var(--s-2) 0 0; text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .cr-saved{margin:0 0 var(--s-4); padding:var(--s-3) var(--s-4); border-radius:var(--r-control); background:var(--ok-wash); color:var(--ink); font-weight:600}
+/* ‏‏منشورٌ واحدٌ في المرّة (D-457): «السابق» و«التالي» رابطان بقامة اللمس، والموضعُ بينهما؛ وسطرُ «لا تنشر الآن» هادئ؛
+   و«شكرًا» كتلةٌ برسم الاحتفاء وملخّصِ ما قيل — تحت «[data-surface="onboard"]» على الصفحة */
+.cr-pager{display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); margin:0 0 var(--s-3)}
+.cr-pg{display:inline-flex; align-items:center; gap:var(--s-1); min-block-size:var(--tap); min-inline-size:var(--tap); padding:0 var(--s-2); font-weight:600}
+.cr-pg svg{width:var(--icon-sm); height:var(--icon-sm); flex:none}
+.cr-pg-gap{min-inline-size:var(--tap)}
+.cr-pos{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); font-weight:600}
+.cr-not-now{margin:0 0 var(--s-4); padding:var(--s-2) var(--s-3); border-inline-start:var(--s-1) solid var(--accent); background:var(--surface-2); color:var(--ink); font-size:var(--t-small); line-height:var(--lh-small); border-radius:var(--r-control)}
+.cr-thanks{display:grid; justify-items:center; gap:var(--s-3); text-align:center; border-color:var(--ok)}
+.cr-thanks .ob-art{width:calc(var(--s-16) + var(--s-16))}
+.cr-sum{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-1); text-align:start; justify-self:stretch}
+.cr-sum li{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .rv-client{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2)}
 .rv-client q{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 /* (rv-share: قاعدتُه الواحدة مع شريط الحال) */

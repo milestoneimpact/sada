@@ -7,6 +7,7 @@ import { nativePost } from './nativePost'
 import { button } from './components/button'
 import { cardClass } from './components/card'
 import { ICON } from './icons'
+import { ART } from './art'
 import { dayLabel } from './planReviewView'
 import { platformLabel } from '../../lib/oauth/providers'
 import { NOTE_MAX, type VerdictRow } from '../../lib/clientReview'
@@ -54,6 +55,18 @@ export interface ClientReviewData {
   readonly clientZone: string | null
   readonly expiresAt: string
   readonly saved: boolean
+  /**
+   * ‏أيُّ منشورٍ يُعرض (D-457): رقمُه من `?i=`، أو `'end'` لشاشة «شكرًا» — و`null` يعني «أوّلُ ما لا رأيَ فيه، وإلّا فشكرًا».
+   */
+  readonly at?: number | 'end' | null
+}
+
+/** ‏الموضعُ الذي يُعرض: رقمُ منشورٍ أو شاشةُ «شكرًا». */
+export function clientAt(at: ClientReviewData['at'], shown: readonly ClientCard[], verdicts: ReadonlyMap<string, VerdictRow>): number | 'end' {
+  if (typeof at === 'number' && at >= 0 && at < shown.length) return at
+  if (typeof at === 'number' || at === 'end') return 'end'
+  const first = shown.findIndex((c) => !verdicts.has(c.card.key))
+  return first === -1 ? 'end' : first
 }
 
 const SAID: Readonly<Record<VerdictRow['verdict'], string>> = { approve: 'وافقتَ عليه', changes: 'طلبتَ تعديله' }
@@ -68,7 +81,7 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
   const media = c.card.mediaId === null || c.mediaSrc === null ? null
     : { id: c.card.mediaId, mime: c.card.mediaMime ?? 'image/png', composed: true, width: c.card.mediaWidth ?? null, height: c.card.mediaHeight ?? null, src: c.mediaSrc }
   const action = '/r/' + d.token
-  return html`<li class="${cardClass()} cr-item" id="i${String(n)}"${v === undefined ? '' : raw(' data-verdict="' + v.verdict + '"')}>
+  return html`<article class="${cardClass()} cr-item" id="i${String(n)}"${v === undefined ? '' : raw(' data-verdict="' + v.verdict + '"')}>
     <div class="cr-head"><b>${platformLabel(it.platform as never)}</b><span class="ago">${dayLabel(when.day)} · ${when.label}</span>
       ${v === undefined ? html`` : html`<span class="cr-said">${SAID[v.verdict]}</span>`}</div>
     ${raw(nativePost({ platform: it.platform as never, id: post.id, author: { name: d.authors[it.platform] ?? d.orgName, kind: null }, text: post.text, when: local, media, poster: null, metrics: null, variant: 'feed' }))}
@@ -81,18 +94,50 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
         ${raw(button({ label: 'أطلب تعديلًا', variant: 'secondary', type: 'submit', attrs: 'name="verdict" value="changes"' }))}
       </div>
     </form>
-  </li>`
+  </article>`
 }
+
+/**
+ * ‏**التنقّلُ بلا سكربت** (D-457): «السابق» و«التالي» رابطان إلى `?i=` — يعملان في كلّ متصفّح، ويُحفظ الموضعُ في العنوان.
+ */
+function pager(d: ClientReviewData, n: number, total: number): Html {
+  const href = (i: number | 'end'): string => '/r/' + d.token + '?i=' + String(i)
+  return html`<nav class="cr-pager" aria-label="التنقّل بين المنشورات">
+    ${n === 0 ? html`<span class="cr-pg-gap"></span>` : html`<a class="tap cr-pg" rel="prev" href="${href(n - 1)}">${raw(ICON.back)}<span>السابق</span></a>`}
+    <span class="cr-pos" aria-current="step">المنشور ${String(n + 1)} من ${String(total)}</span>
+    <a class="tap cr-pg" rel="next" href="${href(n + 1 < total ? n + 1 : 'end')}"><span>${n + 1 < total ? 'التالي' : 'إنهاء'}</span>${raw(ICON.go)}</a>
+  </nav>`
+}
+
+/** ‏«شكرًا» (D-457): ما قاله العميلُ في كلّ منشور، وما بقي بلا رأي برابطه — وتذكيرٌ بأنّ الموافقة لا تنشر. */
+function thanks(d: ClientReviewData, shown: readonly ClientCard[]): Html {
+  const left = shown.findIndex((c) => !d.verdicts.has(c.card.key))
+  return html`<section class="${cardClass()} cr-thanks m-celebrate" aria-labelledby="cr-ty">
+    <img class="ob-art" src="${ART.win}" alt="" width="160" height="120">
+    <h2 id="cr-ty" class="ob-hero m-0">${left === -1 ? 'شكرًا لك' : 'شكرًا — بقي القليل'}</h2>
+    <p class="m-0">${left === -1 ? 'وصل رأيُك في كلّ المنشورات إلى الفريق.' : 'وصل ما قلتَه إلى الفريق، وبقيت منشوراتٌ بلا رأي.'} ${NOT_NOW}</p>
+    <ol class="cr-sum">${shown.map((c, n) => {
+      const v = d.verdicts.get(c.card.key)
+      return html`<li><a class="tap" href="${'/r/' + d.token + '?i=' + String(n)}">المنشور ${String(n + 1)} · ${platformLabel(c.card.item.platform as never)}</a> — ${v === undefined ? 'بلا رأيٍ بعد' : SAID[v.verdict]}</li>`
+    })}</ol>
+    ${left === -1 ? html`` : html`<p class="m-0">${raw(button({ label: 'أكمل المراجعة', href: '/r/' + d.token + '?i=' + String(left), variant: 'primary' }))}</p>`}
+  </section>`
+}
+
+/** ‏السطرُ الذي يطمئن (D-457): الموافقةُ رأيٌ يصل إلى الفريق، لا زرُّ نشر. */
+const NOT_NOW = 'موافقتك لا تنشر شيئًا الآن: يُنشر المنشورُ في موعده المكتوب، بعد أن يعتمده الفريق.'
 
 export function clientReviewScreen(d: ClientReviewData): string {
   const shown = d.cards.filter((c) => c.card.post !== null)
   const done = shown.filter((c) => d.verdicts.has(c.card.key)).length
   const pending = shown.length - done
-  return html`<main class="cr-page">
+  const at = clientAt(d.at ?? null, shown, d.verdicts)
+  const cur = at === 'end' ? null : shown[at]!
+  return html`<main class="cr-page" data-surface="onboard">
     <header class="ph-hero cr-hero">
       <span class="cr-brand"><span class="cr-mark" aria-hidden="true">${d.initials}</span><b>${d.orgName}</b></span>
       <h1 class="ph-title">راجع منشوراتك</h1>
-      <p class="ph-lede m-0">كلُّ منشورٍ كما سيظهر في منصّته. قل «موافق» أو «أطلب تعديلًا» واكتب ما تريد تغييره — يصل إلى الفريق فورًا.</p>
+      <p class="ph-lede m-0">كلُّ منشورٍ كما سيظهر في منصّته، واحدًا بعد واحد. قل «موافق» أو «أطلب تعديلًا» واكتب ما تريد تغييره — يصل إلى الفريق فورًا.</p>
       <div class="ph-kpis">
         <div class="ph-kpi"><b>${String(done)}<em> / ${String(shown.length)}</em></b><span>قلتَ فيها رأيك</span></div>
         <div class="ph-kpi"><b>${dayLabel(d.expiresAt.slice(0, 10))}</b><span>آخرُ يومٍ يعمل فيه الرابط</span></div>
@@ -102,7 +147,8 @@ export function clientReviewScreen(d: ClientReviewData): string {
     ${pending < 2 ? html`` : approveAll(d.token, pending)}
     ${shown.length === 0
       ? html`<div class="${cardClass()}"><h2 class="m-0">لا منشوراتَ مكتوبةً بعد</h2><p class="hint m-0">افتح الرابطَ نفسَه لاحقًا: تظهر هنا حين تُكتب.</p></div>`
-      : html`<ol class="cr-list">${shown.map((c, n) => item(c, d, n))}</ol>`}
+      : cur === null || at === 'end' ? thanks(d, shown)
+      : html`${pager(d, at, shown.length)}<p class="cr-not-now">${NOT_NOW}</p><div class="cr-list">${item(cur, d, at)}</div>`}
     <p class="cr-foot">صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها.</p>
     <p class="cr-powered">بإدارة صدى</p>
   </main>`.value

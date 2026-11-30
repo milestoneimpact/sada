@@ -37,6 +37,7 @@ import { loginPage } from '../src/routes/panelView'
 import { enrolPage, resumePage, secondFactorPage, stepUpPage } from '../src/routes/authView'
 import { notFoundPage, serverErrorPage } from '../src/routes/ui/errorView'
 import { landingBody } from '../src/routes/landing'
+import { clientReviewScreen, CLIENT_TZ_SCRIPT, type ClientCard } from '../src/routes/ui/clientReviewView'
 import type { Journey } from '../src/lib/journey'
 import { platformNeeds } from '../src/lib/platform/needs'
 import type { PlatformCounts, TimelineRow } from '../src/lib/platform/timeline'
@@ -556,6 +557,21 @@ writeAudited(
       sources: { s1: 'تقرير الأثر 2025', s2: 'مراجعة المحفظة' }, zone: null,
     }), 'n', PLAN_DOC_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
+  // ‏صفحةُ العميل (D-457): منشورٌ واحدٌ بالتنقّل، ثمّ «شكرًا» — بالدالّة التي يخدمها `/r/:token`
+  const clientCards = (cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
+  const clientBase = {
+    token: 'T'.repeat(43), orgName: 'مقهى النخلة', initials: 'من', authors: { linkedin: 'مقهى النخلة', x: '@nakhla_cafe' },
+    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false,
+  }
+  const clientMedia = { m0: fixtureImage(1200, 627, 30), m3: fixtureImage(1200, 627, 160) }
+  writeAudited('/tmp/screen-client.html',
+    shell('مقهى النخلة — راجع منشوراتك', clientReviewScreen({ ...clientBase, verdicts: new Map(), at: 0 }), 'n', CLIENT_TZ_SCRIPT), clientMedia)
+  writeAudited('/tmp/screen-client-thanks.html',
+    shell('مقهى النخلة — راجع منشوراتك', clientReviewScreen({ ...clientBase, saved: true, at: 'end', verdicts: new Map([
+      ['k0', { itemKey: 'k0', verdict: 'approve', note: '', at: '2026-11-07 10:00:00' }],
+      ['k1', { itemKey: 'k1', verdict: 'changes', note: 'الافتتاحيّة أقصر', at: '2026-11-07 10:02:00' }],
+      ['k3', { itemKey: 'k3', verdict: 'approve', note: '', at: '2026-11-07 10:03:00' }],
+    ]) }), 'n', CLIENT_TZ_SCRIPT), clientMedia)
 }
 
 // ‏«حزمة المحتوى» (D-366): مزامنةٌ ناجحة ومادّتان ونقلٌ مكتمل

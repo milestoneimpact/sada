@@ -25,7 +25,8 @@
  */
 import { writeFileSync } from 'node:fs'
 import { FACES } from '../src/lib/ui/fonts'
-import { assetAt, STYLE_BODY, STYLE_PATH } from '../src/lib/ui/asset'
+import { assetAt, landingShot, STYLE_BODY, STYLE_PATH } from '../src/lib/ui/asset'
+import { LANDING_SHOT } from '../src/routes/ui/landingShot'
 
 /**
  * صورٌ للعيّنة بصيغة `data:` — **فيرى المدقّقُ الصورةَ بنسبتها** (D-172).
@@ -70,8 +71,11 @@ export function writeAudited(path: string, html: string, media: Readonly<Record<
   // والسكربتاتُ الأصولُ تُضَمّ كالأنماط (D-153): لا أصلَ في `file://`
   inlined = inlined.replace(/<script nonce="([^"]*)" src="(\/a\/[^"]+)"><\/script>/g, (tag, nonce: string, path: string) => {
     const found = assetAt(path)
-    return found === null ? tag : `<script nonce="${nonce}">${found.body}</script>`
+    return found === null || typeof found.body !== 'string' ? tag : `<script nonce="${nonce}">${found.body}</script>`
   })
+  // ‏ولقطةُ الهبوط (D-457) كالخطّ: «/a/» لا يُحلّ من `file://`، فتُضمّ ليرى المدقّقُ الصورةَ لا مربّعًا مكسورًا
+  const shot = landingShot()
+  inlined = inlined.replaceAll(`src="${shot.path}"`, `src="data:image/webp;base64,${LANDING_SHOT.b64}"`)
   // والسبقُ يُحذَف: مسارٌ لا يُحلّ من `file://` يعطي خطأ شبكةٍ في السجلّ
   inlined = inlined.replace(/<link rel="preload" as="font"[^>]*>\n?/g, '')
 
