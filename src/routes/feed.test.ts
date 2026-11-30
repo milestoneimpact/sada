@@ -117,6 +117,10 @@ describe('جدول النشر (D-386)', () => {
     const one = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0005-4000-8000-000000000005', do: 'approve', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(one.headers.get('Location')).toBe('/panel/feed#f-0a1b2c3d-0005-4000-8000-000000000005')
     expect(db.raw.prepare("SELECT status FROM posts WHERE id = '0a1b2c3d-0005-4000-8000-000000000005'").get()).toEqual({ status: 'approved' })
+    // ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455): إلى بطاقة البدء، ولحظةُ أوّل اعتمادٍ مرسومةٌ هناك
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0006-4000-8000-000000000006', 'linkedin', 'text', '${TEXT} مرّة', 'draft', 'k6', 'a1', '2026-01-02 10:00:00')`)
+    const home = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0006-4000-8000-000000000006', do: 'approve', back: 'home' }), headers: { Cookie: cookie } }, env)
+    expect(home.headers.get('Location')).toBe('/panel#first-run')
     const f = form({ _csrf: csrf, id: '0a1b2c3d-0001-4000-8000-000000000001', back: 'feed' })
     const all = await app.request('/panel/drafts/approve-many', { method: 'POST', body: f, headers: { Cookie: cookie } }, env)
     expect(all.headers.get('Location')).toBe('/panel/feed#feed')

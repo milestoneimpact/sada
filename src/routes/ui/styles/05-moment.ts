@@ -103,12 +103,45 @@ export const MOMENT = `/* ══ لحظةُ العلامة: الدخولُ وا�
    وكلُّها مقيّدةٌ بالعلامة: الصنفُ نفسُه خارجها لا يحمل شيئًا */
 [data-surface="onboard"] .ob-hero{font-size:var(--t-hero); line-height:var(--lh-hero); font-weight:600}
 [data-surface="onboard"] .ob-hero-xl{font-size:var(--t-hero-xl); line-height:var(--lh-hero-xl); font-weight:600}
-[data-surface="onboard"] .ob-grad{background:var(--grad-brand); color:var(--on-grad)}
+[data-surface="onboard"] .ob-grad{background:var(--grad-brand); background-color:var(--moment-ground); color:var(--on-grad)}
 [data-surface="onboard"] .ob-art{display:block; max-width:100%; height:auto}
 @keyframes celebrate{from{opacity:.92; transform:scale(.96)}}
 @keyframes guide{from{opacity:.92; transform:translateY(var(--s-2))}}
 @media(prefers-reduced-motion:no-preference){
   :root:not([data-motion=reduced]) [data-surface="onboard"] .m-celebrate{animation:celebrate var(--dur-4) var(--ease-out) backwards}
   :root:not([data-motion=reduced]) [data-surface="onboard"] .m-guide{animation:guide var(--dur-4) var(--ease-rise) backwards}
+}
+
+/* ══ البدءُ الموجَّه (D-455) — أوّلُ سطحٍ تحت العلامة ════════════════════════════════════
+   رأسٌ بالتدرّج: حلقةُ تقدّمٍ وعنوانٌ بنمط العرض؛ ثمّ ثلاثُ بطاقاتٍ مرسومةٍ عمودٌ على الهاتف وصفٌّ على الحاسوب.
+   والخطوةُ الآن بإطار اللون وأرض «--selected»، وما تمّ يخفت رسمُه، ولحظةُ الاحتفاء كتلةٌ بإطار «--ok» تُقرأ بلا حركة */
+[data-surface="onboard"] .ob-top{display:flex; align-items:center; gap:var(--s-4); padding:var(--s-5); border-radius:var(--r-hero)}
+[data-surface="onboard"] .ob-top [data-fr-count]{font-size:var(--t-body); line-height:var(--lh-body); margin-top:var(--s-1)}
+[data-surface="onboard"] .ob-hello{min-width:0}
+[data-surface="onboard"] .ob-ring{flex:none; width:var(--s-16); height:var(--s-16)}
+[data-surface="onboard"] .ob-ring .trk{stroke:color-mix(in srgb,var(--on-grad) 28%,transparent)}
+[data-surface="onboard"] .ob-ring .arc{stroke:var(--on-grad)}
+[data-surface="onboard"] .ob-ring text{fill:var(--on-grad); font-size:var(--t-small); line-height:var(--lh-small); font-weight:600}
+[data-surface="onboard"] .ob-steps{list-style:none; margin:var(--s-4) 0 0; padding:0; display:grid; gap:var(--s-3); grid-template-columns:minmax(0,1fr); align-items:start}
+[data-surface="onboard"] .ob-step{display:flex; gap:var(--s-4); align-items:flex-start}
+[data-surface="onboard"] .ob-step.at{background:var(--selected); border-color:var(--accent)}
+[data-surface="onboard"] .ob-step .ob-art{flex:none; width:calc(2 * var(--s-12)); height:auto}
+[data-surface="onboard"] .ob-step.ok .ob-art{opacity:.6}
+[data-surface="onboard"] .ob-body{display:flex; flex-direction:column; gap:var(--s-1); min-width:0}
+[data-surface="onboard"] .ob-n{display:flex; align-items:center; gap:var(--s-2)}
+[data-surface="onboard"] .ob-step .what{font-size:var(--t-h3); line-height:var(--lh-h3); font-weight:600}
+[data-surface="onboard"] .ob-step .why{display:block; color:var(--ink-2)}
+[data-surface="onboard"] .ob-act{display:block; margin-top:var(--s-2)}
+[data-surface="onboard"] .ob-win{display:flex; gap:var(--s-4); align-items:center; border-color:var(--ok)}
+[data-surface="onboard"] .ob-win .ob-art{flex:none; width:calc(var(--s-16) + var(--s-2)); height:auto}
+[data-surface="onboard"] .ob-win .why{display:block; color:var(--ink-2); margin-top:var(--s-1)}
+@media${atLeast('md')}{
+  [data-surface="onboard"] .ob-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  [data-surface="onboard"] .ob-step{flex-direction:column}
+  [data-surface="onboard"] .ob-step .ob-art{width:100%; max-width:calc(10 * var(--s-4))}
+}
+@media${below('sm')}{
+  [data-surface="onboard"] .ob-top{padding:var(--s-4); gap:var(--s-3)}
+  [data-surface="onboard"] .ob-step .ob-art{width:var(--s-16)}
 }
 `

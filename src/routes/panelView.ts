@@ -1109,6 +1109,8 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   const ops = opsLive(d)
   const facts: HomeFacts = {
     opsQuiet: !ops,
+    // ‏‏الخطوةُ الثالثة من البدء (D-455): خطّةٌ موضوعة — وغائبةٌ حين لا تُحمَّل الخطّةُ مع الرئيسيّة
+    ...(d.plan === undefined ? {} : { planSet: d.plan !== null }),
     channels: d.channels,
     counts: d.journey,
     paused: d.paused,
@@ -1176,7 +1178,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     })
   }
   /*
-   * ‏ولا حسابَ أصلًا في أوّل يوم: تقولها «البدء في ثلاث خطوات» و«خطوتك التالية» فوقها (D-326) — الحقيقةُ تُقال مرّةً. **وتُقال
+   * ‏ولا حسابَ أصلًا في أوّل يوم: تقولها بطاقةُ «ابدأ مع صدى» (D-455، كانت «البدء في ثلاث خطوات» في D-326) — الحقيقةُ تُقال مرّةً. **وتُقال
    * ‏هنا حين لا ترسم الرئيسيّةُ تلك القائمة** (مراجعة D-326): من نشر ثمّ فصل حساباتِه كلَّها لا قائمةَ له، و«خطوتك التالية» يأخذها
    * ‏فشلُ ما كان مجدولًا — وكان الشرطُ «في منصّةٍ حساب» لا يقع أبدًا مع «لا مربوطة».
    */
@@ -1221,7 +1223,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   ${d.sources.some((x) => x.analyzed) || firstRun(facts) !== null ? '' : firstBand()}
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
-  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
+  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts) === null ? 'feed' : 'home'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
     // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),

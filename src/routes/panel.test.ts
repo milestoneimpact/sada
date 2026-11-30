@@ -814,7 +814,8 @@ describe('هندسة نظرة عامّة (D-136 · D-232)', () => {
     const cookie = await login()
     const html = await (await app.request('/panel', withSession(cookie), env)).text()
     expect(html).toContain('<div class="card grid tiles c4">')
-    const waiting = html.indexOf('<h2 id="hw-t">بانتظار قرارك</h2>')
+    // ‏‏و«بانتظار قرارك» الفارغةُ لا تُرسم تحت البدء الموجَّه (D-455): البطاقةُ نفسُها رأسُ الرئيسيّة حينها
+    const waiting = html.includes('<h2 id="hw-t">بانتظار قرارك</h2>') ? html.indexOf('<h2 id="hw-t">بانتظار قرارك</h2>') : html.indexOf('id="first-run"')
     // ‏والكلفةُ بطاقةٌ برقمين، وما عداهما خلف «التفاصيل» (D-381 · SPEC-v1 §6.1) — ولا رقمَ قبل أوّل كلفة (D-449)
     const cost = html.indexOf('<h2 id="hc-t">ما وقع</h2>', waiting)
     expect(cost).toBeGreaterThan(waiting)
@@ -4228,9 +4229,9 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     await seedPost('draft')
     const html = await (await app.request('/panel', withSession(await login()), env)).text()
     const home = html.slice(html.indexOf('<section data-pane="overview"'), html.indexOf('<div class="ov mt-3">'))
-    expect(home).toContain('خطوتُك التالية')
-    // ‏لا منصّةَ متّصلة: الفعلُ الأوّلُ الربطُ لا المسوّدات
-    expect(home).toContain('اربط أوّل منصّة')
+    // ‏لا منصّةَ متّصلة: الفعلُ الأوّلُ الربطُ لا المسوّدات — وتحمله بطاقةُ البدء الموجَّه (D-455) لا صفُّ «خطوتُك التالية»
+    expect(home).toContain('id="first-run"')
+    expect(home).toMatch(/data-fr-count>الخطوة 1 من 3: اربط قناة</)
     expect(home).toContain('تنتظر قرارك مسوّدتان')
     // ‏والرحلةُ خطُّ مراحلَ عموديّ بسبع (D-381 · SPEC-v1 §6.1)
     expect(home).toContain('<ol class="jsteps">')

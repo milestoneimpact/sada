@@ -39,7 +39,7 @@ export const DESK_MAX = 3
  * ‏**الحلقةُ اليوميّة في الشاشة الأولى** (D-431): «اعتمد · غدًا» نموذجُ البطاقة نفسُه (`decideForm`) بـ`data-swap`، فيُعتمَد
  * ‏ويُجدوَل بلا تحميل و«تراجَع» في الإشعار؛ والمعتمَدةُ بلا موعدٍ صفٌّ بـ«جدوِل · غدًا». وبلا سكربتٍ يُرسَل النموذجُ كما كان.
  */
-export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: readonly Target[] = [], media: readonly MediaView[] = []): string {
+export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: readonly Target[] = [], media: readonly MediaView[] = [], back: 'feed' | 'home' = 'feed'): string {
   const unscheduled = (d: DraftRow) => (d.status === 'approved' || d.status === 'edited') && d.scheduledAt === null
     && quickScheduleForm(d, targets, media) !== null
   const due = byUrgency(drafts.filter((d) => d.status === 'failed' || d.status === 'draft' || unscheduled(d)))
@@ -49,7 +49,7 @@ export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: reado
     const who = d.accountName ?? platformLabel(d.platform)
     const act = failed
       ? `<a class="btn btn-primary btn-sm" href="/panel#d-${escapeHtml(d.id)}">أصلحه</a>`
-      : `${d.status === 'draft' ? decideForm(d, targets, media) : quickScheduleForm(d, targets, media)!}
+      : `${d.status === 'draft' ? decideForm(d, targets, media, back) : quickScheduleForm(d, targets, media)!}
          <a class="btn btn-secondary btn-sm" href="${escapeHtml(editorHref(d.id))}">عدّل</a>`
     return `<li class="desk-row" id="k-${escapeHtml(d.id)}">
       <div class="desk-head">${platformMark(d.platform)}<b><bdi>${escapeHtml(who)}</bdi></b>

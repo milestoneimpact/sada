@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { setupHref, viewChannels, type LinkedAccount } from './channels'
 import { counted, NOUNS } from './format'
 import {
-  firstRun, journeyCounts, journeySteps, nextAction, systemPill, writeBlock,
+  firstRun, firstWin, journeyCounts, journeySteps, nextAction, systemPill, writeBlock,
   type HomeFacts, type PlatformCounts,
 } from './home'
 import { pulses, type Heartbeat } from './ops/heartbeat'
@@ -341,24 +341,39 @@ describe('لوحة القيادة: القمع وشريط الأسبوع (D-194)'
   })
 })
 
-describe('قائمةُ البدء «1 من 3» (D-326 · خطّة التصميم 5.5 «أوّل تشغيل»)', () => {
-  const empty = { channels: viewChannels([], () => false), sources: { total: 0, analyzed: 0 } }
+describe('البدءُ الموجَّه: قناةٌ ثمّ أوّلُ اعتمادٍ ثمّ خطّةُ الشهر (D-455)', () => {
+  const empty = { channels: viewChannels([], () => false), sources: { total: 0, analyzed: 0 }, planSet: false }
   it('رئيسيّةٌ خالية: الخطوةُ الأولى الآن ولا شيءَ تمّ', () => {
     const r = firstRun(facts(empty))
     expect(r?.current).toBe(0)
+    expect(r?.steps.map((s) => s.key)).toEqual(['link', 'approve', 'plan'])
     expect(r?.steps.map((s) => s.done)).toEqual([false, false, false])
+    expect(firstWin(facts(empty), r)).toBeNull()
   })
-  it('حسابٌ مربوطٌ ولا مادّة: الثانيةُ الآن، والأولى تمّت', () => {
-    const r = firstRun(facts({ sources: { total: 0, analyzed: 0 } }))
+  it('حسابٌ مربوطٌ ولم يُكتب شيء: الثانيةُ الآن «اكتب»', () => {
+    const r = firstRun(facts({ sources: { total: 3, analyzed: 0 }, planSet: false }))
     expect(r?.current).toBe(1)
+    expect(r?.written).toBe(false)
     expect(r?.steps.map((s) => s.done)).toEqual([true, false, false])
   })
-  it('مسوّدةٌ تنتظر القرار (ولو بلا مصدر — من فكرة): الثالثةُ الآن', () => {
-    const r = firstRun(facts({ sources: { total: 0, analyzed: 0 }, counts: { perPlatform: { linkedin: counts({ draft: 1 }) }, publishedWeek: 0 } }))
-    expect(r?.current).toBe(2)
+  it('مسوّدةٌ تنتظر القرار: الثانيةُ ما زالت الآن، لكنّها «اعتمد»', () => {
+    const r = firstRun(facts({ planSet: false, counts: { perPlatform: { linkedin: counts({ draft: 1 }) }, publishedWeek: 0 } }))
+    expect(r?.current).toBe(1)
+    expect(r?.written).toBe(true)
   })
-  it('أوّلُ منشورٍ معتمَدٌ أو مجدول: اكتملت فلا قائمة', () => {
-    expect(firstRun(facts({ counts: { perPlatform: { linkedin: counts({ approved: 1 }) }, publishedWeek: 0 } }))).toBeNull()
+  it('أوّلُ اعتماد بلا خطّة: الثالثةُ الآن، ولحظةُ الاحتفاء بأقرب موعد', () => {
+    const f = facts({ planSet: false, counts: { perPlatform: { linkedin: counts({ queued: 1 }) }, publishedWeek: 0 },
+      scheduled: [{ platform: 'x', at: '2099-01-05 06:00:00' }, { platform: 'linkedin', at: '2099-01-04 06:00:00' }] })
+    const r = firstRun(f)
+    expect(r?.current).toBe(2)
+    expect(firstWin(f, r)).toEqual({ platform: 'linkedin', at: '2099-01-04 06:00:00' })
+  })
+  it('معتمَدٌ بلا موعد: اللحظةُ بلا وعدٍ بموعد', () => {
+    const f = facts({ planSet: false, counts: { perPlatform: { linkedin: counts({ approved: 1 }) }, publishedWeek: 0 }, scheduled: [] })
+    expect(firstWin(f, firstRun(f))).toEqual({ platform: null, at: null })
+  })
+  it('اعتمادٌ وخطّة: اكتمل البدءُ فلا بطاقة', () => {
+    expect(firstRun(facts({ planSet: true, counts: { perPlatform: { linkedin: counts({ approved: 1 }) }, publishedWeek: 0 } }))).toBeNull()
     expect(firstRun(facts({ counts: { perPlatform: { linkedin: counts({ queued: 1 }) }, publishedWeek: 0 } }))).toBeNull()
   })
   it('ومن نشر مرّةً (أو فشل نشرُه) لا يعود إلى البدء ولو انقطعت حساباتُه بعدها', () => {

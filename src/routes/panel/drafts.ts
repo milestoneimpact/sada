@@ -486,6 +486,8 @@ drafts.post('/panel/drafts/decide', async (c) => {
     c.req.raw,
   )
   await setFlash(c.env, c.req.raw, flash)
+  // ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455) إلى بطاقة البدء: لحظةُ أوّل اعتمادٍ هناك
+  if (form.get('back') === 'home') return back('first-run')
   // ‏ومن جدول النشر (D-386) إلى بطاقته فيه
   if (form.get('back') === 'feed') return feedNext(form, id)
   /*

@@ -38,6 +38,7 @@ import { SCRIPT as PANEL_SCRIPT } from '../../routes/ui/panelScript'
 import { COMMAND_SCRIPT } from '../../routes/ui/command'
 import { CONFIRM_SCRIPT, COPY_SCRIPT, DENSITY_SCRIPT, IMG_SCRIPT, KIT_SCRIPT, THEME_SCRIPT, TZ_SCRIPT, ERRSUM_SCRIPT, SIZE_SCRIPT, SHORTCUTS_SCRIPT, SIGNOUT_SCRIPT, TIP_SCRIPT, MOTION_SCRIPT, RAIL_SCRIPT } from '../../routes/ui/scripts'
 import { WEB_VITALS_IIFE } from './vendor/webVitals'
+import { artAt } from '../../routes/ui/art'
 
 /**
  * بصمةٌ متزامنة — **مفتاحُ تخبئةٍ لا حارس**.
@@ -189,5 +190,8 @@ export function assetAt(path: string): { readonly body: string; readonly type: s
   for (const a of [uiScript(), panelScript()]) {
     if (path === a.path) return { body: a.body, type: 'text/javascript; charset=utf-8' }
   }
+  // ‏‏ورسومُ البدء (D-455): ملفّاتٌ ببصمتها، فتصحّ لها «immutable» كالورقة
+  const art = artAt(path)
+  if (art !== null) return { body: art, type: 'image/svg+xml' }
   return null
 }

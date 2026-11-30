@@ -46,4 +46,11 @@ describe('الحلقةُ اليوميّة من الرئيسيّة (D-431)', () =
     expect(html).toContain('name="preset" value="tomorrow"')
     expect(deskQueue([{ ...free, scheduledAt: '2026-10-16 06:00:00' } as DraftRow], NOW, T, [])).toBe('')
   })
+  it('والبدءُ لم يكتمل (D-455): «اعتمد» تحميلٌ كاملٌ إلى بطاقة البدء — بلا data-swap وبـback=home', () => {
+    const feed = deskQueue([row('w', 'draft', 9)], NOW)
+    expect(feed).toContain('action="/panel/drafts/decide" data-busy="جار…" data-swap>')
+    const home = deskQueue([row('w', 'draft', 9)], NOW, [], [], 'home')
+    expect(home).toContain('action="/panel/drafts/decide" data-busy="جار…">')
+    expect(home).toContain('name="back" value="home"')
+  })
 })

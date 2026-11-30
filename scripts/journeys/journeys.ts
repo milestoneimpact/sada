@@ -934,6 +934,12 @@ function zero(stack: Stack): string {
   return `رئيسيّةٌ خالية: مُحي ${ZERO_TABLES.length} جدولًا (الحساباتُ والتطبيقاتُ والمصادرُ والمقاطعُ والمنشوراتُ والكلفةُ والتقارير)${left.length === 0 ? '' : ` — وبقي في ${left.join('، ')}`}، وبقي المالكُ ومفتاحُه`
 }
 
+/**
+ * ‏الزرُّ الأوّليُّ الواحدُ في الرئيسيّة الخالية: فعلُ الخطوة الآن في البدء الموجَّه (D-455) — أو صفُّ «خطوتك التالية» حين يقول أمرًا
+ * ‏لا تقوله البطاقة.
+ */
+const FIRST_GO = '#first-run .ob-step.at a.btn-primary, .todo-next a.btn-primary, .empty-ok a.btn-primary'
+
 /** ‏قائمةُ البدء كما تُقرأ: «الخطوة 1 من 3» وما بعدها — من الصفحة. */
 async function firstRunText(page: Page): Promise<string> {
   const box = page.locator('#first-run')
@@ -956,9 +962,9 @@ const R1first: Journey = {
   },
   async run({ page, m, stack, leftSite }) {
     m.note(`قائمة البدء في الرئيسيّة: ${await firstRunText(page)}`)
-    const go = visible(page.locator('.todo-next a.btn-primary, .empty-ok a.btn-primary')).first()
+    const go = visible(page.locator(FIRST_GO)).first()
     const goLabel = ((await go.textContent().catch(() => '')) ?? '').trim()
-    await m.tap(go, `«${goLabel || 'الزرّ الأوّليّ'}» في «خطوتك التالية»`, { key: true })
+    await m.tap(go, `«${goLabel || 'الزرّ الأوّليّ'}» في البدء الموجَّه`, { key: true })
     const at = new URL(page.url())
     const platform = /^\/panel\/channels\/([a-z]+)$/.exec(at.pathname)?.[1] ?? null
     if (platform === null) return { success: false, verified: `«خطوتك التالية» أنزلت إلى ${at.pathname}${at.hash} لا إلى مساعد منصّة` }
@@ -1003,12 +1009,52 @@ const O1: Journey = {
     const surface = page.locator('#first-run[data-surface="onboard"]')
     if ((await surface.count()) === 0) return { success: false, verified: '«البدء في ثلاث خطوات» غائبةٌ أو بلا علامة التهيئة' }
     m.note(`قائمة البدء في الرئيسيّة: ${await firstRunText(page)}`)
-    const go = visible(page.locator('.todo-next a.btn-primary, .empty-ok a.btn-primary')).first()
+    const go = visible(page.locator(FIRST_GO)).first()
     const goLabel = ((await go.textContent().catch(() => '')) ?? '').trim()
-    await m.tap(go, `«${goLabel || 'الزرّ الأوّليّ'}» في «خطوتك التالية»`, { key: true })
+    await m.tap(go, `«${goLabel || 'الزرّ الأوّليّ'}» في البدء الموجَّه`, { key: true })
     const at = new URL(page.url())
     const ok = /^\/panel\/channels\/[a-z]+$/.test(at.pathname)
     return { success: ok, verified: ok ? `نزل إلى ${at.pathname}` : `نزل إلى ${at.pathname}${at.hash} لا إلى مساعد منصّة` }
+  },
+}
+
+/**
+ * ‏**O-2 · لحظةُ أوّل اعتماد** (D-455): حسابٌ مربوطٌ ومسوّدةٌ واحدةٌ تنتظر ولا نشرَ ولا خطّة — «اعتمد · غدًا» في «بانتظار قرارك»
+ * ‏على الرئيسيّة. **تحميلٌ كاملٌ عمدًا** (`back=home` بلا `data-swap`): يعود إلى `#first-run` ولحظةُ «سيُنشر … على …» مرسومةٌ على
+ * ‏الخادم، بسكربتٍ وبلاه سواءً. والنجاحُ من القاعدة (`queued` بموعد) ومن الصفحة (الكتلةُ ظاهرةٌ بموعدها ومنصّتها).
+ */
+const FIRST_TABLES = ['publish_attempts', 'metrics', 'promotion_suggestions', 'media_claims', 'plan_versions', 'plans', 'briefs'] as const
+const O2: Journey = {
+  id: 'O-2',
+  title: 'أوّلُ اعتماد من الرئيسيّة: «اعتمد · غدًا» ← لحظةُ «سيُنشر غدًا … على LinkedIn» في البدء الموجَّه',
+  plan: { target: '1 خطوة وتحميلٌ واحد، والفعلُ في الشاشة الأولى (D-455 · تقرير الانطباع الأوّل §٥ المرحلة ٢ ‏٤)' },
+  async prepare(stack) {
+    const keep = stack.seeded.posts.draft
+    const raw = stack.db.raw
+    raw.exec('PRAGMA foreign_keys = OFF')
+    try {
+      for (const t of FIRST_TABLES) {
+        try { raw.exec(`DELETE FROM ${t}`) } catch { /* ‏جدولٌ لم يُرحَّل بعدُ لا يُمحى */ }
+      }
+      raw.prepare('DELETE FROM media WHERE post_id IS NULL OR post_id <> ?').run(keep)
+      raw.prepare('DELETE FROM posts WHERE id <> ?').run(keep)
+    } finally {
+      raw.exec('PRAGMA foreign_keys = ON')
+    }
+    return `يومٌ أوّلٌ بعد الربط: الحساباتُ باقية، ومسوّدةٌ واحدةٌ تنتظر (${keep})، ولا منشورَ آخرَ ولا خطّة`
+  },
+  async run({ page, m, stack }) {
+    const id = stack.seeded.posts.draft
+    if ((await page.locator('#first-run[data-surface="onboard"]').count()) === 0) return { success: false, verified: 'البدءُ الموجَّه غائب: لا لحظةَ تُنتظر' }
+    m.note(`البدء قبل الاعتماد: ${await firstRunText(page)}`)
+    const desk = page.locator('#desk li.desk-row').filter({ has: page.locator(`input[name="id"][value="${id}"]`) })
+    await m.tap(button(desk, /^اعتمد/), '«اعتمد · غدًا» في «بانتظار قرارك» على الرئيسيّة', { key: true })
+    const row = status(stack, id)
+    const win = page.locator('#first-run .ob-win')
+    const said = (await win.count()) === 0 ? '' : ((await win.innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim()
+    const shown = (await win.count()) > 0 && (await win.isVisible())
+    const ok = row?.status === 'queued' && row.scheduled_at !== null && shown && /سيُنشر .+ على /.test(said)
+    return { success: ok, verified: `posts.status = ${row?.status ?? '—'} · scheduled_at = ${row?.scheduled_at ?? 'NULL'} · اللحظة: ${said || 'غائبة'} · ${new URL(page.url()).hash}` }
   },
 }
 
@@ -1083,7 +1129,7 @@ const R15: Journey = {
   async run({ page, m, stack }) {
     m.note(`قائمة البدء في الرئيسيّة: ${await firstRunText(page)}`)
     const before = new Set(all<{ id: string }>(stack, 'SELECT id FROM posts').map((r) => r.id))
-    const go = visible(page.locator('#first-run li.at a.btn')).first()
+    const go = visible(page.locator('#first-run .ob-step.at a.btn')).first()
     const goLabel = ((await go.textContent().catch(() => '')) ?? '').trim()
     await m.tap(go, `«${goLabel || 'زرّ الخطوة'}» في قائمة البدء`)
     const idea = visible(page.locator('form[action="/panel/drafts/idea"]')).first()
@@ -1097,10 +1143,12 @@ const R15: Journey = {
     const cost = q<{ n: number }>(stack, 'SELECT COUNT(*) AS n FROM cost_ledger')?.n ?? 0
     const home = await page.evaluate(async () => (await fetch('/panel', { credentials: 'same-origin' })).text())
     const drawn = home.includes('data-pane="overview"')
+    // ‏‏والبدءُ بعد أوّل اعتمادٍ لا يختفي (D-455): بقيت «ضع خطّة الشهر»، وفوقها لحظةُ «سيُنشر … على …» — كان النجاحُ اختفاءَ القائمة
     const listed = home.includes('id="first-run"')
+    const won = /class="card card-alert ob-win[^"]*"[^>]*>[\s\S]*?سيُنشر /.test(home)
     return {
-      success: row?.status === 'queued' && row.scheduled_at !== null && drawn && !listed,
-      verified: `مسوّدات من الفكرة: ${fresh.length} · الأولى: ${row?.status ?? '—'}${row?.scheduled_at == null ? ' بلا موعد' : ` (${row.scheduled_at} UTC)`} · قائمةُ البدء بعدها: ${!drawn ? 'لم تُرسم الرئيسيّة' : listed ? 'باقية' : 'اختفت'} · cost_ledger ${cost} صفّ`,
+      success: row?.status === 'queued' && row.scheduled_at !== null && drawn && listed && won,
+      verified: `مسوّدات من الفكرة: ${fresh.length} · الأولى: ${row?.status ?? '—'}${row?.scheduled_at == null ? ' بلا موعد' : ` (${row.scheduled_at} UTC)`} · البدءُ بعدها: ${!drawn ? 'لم تُرسم الرئيسيّة' : !listed ? 'اختفى' : won ? 'باقٍ بلحظة أوّل اعتماد' : 'باقٍ بلا لحظة'} · cost_ledger ${cost} صفّ`,
     }
   },
 }
@@ -1202,6 +1250,6 @@ const R20: Journey = {
   },
 }
 
-export const JOURNEYS: readonly Journey[] = [R0, R0undo, R1, R1setup, R1first, R2, R2stop, R3, R4, R5, R5md, R6, R6home, R7, R8, R9, R10, R11, R11code, R12, R13, R14, R15, R16, R17, R18, R20, O1]
+export const JOURNEYS: readonly Journey[] = [R0, R0undo, R1, R1setup, R1first, R2, R2stop, R3, R4, R5, R5md, R6, R6home, R7, R8, R9, R10, R11, R11code, R12, R13, R14, R15, R16, R17, R18, R20, O1, O2]
 
 export { Blocked }

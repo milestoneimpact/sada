@@ -204,6 +204,8 @@ export interface HomeFacts {
    * ‏ولا شيءَ مجدول، ولا يملك غيرُ المدير إصلاحَه — فلا يفتح اليومُ الأوّل على إنذار.
    */
   readonly opsQuiet?: boolean
+  /** ‏‏خطّةٌ موضوعة (D-455) — الخطوةُ الثالثة من البدء. غائبةٌ حين لا تُحمَّل الخطّةُ مع الحقائق. */
+  readonly planSet?: boolean
 }
 
 export type StepState = 'done' | 'now' | 'waiting' | 'failed'
@@ -535,28 +537,48 @@ export function nextAction(f: HomeFacts, now: Date = new Date()): NextAction {
 
 
 /**
- * ‏**قائمةُ البدء «1 من 3»** (خطّة التصميم 5.5 «أوّل تشغيل» · D-326): اربط أوّل حساب، ثمّ أضف ما يُكتب منه، ثمّ اعتمد أوّل
- * ‏منشور. كانت الرئيسيّةُ الخالية «خطوتُك التالية» وحدَها، ولا يرى المالكُ أين هو من البدء ولا كم بقي. **وتُحسب من الحقائق نفسِها**
- * ‏فلا عمودَ ولا علامةَ تُخزَّن: الخطوةُ تتمّ بوقوعها، والقائمةُ تختفي حين تكتمل.
+ * ‏**البدءُ الموجَّه في ثلاث خطوات** (D-455، بدل قائمة D-326): اربط قناة، ثمّ اكتب أوّل منشورٍ واعتمده، ثمّ ضع خطّةَ الشهر —
+ * ‏الخطواتُ الثلاث التي يقولها السوقُ «إعدادًا» (تقرير الانطباع الأوّل §٤ ‏١). كانت الثانيةُ «أضف ما يُكتب منه» وحدَها، فتتمّ
+ * ‏بمصدرٍ في Drive ولم يُكتب حرف؛ وصارت الكتابةُ والاعتمادُ خطوةً واحدة (الكتابةُ وسيلةٌ والاعتمادُ ثمرتُها)، ودخلت الخطّةُ ثالثة:
+ * ‏محورُ المنصّة (D-289) ولم يكن البدءُ يذكرها. **وتُحسب من الحقائق نفسِها** فلا عمودَ ولا علامةَ تُخزَّن: الخطوةُ تتمّ بوقوعها،
+ * ‏والبطاقةُ تختفي حين تكتمل.
  *
  * ‏**ومن نشر مرّةً لا يعود إلى البدء** (أو فشل نشرُه: الفشلُ بعد اعتمادٍ وموعد) ولو انقطعت حساباتُه بعدها — تلك يقولها الشريطُ
- * ‏و«خطوتك التالية»، لا قائمةُ أوّلِ يوم. و«المادّة» مصدرٌ في Drive أو أيُّ منشورٍ كُتب (من فكرةٍ بلا مصدر، أو من مقطع).
+ * ‏و«خطوتك التالية»، لا بطاقةُ أوّلِ يوم. و`planSet` غائبًا (حقائقُ لم تُحمَّل معها الخطّة) يُعدّ تامًّا: لا يُطلب ما لا يُرى.
  */
 export interface FirstRun {
-  readonly steps: readonly { readonly key: 'link' | 'material' | 'approve'; readonly done: boolean }[]
+  readonly steps: readonly { readonly key: 'link' | 'approve' | 'plan'; readonly done: boolean }[]
   /** أوّلُ ما لم يتمّ (من الصفر). */
   readonly current: number
+  /** ‏كُتب شيءٌ ولم يُعتمَد بعد — فالخطوةُ الثانية «اعتمد» لا «اكتب». */
+  readonly written: boolean
 }
 
 export function firstRun(f: HomeFacts): FirstRun | null {
   if (total(f.counts, 'published') + total(f.counts, 'failed') > 0) return null
   const approved = total(f.counts, 'approved') + total(f.counts, 'queued')
-  const written = total(f.counts, 'draft') + approved
   const steps = [
     { key: 'link' as const, done: f.channels.some((c) => c.accounts.length > 0) },
-    { key: 'material' as const, done: f.sources.total > 0 || written > 0 },
     { key: 'approve' as const, done: approved > 0 },
+    { key: 'plan' as const, done: f.planSet ?? true },
   ]
   const current = steps.findIndex((s) => !s.done)
-  return current < 0 ? null : { steps, current }
+  return current < 0 ? null : { steps, current, written: total(f.counts, 'draft') > 0 }
+}
+
+/**
+ * ‏**لحظةُ أوّل اعتماد** (D-455): بعد أن يعتمد المالكُ أوّلَ منشورٍ وقبل أن يُنشر شيء — «سيُنشر غدًا 9:00 على LinkedIn»، من أقرب
+ * ‏موعدٍ مجدول بتوقيت المالك. ومعتمَدٌ بلا موعدٍ يُقال كذلك («اعتُمد — اختر موعده»): لا يُعِد بموعدٍ لم يُضرب. ولا لحظةَ قبل الاعتماد
+ * ‏ولا بعد أوّل نشر: هي جسرُ ما بينهما، تبقى ما بقي البدءُ ناقصًا.
+ */
+export interface FirstWin {
+  readonly platform: string | null
+  /** ‏أقربُ موعدٍ مجدول (UTC بصيغة SQLite) — أو لا موعدَ بعد. */
+  readonly at: string | null
+}
+
+export function firstWin(f: HomeFacts, run: FirstRun | null): FirstWin | null {
+  if (run === null || !run.steps[1]!.done) return null
+  const next = [...(f.scheduled ?? [])].sort((a, b) => a.at.localeCompare(b.at))[0]
+  return next === undefined ? { platform: null, at: null } : { platform: next.platform, at: next.at }
 }

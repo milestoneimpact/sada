@@ -314,15 +314,19 @@ export function defaultTarget(d: DraftRow, targets: readonly Target[]): Target |
   return people.length === 1 ? people[0]! : null
 }
 
-export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[]): string {
+/**
+ * ‏و`back="home"` (D-455): من الرئيسيّة والبدءُ لم يكتمل — **تحميلٌ كاملٌ لا تبديل** (بلا `data-swap`)، فيعود الاعتمادُ إلى
+ * ‏`#first-run` ولحظةُ أوّل اعتمادٍ مرسومةٌ على الخادم، بسكربتٍ وبلاه سواءً.
+ */
+export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[], back: 'feed' | 'home' = 'feed'): string {
   const id = escapeHtml(d.id)
   const to = defaultTarget(d, targets)
   const fit = to === null ? [] : [to]
   const several = targets.filter((t) => t.platform === d.platform).length > 1
   const oneStep = fit.length === 1 && missingMedia(d.platform, readyMimes(d, media)) === null
   // ‏و«اعتمد فقط» زال من هنا (D-387): الاعتمادُ بلا موعدٍ في شاشة التعديل وحدَها. وبلا سكربتٍ يعود الفعلُ إلى بطاقته في جدول النشر
-  return `<form class="inline" method="POST" action="/panel/drafts/decide" data-busy="جار…" data-swap>
-             <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="feed">${oneStep
+  return `<form class="inline" method="POST" action="/panel/drafts/decide" data-busy="جار…"${back === 'feed' ? ' data-swap' : ''}>
+             <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="${back}">${oneStep
     ? `<input type="hidden" name="account" value="${escapeHtml(fit[0]!.id)}">
              <input type="hidden" name="preset" value="${APPROVE_AT.kind}">
              <button class="btn btn-primary btn-sm" type="submit" name="do" value="approve-schedule" data-optimistic="اعتُمدت وجُدولت"

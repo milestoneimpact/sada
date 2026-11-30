@@ -34,6 +34,8 @@ export interface CardInput {
   readonly id?: string
   /** سِماتٌ أخرى جاهزة. */
   readonly attrs?: string
+  /** ‏‏أصنافٌ تُضاف إلى صنف الصيغة (D-455: `ob-step` و`ob-win` على سطح التهيئة) — لا صيغةٌ جديدة، ولا يُهرَّب: من الشيفرة لا من المدخل. */
+  readonly classes?: string
 }
 
 /** صنفُ البطاقة بصيغتها — **لمن يكتب الوسمَ بيده** حيث بنيةُ القسم لم تُنقَل بعد (٢ج). */
@@ -52,7 +54,7 @@ export function card(input: CardInput): string {
         input.action === undefined ? '' : `<span class="grow"></span>${input.action}`}</div>${
         input.desc === undefined ? '' : `<p class="card-desc">${input.desc}</p>`}`
   const attrs = [
-    `class="${cardClass(variant)}"`,
+    `class="${cardClass(variant)}${input.classes === undefined ? '' : ' ' + input.classes}"`,
     input.id === undefined ? '' : `id="${escapeHtml(input.id)}"`,
     variant === 'alert' ? `data-tone="${input.tone ?? 'ok'}"` : '',
     input.attrs ?? '',

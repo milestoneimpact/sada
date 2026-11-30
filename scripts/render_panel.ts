@@ -543,6 +543,20 @@ const zero = {
 writeAudited('/tmp/panel-zero.html', panelPage({ only: null, data: zero }))
 writeAudited('/tmp/panel-zero-accounts.html', panelPage({ only: 'accounts', data: zero }))
 /*
+ * ‏**ولحظةُ أوّل اعتمادٍ وضعٌ رابعٌ يُشحَن** (D-455): حسابٌ مربوطٌ ومنشورٌ واحدٌ اعتُمد وجُدول غدًا ولا خطّةَ ولا نشر — البدءُ
+ * ‏«الخطوة 3 من 3» وكتلةُ «سيُنشر غدًا … على LinkedIn» فوقها. والحركةُ تحت العلامة، والكتلةُ تُقرأ بلاها.
+ */
+const firstPost = data.drafts.find((x) => x.platform === 'linkedin') ?? data.drafts[0]!
+const tomorrow = new Date(data.now.getTime() + 86_400_000)
+tomorrow.setUTCHours(6, 0, 0, 0)
+const celebrate = {
+  ...zero,
+  channels: viewChannels(accounts.filter((a) => a.platform === 'linkedin'), (n) => n.startsWith('LINKEDIN')),
+  drafts: [{ ...firstPost, status: 'queued' as const, scheduledAt: tomorrow.toISOString().slice(0, 19).replace('T', ' ') }],
+  journey: { perPlatform: { linkedin: { draft: 0, approved: 0, queued: 1, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 },
+}
+writeAudited('/tmp/panel-celebrate.html', panelPage({ only: null, data: celebrate }))
+/*
  * ‏**والمحرّرُ المركّزُ وضعٌ يُشحَن فيُرسَم ليُدقَّق** (D-198): `?open=<id>` بجوار القائمة. مسوّدةٌ
  * ‏بصورتها (الاعتمادُ والحفظُ والموعدُ بتوقيت المالك)، ومجدولةٌ («غيّر الموعد»).
  */
