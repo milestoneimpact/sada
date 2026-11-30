@@ -165,7 +165,7 @@ describe('الاعتماد يعرض الموعد (D-218)', () => {
       mediaReady: READY,
     })
 
-  it('حساب واحد يناسبها: «اعتمد · غدًا» وحدَه بحسابه وموعده — ولا «اعتمد فقط» بجوارها (D-387)، والفعلُ يعود إلى التيّار', () => {
+  it('حساب واحد يناسبها: «اعتمد · غدًا» وحدَه بحسابه وموعده — ولا «اعتمد فقط» بجوارها (D-387)، والفعلُ يعود إلى جدول النشر', () => {
     const html = section([{ id: 'a1', platform: 'linkedin', label: 'عمر' }])
     expect(html).toContain('value="approve-schedule"')
     expect(html).toContain('name="account" value="a1"')
@@ -218,8 +218,8 @@ describe('ما يُكتب في الوسم يُرسَم في الورقة', () =>
     expect(html).toContain('<details class="setup task urgent" open>')
   })
 
-  it('«ما عليك» يقول ما بقي أوّلًا: ما تمّ مطويّ، والشرحُ مرّةً، والبوّاباتُ سطرٌ إلى صفحتها (EASE-PLAN · دمج D-318 مع D-324)', () => {
-    // ‏حارسٌ لا قدرة: القدرةُ في صفحتها منذ متابعة D-324، فالصفوفُ هنا ممّا يبقى في «ما عليك»
+  it('«مهامّك» يقول ما بقي أوّلًا: ما تمّ مطويّ، والشرحُ مرّةً، والبوّاباتُ سطرٌ إلى صفحتها (EASE-PLAN · دمج D-318 مع D-324)', () => {
+    // ‏حارسٌ لا قدرة: القدرةُ في صفحتها منذ متابعة D-324، فالصفوفُ هنا ممّا يبقى في «مهامّك»
     const r = (code: string, state: boolean) => ({ code, title: code, ifLeft: 'يقف', unblocks: 'guard', state, measured: '', done: () => state }) as never
     const html = tasksScreen({ phase: '3', env: 'staging', rows: [r('M-01', true), r('M-02', false), r('M-03', true)] })
     const open = html.slice(0, html.indexOf('<details class="setup mt-3">'))
@@ -234,10 +234,10 @@ describe('ما يُكتب في الوسم يُرسَم في الورقة', () =>
   })
 
   /**
-   * ‏**القائمةُ بنوعها في صفحتين** (متابعة D-324): «ما عليك» ‏14.0KB مضغوطًا من ‏14KB، والمهمّةُ نحو ‏0.19KB، ومهامُّ قرارين
-   * ‏قادمة. فما يوقف مرحلةً أو يحرس يبقى، وما يفتح قدرةً في «تفتح قدرة»، وسطرٌ في رأس «ما عليك» يحيل إليها بعدد ما عليك منها.
+   * ‏**القائمةُ بنوعها في صفحتين** (متابعة D-324): «مهامّك» ‏14.0KB مضغوطًا من ‏14KB، والمهمّةُ نحو ‏0.19KB، ومهامُّ قرارين
+   * ‏قادمة. فما يوقف مرحلةً أو يحرس يبقى، وما يفتح قدرةً في «تفتح قدرة»، وسطرٌ في رأس «مهامّك» يحيل إليها بعدد ما عليك منها.
    */
-  it('و«ما عليك» لما يوقف أو يحرس، وما يفتح قدرةً في صفحته بسطرٍ يعدّه (متابعة D-324)', () => {
+  it('و«مهامّك» لما يوقف أو يحرس، وما يفتح قدرةً في صفحته بسطرٍ يعدّه (متابعة D-324)', () => {
     const r = (code: string, unblocks: string, state: boolean | null) =>
       ({ code, title: `عنوان ${code}`, ifLeft: 'يقف', unblocks, state, measured: '', done: () => state }) as never
     const rows = [r('M-01', 'gate', false), r('M-02', 'guard', null), r('M-03', 'capability', false), r('M-04', 'capability', false), r('M-05', 'capability', true)]
@@ -263,13 +263,13 @@ describe('ما يُكتب في الوسم يُرسَم في الورقة', () =>
     expect(page).toContain('<summary>تمّت (1)</summary>')
     expect(page.match(/<details class="setup task[^"]*" open>/g)).toHaveLength(1)
     expect(page.match(/تُفتَح قدرة جديدة/g)).toHaveLength(1)
-    // ‏والبوّاباتُ وسرعةُ اللوحة في «ما عليك» وحدَها
+    // ‏والبوّاباتُ وسرعةُ اللوحة في «مهامّك» وحدَها
     expect(page).not.toContain('href="/panel/gates"')
     expect(page).not.toContain('سرعةُ اللوحة عندك')
   })
 
   /**
-   * ‏**ورأسُ كلّ صفحةٍ يسمّي ما يعدّه** (مراجعة متابعة D-324): كان رأسُ «ما عليك» يعدّ البوّابةَ والحارسَ وحدهما ويقول «N عليك» كما
+   * ‏**ورأسُ كلّ صفحةٍ يسمّي ما يعدّه** (مراجعة متابعة D-324): كان رأسُ «مهامّك» يعدّ البوّابةَ والحارسَ وحدهما ويقول «N عليك» كما
    * ‏كان يعدّ الكلّ، وحين لا شيء منهما يقول «لا شيء عليك ممّا يُعرَف من هنا» وسطرُ «تفتح قدرة» تحته «2 عليك» — في الشاشة الأولى
    * ‏نفسِها. وهذا حالُ المالك العاديّ بعد أن يُغلق البوّابات والحرّاس والقدرةُ مفتوحة.
    */
@@ -295,7 +295,7 @@ describe('ما يُكتب في الوسم يُرسَم في الورقة', () =>
     expect(lede(pending)).toBe('2 عليك ممّا يوقف أو يحرس، منها 1 توقف بوّابة مرحلة.')
     expect(laterLine(pending)).toBe('1 عليك')
 
-    // ‏و«تفتح قدرة» حين لا شيء منها عليك لا تقول «لا شيء عليك» والبوّابةُ معلّقةٌ في «ما عليك»
+    // ‏و«تفتح قدرة» حين لا شيء منها عليك لا تقول «لا شيء عليك» والبوّابةُ معلّقةٌ في «مهامّك»
     const page = laterScreen({ env: 'staging', rows: [r('M-01', 'gate', false), r('M-03', 'capability', true), r('M-05', 'capability', null)] })
     expect(lede(page)).toBe('لا شيء عليك ممّا يفتح قدرة، فيما يُعرَف من هنا — و1 لا تُقرأ من اللوحة، تُراجَع في بوّابة المنصّة.')
     expect(lede(laterScreen({ env: 'staging', rows: [r('M-03', 'capability', true)] }))).toBe('لا شيء عليك ممّا يفتح قدرة، فيما يُعرَف من هنا.')
@@ -1147,7 +1147,7 @@ describe('الرأس الموحَّد (D-381)', () => {
     expect(soloPage('صدى — تجربة', { href: '/panel', label: 'اللوحة' }, '<p>x</p>', 'n', '', undefined, undefined, 'owner')).toContain('منشور جديد')
   })
 
-  it('ولا بابَ كتابةٍ للقارئ ولا لصفحةٍ لم تمرّر الدور — والتيّارُ لا يمرّره فلا يتكرّر (D-420)', () => {
+  it('ولا بابَ كتابةٍ للقارئ ولا لصفحةٍ لم تمرّر الدور — وجدولُ النشر لا يمرّره فلا يتكرّر (D-420)', () => {
     expect(pageTop('viewer')).not.toContain('منشور جديد')
     expect(pageTop()).not.toContain('منشور جديد')
     expect(soloPage('صدى — تجربة', { href: '/panel', label: 'اللوحة' }, '<p>x</p>', 'n', '', undefined, undefined, 'viewer')).not.toContain('منشور جديد')
@@ -1192,7 +1192,7 @@ describe('D-151 — قالب واحد للشاشة المستقلّة وقامو
     const html = soloPage('صدى — LinkedIn', { href: '/panel#channels', label: 'الحسابات' }, '<p>x</p>', 'n', '', undefined,
       soloNav('accounts', 'linkedin'))
     expect(html).toContain('<aside class="rail">')
-    // ‏والتيّارُ في شريط الهاتف مكانَ «المنشورات» (D-387)
+    // ‏وجدولُ النشر في شريط الهاتف مكانَ «المنشورات» (D-387)
     expect(html).toContain('<a href="/panel/feed" data-bar aria-label="')
     expect(html).not.toContain('<a href="/panel#posts" data-bar')
     expect(html).toContain('<a href="/panel/tasks" aria-label="')
@@ -1326,7 +1326,7 @@ describe('نقاط الجاهزيّة تحت زرَّي الصورة والمق�
     }
     const html = section([draft('d1')], { mediaReady: noBrowser })
     expect(html).toContain('<button class="btn btn-secondary btn-sm" type="submit" disabled aria-describedby="why-info-d1">ولّد إنفوجرافيك</button>')
-    expect(html).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">ما عليك</a>')
+    expect(html).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">مهامّك</a>')
     expect(html).toContain('<button class="btn btn-secondary btn-sm" type="submit">ولّد صورةً فنّيّة</button>')
 
     // ‏ونموذجُ الكتابة الساقطُ ينتظرك ولا يُعطِّل: المحتوى من النصّ مباشرةً
@@ -1386,7 +1386,7 @@ describe('نقاط الجاهزيّة تحت زرَّي الصورة والمق�
       mediaReady: withImage(slideGate({ overlay: true, hasBrowserKey: false, hasAccount: true })),
     })
     expect(waiting).toContain('<button class="btn btn-secondary btn-sm" type="submit">ولّد صورةً فنّيّة</button>')
-    expect(waiting).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">ما عليك</a>')
+    expect(waiting).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">مهامّك</a>')
   })
 
   /*

@@ -257,7 +257,7 @@ summary{min-height:var(--tap); display:flex; align-items:center;
    فالفتحُ يُرى دورانًا لا تبديلَ حدود، والجهةُ من «--dir» فيصحّ في الاتّجاهين */
 .setup[open]>summary::before{rotate:0deg}
 .setup-body{padding-top:var(--s-2)}
-/* ‏مهمّةُ «ما عليك» طيّةً (D-310): رأسُها عنوانٌ بحبر المتن لا رابطٌ، وشاراتُه في طرفه، وتلتفّ على الهاتف؛
+/* ‏مهمّةُ «مهامّك» طيّةً (D-310): رأسُها عنوانٌ بحبر المتن لا رابطٌ، وشاراتُه في طرفه، وتلتفّ على الهاتف؛
    والعاجلةُ (بوّابةٌ لم تُجتَز) بصبغة الحال الخفيفة نفسِها التي كانت لصفّها */
 .task>summary{color:var(--ink); text-decoration:none; flex-wrap:wrap; gap:var(--s-2)}
 .task-t{flex:1 1 14rem; min-width:0}

@@ -1,4 +1,4 @@
-/** ‏التيّار ومحرّرُ المنشور (D-417): اعتمادٌ بلا ضياع، وتحريرٌ غيرُ أعمى. */
+/** ‏جدول النشر ومحرّرُ المنشور (D-417): اعتمادٌ بلا ضياع، وتحريرٌ غيرُ أعمى. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { Window } from 'happy-dom'
 import { newItems } from './newMenu'
@@ -23,7 +23,7 @@ function model(cards: FeedCard[]): FeedModel {
 
 const NOW = new Date('2026-11-26T08:00:00Z')
 
-describe('التيّار: اعتمادٌ بلا ضياع', () => {
+describe('جدول النشر: اعتمادٌ بلا ضياع', () => {
   it('«next» البطاقةُ التالية بترتيب awaitingIds، والأخيرةُ تعود إلى نفسها', () => {
     const html = feedScreen({ model: model([draft(A, '2026-11-29 06:00:00'), draft(B, null)]), zone: 'Asia/Riyadh', now: NOW, role: 'owner' })
     const a = html.slice(html.indexOf('id="f-' + A + '"'), html.indexOf('id="f-' + B + '"'))
@@ -36,7 +36,7 @@ describe('التيّار: اعتمادٌ بلا ضياع', () => {
     expect(b).not.toContain('title="يُنشر')
   })
 
-  it('«خطّة من ملفّ» خرج من «منشور جديد ▾» إلى قائمة الخطّة في رأس التيّار', () => {
+  it('«خطّة من ملفّ» خرج من «منشور جديد ▾» إلى قائمة الخطّة في رأس جدول النشر', () => {
     expect(newItems().join('')).not.toContain('خطّة من ملفّ')
     const html = feedScreen({ model: model([]), zone: null, now: NOW, role: 'owner' })
     expect(html).toContain('href="/panel/plan/new"')
@@ -75,7 +75,7 @@ describe('محرّرُ المنشور: تحريرٌ غيرُ أعمى', () => {
     expect(html).toContain('data-confirm="يتوقّف نشرُه حتى تستأنفه. أتابع؟"')
     expect(html.match(/data-busy=/g)?.length).toBeGreaterThanOrEqual(3)
     expect(html).toContain('href="/panel/feed#f-' + A + '"')
-    expect(html).toContain('عُد إلى التيّار')
+    expect(html).toContain('عُد إلى جدول النشر')
   })
 })
 

@@ -89,8 +89,8 @@ describe('سطر «ولّد صورة» — بترتيب generateForPost', () => 
     const noKey = image({ slide: slideGate({ overlay: true, hasBrowserKey: false, hasAccount: false }) })
     expect(noKey.next).toMatchObject({
       key: 'overlay', state: 'now', note: 'بلا مفتاح المتصفّح',
-      // ‏وM-19 قدرةٌ في «تفتح قدرة» (متابعة D-324): الرابطُ يصل صفحتَها وعنوانَها، لا «ما عليك» التي لم تعد تحملها
-      action: { label: 'ما عليك', href: '/panel/tasks/later#task-t-M-19' },
+      // ‏وM-19 قدرةٌ في «تفتح قدرة» (متابعة D-324): الرابطُ يصل صفحتَها وعنوانَها، لا «مهامّك» التي لم تعد تحملها
+      action: { label: 'مهامّك', href: '/panel/tasks/later#task-t-M-19' },
     })
     expect(noKey.blocked).toBe(false)
 

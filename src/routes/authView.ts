@@ -120,7 +120,7 @@ export function secondFactorPage(d: SecondFactorData, nonce: string): string {
 
   return shell(
     'صدى — العامل الثاني',
-    `<div class="auth-split">${brandMoment()}<div class="wrap"><main class="auth">
+    `<div class="auth-split" data-surface="onboard">${brandMoment()}<div class="wrap"><main class="auth">
       <h1>خطوة أخيرة</h1>
       <p class="lede">${escapeHtml(d.hasPasskey && d.hasTotp ? 'ادخل بمفتاح المرور على هذا الجهاز، أو اكتب الرقم من تطبيق المصادقة.' : d.hasPasskey ? 'ادخل بمفتاح المرور على هذا الجهاز — بصمة الوجه أو الإصبع.' : 'افتح تطبيق المصادقة على هاتفك، واكتب الرقم الظاهر فيه.')}</p>
       ${note}${nothing}
@@ -186,7 +186,7 @@ export function stepUpPage(d: StepUpData, nonce: string): string {
                   pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></div>
          <button class="btn btn-primary" type="submit">تأكيد</button>
        </form>`
-  const body = html`<div class="auth-split">${raw(brandMoment())}<div class="wrap"><main class="auth">
+  const body = html`<div class="auth-split" data-surface="onboard">${raw(brandMoment())}<div class="wrap"><main class="auth">
       <h1>تحقّق للتوّ</h1>
       <p class="lede">ما طلبته يغيّر من يدخل حسابك أو ما يُرسل باسمك، فيُسأل عنه مرة كل خمس دقائق.</p>
       ${d.error === null ? '' : raw(noticeText('bad', d.error))}
@@ -242,7 +242,7 @@ export function resumePage(d: ResumeData, nonce: string): string {
     return html`<div class="field"><label for="${'s' + i}">${f.label}</label>
       <input id="${'s' + i}" name="${k}" type="${f.type}" dir="ltr" autocomplete="off" required></div>`
   })
-  const body = html`<div class="auth-split">${raw(brandMoment())}<div class="wrap"><main class="auth">
+  const body = html`<div class="auth-split" data-surface="onboard">${raw(brandMoment())}<div class="wrap"><main class="auth">
       <h1>أكمل: ${d.title}</h1>
       <div class="card">${summary}${warning}
         <form method="POST" action="${d.action}">
@@ -276,7 +276,7 @@ export function exportPage(d: ExportData, nonce: string): string {
   const inner = html`<p>ملفّ JSON واحد بكلّ صفوفه جدولًا جدولًا، وقائمةُ ملفّاته بمفاتيحها — بلا أذونات المنصّات ولا أسرارٍ ولا عوامل دخول ولا عناوين IP.</p>
         ${raw(button({ label: 'نزّل الملفّ', variant: 'primary', href: '/panel/orgs/export?org=' + encodeURIComponent(d.org) }))}
         ${next}`
-  const body = html`<div class="auth-split">${raw(brandMoment())}<div class="wrap"><main class="auth">
+  const body = html`<div class="auth-split" data-surface="onboard">${raw(brandMoment())}<div class="wrap"><main class="auth">
       <h1>صدّر بيانات «${d.name}»</h1>
       ${raw(card({ body: inner.value }))}
       <div class="cancel">${raw(button({ label: 'ارجع إلى منظّماتك', size: 'sm', href: '/panel/settings#orgs' }))}</div>
@@ -324,7 +324,7 @@ export function enrolPage(d: EnrolData, nonce: string): string {
   const lede = d.required
     ? html`دورُك «${d.roleName}» لا يكفيه رمز البريد: من قرأ بريدك دخل. سجّل مفتاح مرور (بصمة الوجه أو الإصبع) أو رمز تطبيق.`
     : 'ما يثبت أنّك أنت بعد رمز البريد. ومفتاح المرور أقوى من رمز التطبيق: لا يُملى على صفحة مزوّرة.'
-  const body = html`<div class="auth-split">${raw(brandMoment())}<div class="wrap"><main class="auth">
+  const body = html`<div class="auth-split" data-surface="onboard">${raw(brandMoment())}<div class="wrap"><main class="auth">
       <h1>${d.required ? 'سجّل عاملك الثاني' : 'أمان حسابك'}</h1>
       <p class="lede">${lede}</p>
       ${d.error === null ? '' : raw(noticeText('bad', d.error))}

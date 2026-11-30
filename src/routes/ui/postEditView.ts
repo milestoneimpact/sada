@@ -82,7 +82,7 @@ function editCard(m: PostEditModel, zone: string | null): string {
           control: html`<select name="media_ref"><option value="">يبقى كما هو</option>${media.map((x) => html`<option value="${x.ref}">${x.name}</option>`)}</select>`.value,
         }))}
         <div class="row">${raw(button({ label: 'احفظ التعديل', variant: 'primary', type: 'submit' }))}${
-          raw(button({ label: 'عُد إلى التيّار', variant: 'quiet', href: '/panel/feed#' + vtName(m.id) }))}</div></form>`
+          raw(button({ label: 'عُد إلى جدول النشر', variant: 'quiet', href: '/panel/feed#' + vtName(m.id) }))}</div></form>`
     : html`<p class="m-0">${m.text}</p><p class="hint m-0">${can.reason}</p>`
   return card({ id: 'post-edit', title: 'النصّ والموعد والوسيط', level: 2, body: body.value })
 }

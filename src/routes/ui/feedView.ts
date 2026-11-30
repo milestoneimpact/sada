@@ -1,5 +1,5 @@
 /**
- * **شاشةُ التيّار** (D-386): عمودٌ واحد يُقرأ من الهاتف أوّلًا — رأسٌ بأعداد الشهر وزرٍّ أوّليٍّ واحد، ثمّ «ما سيُنشر»
+ * **شاشةُ جدول النشر** (D-386): عمودٌ واحد يُقرأ من الهاتف أوّلًا — رأسٌ بأعداد الشهر وزرٍّ أوّليٍّ واحد، ثمّ «ما سيُنشر»
  * الأقربُ أوّلًا، ثمّ خطُّ «الآن»، ثمّ «ما نُشر» الأحدثُ أوّلًا.
  *
  * البطاقةُ واحدةٌ لكلّ منشورٍ أو بند: شعارُ منصّته، ويومُه وساعتُه بتوقيت المالك، وثلاثةُ أسطرٍ من نصّه، وصورتُه إن كانت،
@@ -162,9 +162,9 @@ function action(c: FeedCard, v: FeedView): Html {
 }
 
 /**
- * ‏**«انقلها إلى» على بطاقة المجدولة في التيّار** (D-433): أزرارُ `PRESETS` نفسُها التي على بطاقة اللوح (D-200)، ترسل
+ * ‏**«انقلها إلى» على بطاقة المجدولة في جدول النشر** (D-433): أزرارُ `PRESETS` نفسُها التي على بطاقة اللوح (D-200)، ترسل
  * ‏`preset` إلى `reschedule` فيحسبه الخادمُ بتوقيت المالك ويغيّر الموعدَ وحده (`reschedulePost`، والمُرسَلُ يُرفَض هناك).
- * ‏و`back=feed` يعيد إلى البطاقة `#f-{id}` في التيّار لا إلى اللوح. وإرسالٌ عاديّ بلا `data-swap`: التيّارُ صفحةٌ بلا سكربت اللوح، وتبديلُه يجلب `/panel` لا التيّار.
+ * ‏و`back=feed` يعيد إلى البطاقة `#f-{id}` في جدول النشر لا إلى اللوح. وإرسالٌ عاديّ بلا `data-swap`: جدولُ النشر صفحةٌ بلا سكربت اللوح، وتبديلُه يجلب `/panel` لا جدول النشر.
  */
 function quickMove(id: string): Html {
   return html`<form class="inline" method="POST" action="/panel/drafts/reschedule" data-busy="جار…">
@@ -242,7 +242,7 @@ function approveAll(v: FeedView): Html {
 }
 
 /**
- * ‏**رأسُ التيّار: إجراءٌ رئيسيٌّ واحد** (D-446، كان D-387 · D-388 خمسةَ أبوابٍ متزاحمة): «اعتمد كلّ ما ينتظر» أوّليٌّ حين
+ * ‏**رأسُ جدول النشر: إجراءٌ رئيسيٌّ واحد** (D-446، كان D-387 · D-388 خمسةَ أبوابٍ متزاحمة): «اعتمد كلّ ما ينتظر» أوّليٌّ حين
  * ‏ينتظر شيء، ثمّ «+ جديد» قائمةً واحدة (أوّليّةً حين لا ينتظر شيء — فالأوّليُّ واحدٌ أبدًا، `audit_primary`)، ثمّ «المزيد»
  * ‏ثانويّةً فيها ورشةُ الخطّة وتقويمُ الشهر وبابا الخطّة. والكتابةُ للمحرّر فأعلى، والقراءةُ لكلّ دور.
  */
@@ -273,14 +273,14 @@ function chips(v: FeedView): string {
   const f = v.filter ?? null
   const items = FEED_FILTERS.map((c) => html`<li><a class="fd-chip" href="/panel/feed?s=${c.key}"${f === c.key ? raw(' aria-current="page"') : ''}><b class="num">${String(n[c.key])}</b><span>${c.label}</span></a></li>`)
   const all = f === null ? html`` : html`<li><a class="tap fd-all" href="/panel/feed">الكلّ</a></li>`
-  return html`<nav class="fd-chips" aria-label="حالات التيّار"><ul class="plain">${items}${all}</ul></nav>`.value
+  return html`<nav class="fd-chips" aria-label="حالات جدول النشر"><ul class="plain">${items}${all}</ul></nav>`.value
 }
 
 export function feedScreen(v: FeedView): string {
   const f = v.filter ?? null
   const m = f === null ? v.model : { ...v.model, upcoming: v.model.upcoming.filter((c) => keep(c, f)), past: v.model.past.filter((c) => keep(c, f)) }
   const today = dayKey(v.now, v.zone)
-  const head = pageHead(monthName(today), 'التيّار', '', entry(v, approveAll(v).value).value) + chips(v)
+  const head = pageHead(monthName(today), 'جدول النشر', '', entry(v, approveAll(v).value).value) + chips(v)
   const upcoming = m.upcoming.length === 0
     ? emptyState({ title: 'لا شيء ينتظر النشر', html: 'اعتمد مسوّدةً أو ابنِ خطّةً فيظهر هنا ما سيُنشر بموعده.', echo: true,
         action: button({ label: 'منشورات جديدة', size: 'sm', href: '/panel/new' }) })

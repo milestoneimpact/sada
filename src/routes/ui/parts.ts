@@ -77,7 +77,7 @@ export const RUNG_MARK: Readonly<Record<RungState, { g: string; cls: Tone; label
  * الجدول المحوريّ وحدَه بلا رأس، فقُرئ ناقصًا بين ألواحٍ لكلٍّ منها اسمٌ
  * وسطرٌ. ونظرةٌ عامّة تُفتَح كلَّ صباحٍ فتحمل السطرَ وحدَه قصدًا.
  */
-/** ‏«id» بطاقة المنشور في «التيّار» ورأسِ صفحته معًا (D-401): «view-transition-name» يأخذ الاسمَ منه (12-motion) فتتحوّل البطاقةُ إلى الرأس. */
+/** ‏«id» بطاقة المنشور في «جدول النشر» ورأسِ صفحته معًا (D-401): «view-transition-name» يأخذ الاسمَ منه (12-motion) فتتحوّل البطاقةُ إلى الرأس. */
 export function vtName(postId: string): string {
   return 'f-' + postId
 }
@@ -135,8 +135,8 @@ const ALERT_KIND: Readonly<Record<string, string>> = {
   publish: 'نشر فشل',
   budget: 'سقف الإنفاق',
   security: 'أمان الحساب',
-  // ‏الخامسُ (D-320 · 0048 · تحقّق D-320 على main): دورةٌ تسقط أو تتأخّر أو نشرٌ لا يأخذ ما حلّ. والاسمُ من «هل الآلة تعمل؟»
-  heartbeat: 'الآلة تتعثّر',
+  // ‏الخامسُ (D-320 · 0048 · تحقّق D-320 على main): دورةٌ تسقط أو تتأخّر أو نشرٌ لا يأخذ ما حلّ. والاسمُ من «هل النشر يعمل؟»
+  heartbeat: 'النشر يتعثّر',
   // ‏السادسُ (D-348 · 0050): مفتاحُ مزوّدٍ سقط في اختبار الفجر أو في اختبارٍ يدويّ
   provider: 'مفتاح سقط',
 }
@@ -214,7 +214,7 @@ export function alertChannel(webhook: string, rows: readonly OutboxRow[]): strin
 }
 
 /**
- * «هل الآلةُ تعمل؟» (D-158) — نبضُ كلّ دورةٍ من صفّها في `heartbeats`.
+ * «هل النشر يعمل؟» (D-158) — نبضُ كلّ دورةٍ من صفّها في `heartbeats`.
  *
  * كان الجوابُ يُقرأ من سجلّ Cloudflare وحده، **والمالكُ لا يفتحه**. فمنشورٌ
  * مجدولٌ فات موعدُه كان يُقرأ «لا يعمل» بلا سبب: أدارت الدورةُ فلم تجد ما
@@ -245,11 +245,11 @@ export function machineCard(pulses: readonly Pulse[], now: Date): string {
     })
   // ‏والمتأخّرةُ وحدَها ظاهرةً، والكلُّ تحت «كلُّ الدورات» (D-194)
   const late = pulses.map((p) => p.state === 'failed' || p.state === 'late')
-  // ‏و`id` مرساةُ حبّة النظام في الرأس و«افحص الآلة» في «خطوتك التالية». والبطاقةُ من العُدّة
+  // ‏و`id` مرساةُ حبّة النظام في الرأس و«أصلح النشر» في «خطوتك التالية». والبطاقةُ من العُدّة
   // ‏(D-189): عنوانٌ وحالُه في طرف الرأس
   return card({
     id: 'machine',
-    title: 'هل الآلة تعمل؟',
+    title: 'هل النشر يعمل؟',
     action: head,
     // ‏**والسليمةُ سطرٌ يُفتح** (D-194): كانت ثلثَ الرئيسيّة وكلُّها «في موعدها». تُفتح وحدَها حين يتأخّر شيء
     body: bad.length > 0
@@ -308,7 +308,7 @@ function budgetCell(b: number | null): HtmlValue {
 function backupLine(h: HealthView, now: Date): Html {
   if (!h.read) return html`<p class="hint">${badge('idle', '○', 'سجلّ النسخ لم يُقرأ الآن')}</p>`
   if (!h.bound) {
-    return html`<p class="hint">${badge('warn', '▲', 'لا نسخة احتياطيّة')} الدلو الخاصّ لم يُربط بعد — بابُه في <a href="/panel/tasks">ما عليك</a>.</p>`
+    return html`<p class="hint">${badge('warn', '▲', 'لا نسخة احتياطيّة')} الدلو الخاصّ لم يُربط بعد — بابُه في <a href="/panel/tasks">مهامّك</a>.</p>`
   }
   const ok = h.lastOk
   const failedAfter = h.last !== null && h.last.status === 'failed' && (ok === null || h.last.id !== ok.id)
@@ -323,7 +323,7 @@ function backupLine(h: HealthView, now: Date): Html {
 
 /**
  * ‏**«صحّة صدى»** (D-321 · `docs/SLO.md`): المؤشّراتُ الثلاثة على ثمانيةٍ وعشرين يومًا بهدفها وما بقي من هامشها، وآخرُ نسخةٍ
- * ‏احتياطيّة، وعمرُ آخر دورةٍ لما يقول «هل يعمل الآن». **ولا زرَّ فيها**: تقرأ ولا تفعل، وما يُفعل بابُه في «ما عليك».
+ * ‏احتياطيّة، وعمرُ آخر دورةٍ لما يقول «هل يعمل الآن». **ولا زرَّ فيها**: تقرأ ولا تفعل، وما يُفعل بابُه في «مهامّك».
  */
 export function healthCard(h: HealthView, pulses: readonly Pulse[], now: Date): string {
   const measured = h.slis.filter((s) => s.ratio !== null)

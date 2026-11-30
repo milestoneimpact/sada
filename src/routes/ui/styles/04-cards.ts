@@ -101,6 +101,8 @@ table,.chip,.count,.ago,.money,.num,.note,.step-n{font-variant-numeric:tabular-n
 /* ‏وأفعالُ البطاقة العامّة في طرفها الآخر (D-381): الصفوفُ بقياسها المقروء في البدء، والمسحُ والمراجعةُ ختامٌ في النهاية لا ذيلٌ تحت الصفوف */
 .home-waiting>.row{justify-content:flex-end}
 .todo-next .next-k{font-weight:600; color:var(--ink-2); margin-inline-end:var(--s-1)}
+/* ‏‏وكلمةُ الشدّة بجانب النقطة (D-449): اللونُ وحدَه لا يقول «عاجل» */
+.todo .sev{font-weight:600; color:var(--ink)}
 .empty-ok{padding:var(--s-5); text-align:start}
 .empty-ok .empty-t{display:flex; align-items:center; gap:var(--s-2); font-weight:600; font-size:var(--t-ui); line-height:var(--lh-ui)}
 .empty-ok .dot{width:var(--dot); height:var(--dot); border-radius:50%; flex:none; background:var(--ok)}

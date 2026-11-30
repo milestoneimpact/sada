@@ -7,16 +7,18 @@
     - text: العمل
     - link "الرئيسيّة":
       - /url: /panel#overview
-    - link "التيّار":
+    - link "جدول النشر":
       - /url: /panel/feed
     - link "النتائج":
       - /url: /panel/report
+    - link "الخطّة":
+      - /url: /panel/plan
     - text: الموارد
     - link "المكتبة":
       - /url: /panel/library
     - link "الحسابات":
       - /url: /panel/accounts
-    - link "ما عليك":
+    - link "مهامّك":
       - /url: /panel/tasks
     - link "الإعدادات":
       - /url: /panel/settings

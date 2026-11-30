@@ -1,5 +1,5 @@
 /**
- * **التيّار** `/panel/feed` (D-386): قراءةٌ لكلّ دور، والأفعالُ على البطاقات بمساراتها القائمة وحرّاسِها (`access.ts`
+ * **جدول النشر** `/panel/feed` (D-386): قراءةٌ لكلّ دور، والأفعالُ على البطاقات بمساراتها القائمة وحرّاسِها (`access.ts`
  * و`mayDo`) — فلا اعتمادَ يُعاد بناؤه هنا، والصفحةُ تعرض الزرَّ لمن يملكه وتخفيه عمّن لا.
  *
  * `?s=awaiting|writing|queued|published` يرسم شريحةً واحدة في الخادم (D-446)، وما سواها الكلّ.
@@ -32,6 +32,6 @@ feed.get('/panel/feed', async (c) => {
   const model = await feedModel(c.env.DB, org, zone, now, before)
   const body = feedScreen({ model, zone, now, role: session.record.role ?? 'owner', filter: parseFeedFilter(c.req.query('s')) }) +
     (flash === null ? '' : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
-  return page((nonce) => soloPage('صدى — التيّار', { href: '/panel', label: 'الرئيسيّة' }, injectCsrf(body, session.record.csrf), nonce,
+  return page((nonce) => soloPage('صدى — جدول النشر', { href: '/panel', label: 'الرئيسيّة' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('feed')))
 })

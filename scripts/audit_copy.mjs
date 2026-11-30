@@ -199,19 +199,54 @@ export function repeatedFacts(html) {
   return out
 }
 
+/**
+ * ‏**الشرحُ المبسّط على أسطح التهيئة** (D-454): تحت `data-surface="onboard"` وحدَه تمرّ كلمةٌ ممنوعةٌ إن تلاها «أي» وشرحٌ
+ * ‏بلغة المالك — «المنصّات، أي الحسابات التي تنشر عليها». وخارجَ العلامة، أو بلا «أي»، تسقط كما كانت. ولا يُشرَح ما ليس
+ * ‏مصطلحًا: الأرقامُ الهنديّة والعدُّ والعلامةُ الخلفيّة ومعرّفُ المهمّة لا يُستثنى منها شيء.
+ */
+export const ONBOARD_ATTR = /<([a-z][a-z0-9]*)\b[^>]*\bdata-surface="onboard"[^>]*>/
+const EXPLAINABLE = (id) => id === 'infra' || id === 'scopes' || (id.startsWith('glossary:') && id !== 'glossary:الأرقام')
+/** ‏«أي» وشرحٌ من كلمتين فأكثر بعد الكلمة مباشرة — بفاصلةٍ أو قوسٍ أو بلاهما. */
+export const explained = (after) => /^\s*[»"]?\s*[،,(:]?\s*أي\s+[^\s.،)]+\s+[^\s.،)]+/.test(after)
+
+/** ‏يفصل أسطحَ التهيئة عن باقي الصفحة: `[أسطح، الباقي]`. */
+export function splitOnboard(html) {
+  const parts = []
+  let rest = html
+  for (;;) {
+    const m = ONBOARD_ATTR.exec(rest)
+    if (m === null) return [parts, rest]
+    const re = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, 'g')
+    re.lastIndex = m.index
+    let depth = 0
+    let end = rest.length
+    for (let t; (t = re.exec(rest)) !== null;) {
+      depth += t[1] === '' ? 1 : -1
+      if (depth === 0) { end = re.lastIndex; break }
+    }
+    parts.push(rest.slice(m.index, end))
+    rest = rest.slice(0, m.index) + ' ' + rest.slice(end)
+  }
+}
+
 export function check(name, html) {
-  const text = visible(html)
+  const [onboard, work] = splitOnboard(html)
+  const text = visible(work)
+  const soft = onboard.map(visible).join(' · ')
   const problems = repeatedFacts(html).map((f) => `${name} · fact: ${f} ← الحالُ مرّةً في الصفحة، وما سواه يحيل إليه`)
   const bare = html.replace(/<(script|style|template|code)\b[\s\S]*?<\/\1>/g, ' ')
   for (const r of rawAttributes(bare)) problems.push(`${name} · raw-attr: ${r} ← جملةٌ للمالك أو اسمٌ معروض، لا مفتاحُ الشيفرة (D-323)`)
   for (const rule of RULES) {
     if (rule.except?.includes(name)) continue
-    for (const m of text.matchAll(rule.re)) {
-      const i = m.index ?? 0
-      problems.push(`${name} · ${rule.id}: «…${text.slice(Math.max(0, i - 30), i + m[0].length + 30).trim()}…» ← ${rule.say}`)
+    for (const [t, onb] of [[text, false], [soft, true]]) {
+      for (const m of t.matchAll(rule.re)) {
+        const i = m.index ?? 0
+        if (onb && EXPLAINABLE(rule.id) && explained(t.slice(i + m[0].length))) continue
+        problems.push(`${name} · ${rule.id}: «…${t.slice(Math.max(0, i - 30), i + m[0].length + 30).trim()}…» ← ${rule.say}`)
+      }
     }
   }
-  return { problems, tashkeel: tashkeel(text) }
+  return { problems, tashkeel: tashkeel(`${text} ${soft}`) }
 }
 
 /** ‏سقفُ التشكيل لكلّ مئة حرف (D-241): ‏9.2 كان، والخطّةُ قالت 3، والمالكُ قال «اكمل» على اقتراح 6. */
@@ -237,11 +272,23 @@ if (args.includes('--self-test')) {
   const inAttrs = attrs.problems.length - clean.problems.length
   const caught = planted.problems.length - clean.problems.length
   const fromGlossary = planted.problems.some((p) => p.includes('glossary:'))
+  // ‏والشرحُ المبسّط (D-454): «المنصّات، أي …» تحت العلامة يمرّ، وبلا «أي» أو خارج العلامة يسقط، والأرقامُ الهنديّة لا تُشرَح
+  const say = (attr, body) => check(name, base.replace('</body>', `<section${attr}><p>${body}</p></section></body>`)).problems.length - clean.problems.length
+  const soft = [
+    say(' data-surface="onboard"', 'اربط «المنصّات»، أي الحسابات التي تنشر عليها'),
+    say(' data-surface="onboard"', 'اربط «المنصّات» الآن'),
+    say('', 'اربط «المنصّات»، أي الحسابات التي تنشر عليها'),
+    say(' data-surface="onboard"', 'بقي ٣، أي ثلاثة أيّام'),
+  ]
+  if (soft.join() !== '0,1,1,1') {
+    console.error(`audit_copy --self-test: الشرحُ المبسّط على أسطح التهيئة لم يقع كما يجب (${soft.join(' · ')}، والمنتظَر 0 · 1 · 1 · 1)`)
+    process.exit(1)
+  }
   if (caught !== 3 || !fromGlossary || inAttrs !== 3 || facts.length !== 1 || hidden.problems.length !== clean.problems.length) {
     console.error(`audit_copy --self-test: العيبُ المزروع أُمسك ${caught} من 3، وفي السمات ${inAttrs} من 3، والحقيقةُ المكرّرة ${facts.length} من 1، و«للمطوّر» ${hidden.problems.length === clean.problems.length ? 'مستثناة' : 'لم تُستثنَ'}`)
     process.exit(1)
   }
-  console.log('audit_copy --self-test: العيوبُ الثلاثة المزروعة (ومنها كلمةٌ من المعجم) وعيوبُ السمات المعروضة الثلاثة والحقيقةُ المكرّرةُ في لوحها أُمسكت، وما تحت «للمطوّر» مستثنى ✓')
+  console.log('audit_copy --self-test: الشرحُ المبسّط يمرّ تحت علامة التهيئة وحدها (D-454)، والعيوبُ الثلاثة المزروعة (ومنها كلمةٌ من المعجم) وعيوبُ السمات المعروضة الثلاثة والحقيقةُ المكرّرةُ في لوحها أُمسكت، وما تحت «للمطوّر» مستثنى ✓')
 }
 
 const problems = []

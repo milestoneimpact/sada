@@ -19,7 +19,7 @@ import { imageReadiness, infographicReadiness, routeDot, videoReadiness, type Me
 import { videoBudget } from '../../lib/media/videoBudget'
 import { analyzeSource } from '../../lib/analyze/job'
 import { getDraft, listDrafts, type DraftRow } from '../../lib/draft/store'
-import { journeyCounts } from '../../lib/home'
+import { everScheduledPost, journeyCounts } from '../../lib/home'
 import { type PublishPlatform } from '../../lib/oauth/providers'
 import { listUploads, reachOf, tiktokNeedsScope, VIDEO_PLATFORMS } from '../../lib/media/uploads'
 import { type PaneId } from '../../lib/nav/panes'
@@ -216,7 +216,8 @@ async function panelRoute(c: PanelContext, only: PaneId | null): Promise<Respons
   const org = activeOrg(session.record)
   const now = new Date()
   const q = new URL(c.req.url).searchParams
-  const { shell, load } = await shellData(c, session, org, now, q)
+  // ‏‏والرئيسيّةُ تحمّل `journey` فتعرف «أجُدول شيءٌ قطّ؟» منه (D-450)
+  const { shell, load } = await shellData(c, session, org, now, q, only !== null && only !== 'overview')
 
   const render = <D extends ShellLoad>(data: D, view: (full: D & { nonce: string }) => PaneView): Response =>
     page((nonce) => panelPage(view({ ...data, nonce })))
@@ -245,7 +246,7 @@ async function panelRoute(c: PanelContext, only: PaneId | null): Promise<Respons
  * OAuth والحساباتُ (القنوات)، والنبضُ، والمنظّماتُ، والإشعارُ من KV، ومنطقةُ المالك من كعكته (D-173).
  */
 async function shellData(
-  c: PanelContext, session: Session, org: string, now: Date, q: URLSearchParams,
+  c: PanelContext, session: Session, org: string, now: Date, q: URLSearchParams, askEver = false,
 ): Promise<{ shell: ShellLoad; load: Load }> {
   const env = c.env as unknown as Record<string, string | undefined>
   const [allowance, drafts, apps, accounts, beats, orgs, flash, zone, pkgNav] = await Promise.all([
@@ -261,6 +262,10 @@ async function shellData(
     // ‏تبويبُ «حزمة المحتوى» وشارتُه: جملةٌ واحدة (packageNav)
     packageNav(c.env.DB, org),
   ])
+  // ‏‏«أجُدول شيءٌ قطّ؟» لغير الرئيسيّة (D-450): نافذةُ المسوّدات الستّين لا تكفي، فقد تكون كلُّها مسوّداتٍ بعد خطّة.
+  // ‏‏فإن أجابت النافذةُ فلا جملة؛ وما لم تمتلئ فهي التاريخُ كلُّه. وإلّا فـ EXISTS واحدة
+  const inWindow = drafts.some((x) => x.status === 'queued' || x.status === 'published' || x.status === 'failed')
+  const scheduledOnce = inWindow || (askEver && drafts.length >= BOARD && await everScheduledPost(c.env.DB, org))
 
   /**
    * أمتاحٌ هذا السرّ؟ — **ومصدرانِ لا واحد** (D-042).
@@ -291,6 +296,7 @@ async function shellData(
     pulses: beatsNow,
     unread,
     packageNav: pkgNav,
+    everScheduled: scheduledOnce,
     rpId: relyingParty(c.env.PUBLIC_BASE_URL).id,
     flash,
     now,
@@ -1072,9 +1078,15 @@ home.post('/panel/scan', async (c) => {
       { actor: 'panel', action: 'drive.scan', detail: parts.join(' · ') },
       c.req.raw,
     )
+    // ‏‏بالعربيّة الدارجة لا بلغة السجلّ (D-451): «تمّ المسح، رأى 3 · جديد 1» كانت سطرَ السجلّ نفسَه
+    const said = ['الملفّات في مجلّدك ' + String(report.seen)]
+    if (report.added.length > 0) said.push(String(report.added.length) + ' منها جديد')
+    if (report.changed.length > 0) said.push('و' + String(report.changed.length) + ' تغيّر')
+    if (report.missing.length > 0) said.push('و' + String(report.missing.length) + ' لم يعد موجودًا')
+    const wait = report.toAnalyze.length
     await setFlash(c.env, c.req.raw, {
       kind: 'ok',
-      text: `تمّ المسح — ${parts.join(' · ')}. ${report.toAnalyze.length} تنتظر تحليلا.`,
+      text: 'انتهى فحص Drive: ' + said.join('، ') + '.' + (wait > 0 ? ' و' + String(wait) + ' بانتظار التحليل.' : ' ولا شيء بانتظار التحليل.'),
     })
   } catch (error) {
     await setFlash(c.env, c.req.raw, {

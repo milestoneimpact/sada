@@ -87,7 +87,7 @@ export const SAY = {
   platform: 'التصحيحُ لـ LinkedIn وX وحدهما الآن.',
   thread: 'لم تُحفَظ معرّفاتُ تغريدات هذه السلسلة في سجلّ النشر، فلا يُعرف ما يُردّ عليه أو يُحذف. صحّحها على X بيدك.',
   partlyDeleted: 'حُذف بعضُ هذه السلسلة من X في «احذف وأعد النشر» لم يكتمل، فآخرُ تغريدةٍ قد لا تكون هناك — أكمل «احذف وأعد النشر» بدل الردّ.',
-  replaceBusy: 'تصحيحٌ آخرُ يحذف هذا المنشورَ ويعيد نشره الآن — انتظر نتيجتَه في التيّار. لم يُرسَل شيء.',
+  replaceBusy: 'تصحيحٌ آخرُ يحذف هذا المنشورَ ويعيد نشره الآن — انتظر نتيجتَه في جدول النشر. لم يُرسَل شيء.',
   threadReply: 'الردُّ التصحيحيّ تغريدةٌ واحدة — احذف سطرَ «---».',
   page: 'معرّفُ صفحة LinkedIn في الحساب ليس رقمَ منظّمة، فلا يُبنى urn:li:organization — أعد ربط الصفحة من «الحسابات».',
   pageScope: 'إذنُ صفحة LinkedIn لا يشمل w_organization_social، فلا يُعدَّل منشورُها. أعد ربط الصفحة من «الحسابات» بحساب مديرٍ لها بعد أن يُفتح Community Management API لتطبيقك (M-03). لم يُرسَل شيء.',
@@ -507,7 +507,7 @@ async function publishLinked(
       : !(error instanceof PublishError) || status >= 500
     const prefix = kind === 'replace' ? 'حُذف الأصلُ ولم يُنشر البديل: ' : ''
     const why = asThread
-      ? prefix + detail.replace(/^(x|pre_send|thread_unconfirmed):\s*/, '').slice(0, 240) + (unconfirmed ? ' — قل ما وجدت على بطاقة البديل في التيّار.' : '')
+      ? prefix + detail.replace(/^(x|pre_send|thread_unconfirmed):\s*/, '').slice(0, 240) + (unconfirmed ? ' — قل ما وجدت على بطاقة البديل في جدول النشر.' : '')
       : prefix + platformSay('x', status, isTimeout(error) ? 'timeout' : detail.slice(0, 160))
     // ‏ما لم يُعرَف جوابُه يبقى `sent`: لا يُعاد حتّى يتحقّق المالك (D-269)
     if (!unconfirmed) {

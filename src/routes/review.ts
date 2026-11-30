@@ -20,6 +20,9 @@ import { shell } from './ui/shell'
 import { clientReviewGone, clientReviewScreen, type ClientCard } from './ui/clientReviewView'
 import { page } from './panel/shared'
 
+/** صورةُ المعاينة: أيقونةُ صدى من الخادم نفسِه (`/icons/sada.png`، D-151) — لا CDN ولا صورةَ منشور. */
+export const OG_IMAGE = '/icons/sada.png'
+
 export const review = new Hono<{ Bindings: Env }>()
 
 const TITLE = 'صدى — راجع منشوراتك'
@@ -34,6 +37,20 @@ export function clientZoneOf(cookie: string | null): string | null {
 
 function gone(): Response {
   return page((nonce) => shell(TITLE, clientReviewGone(), nonce), 404)
+}
+
+// ‏صيغةُ العدد بالعربيّة: مفردٌ ومثنّى وجمعٌ (٣–١٠) وتمييزٌ مفرد (١١ فما فوق)
+export function waitingPhrase(n: number): string {
+  if (n === 1) return 'منشورٌ واحد'
+  if (n === 2) return 'منشوران'
+  if (n % 100 >= 3 && n % 100 <= 10) return n + ' منشوراتٍ'
+  return n + ' منشورًا'
+}
+
+/** ‏موضعُ المنشور من `?i=` (D-457): رقمٌ أو «end» — وما سواهما كأنّه لم يُكتب. */
+export function atOf(q: string | undefined): number | 'end' | null {
+  if (q === 'end') return 'end'
+  return q !== undefined && /^\d{1,4}$/.test(q) ? Number(q) : null
 }
 
 review.get('/r/:token', async (c) => {
@@ -59,9 +76,18 @@ review.get('/r/:token', async (c) => {
   const body = clientReviewScreen({
     token: c.req.param('token'), orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
-    expiresAt: link.expiresAt, saved: c.req.query('saved') === '1',
+    expiresAt: link.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')),
   })
-  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT))
+  // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
+  const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
+  // ‏العددُ للبنود التي لا رأيَ فيها بعدُ وحدها — كما يعدّها «اعتمد الكلّ»
+  const posted = cards.filter((x) => x.card.post !== null)
+  const waiting = posted.filter((x) => !verdicts.has(x.card.key)).length
+  const og = { url: base + '/r/' + c.req.param('token'), image: base + OG_IMAGE }
+  const description = posted.length === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.'
+    : waiting === 0 ? 'قلتَ رأيك في كلّ المنشورات — شكرًا لك.'
+    : waitingPhrase(waiting) + ' بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
+  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description }))
   // ‏الرمزُ في العنوان: لا يُرسَل إلى موقعٍ آخر في «Referer»، ولا تُخزَّن الصفحةُ في وسيط
   res.headers.set('Referrer-Policy', 'no-referrer')
   res.headers.set('Cache-Control', 'no-store')
@@ -79,10 +105,22 @@ review.post('/r/:token', async (c) => {
   try { form = await c.req.formData() } catch { form = new FormData() }
   const key = String(form.get('key') ?? '')
   const verdict = String(form.get('verdict') ?? '')
-  const anchor = /^i\d{1,4}$/.test(String(form.get('at') ?? '')) ? '#' + String(form.get('at')) : ''
+  const all = form.get('all') === '1'
+  // ‏‏بعد الرأي ينتقل العميلُ إلى المنشور التالي (D-457) — وبعد الأخير إلى «شكرًا» (الصفحةُ تقرأ ما فوق العدد «end»)
+  const atRaw = /^i(\d{1,4})$/.exec(String(form.get('at') ?? ''))
+  const anchor = atRaw === null ? '' : '&i=' + String(Number(atRaw[1]) + 1)
   if (verdict !== 'approve' && verdict !== 'changes') return c.text('قرارٌ غير معروف', 400)
   // ‏البندُ من هذه الخطّة وحدها — بصمةٌ لا تطابق بندًا قائمًا لا تُكتب
   const model = await reviewModel(c.env.DB, link.org, plan)
+  if (all) {
+    // ‏«اعتمد الكلّ» (D-453): الموافقةُ وحدها، وللبنود التي لا رأيَ فيها بعدُ وحدها — «أطلب تعديلًا» لا تُمحى بضغطةٍ جامعة
+    if (verdict !== 'approve') return c.text('قرارٌ غير معروف', 400)
+    const said = await verdictsFor(c.env.DB, link.org, plan.id)
+    const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key)).map((x) => x.key)
+    for (const k of keys) await recordVerdict(c.env.DB, link, k, 'approve', '', now)
+    await record(c.env.DB, { actor: 'client', action: 'review.approve_all', target: plan.id, detail: String(keys.length) }, c.req.raw)
+    return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+  }
   if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
   await recordVerdict(c.env.DB, link, key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)
   await record(c.env.DB, { actor: 'client', action: 'review.' + verdict, target: plan.id, detail: key }, c.req.raw)

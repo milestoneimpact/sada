@@ -146,7 +146,7 @@ pkg.post('/panel/package', async (c) => {
     // ‏قراءتان لا ثالثة (D-376): المستودعُ ثمّ الفرع — والنتيجةُ في الصفحة نفسِها، والرمزُ لا يدخلها
     const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
     if (token === null) {
-      await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'ينقص رمز القراءة — خطواتُه في «ما عليك».' })
+      await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'ينقص رمز القراءة — خطواتُه في «مهامّك».' })
       return back()
     }
     const probe = await probeAccess({ owner: source.owner, repo: source.repo, branch: source.branch, token })
@@ -182,7 +182,7 @@ pkg.post('/panel/package', async (c) => {
   if (act === 'sync') {
     const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
     if (token === null) {
-      await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'ينقص رمز القراءة — خطواتُه في «ما عليك».' })
+      await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'ينقص رمز القراءة — خطواتُه في «مهامّك».' })
       return back()
     }
     // ‏الطلبُ يقرأ الشجرةَ وينقل دفعةً صغيرة ثمّ يعود فورًا، والطابورُ يكمل الباقي والشاشةُ تعدّه

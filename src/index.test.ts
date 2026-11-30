@@ -321,7 +321,7 @@ describe('النسخة الاحتياطيّة (D-321)', () => {
     } finally {
       globalThis.fetch = real
     }
-    expect(backupBeat()).toEqual({ outcome: 'skipped', detail: 'لا دلو خاصّ مربوط بعد — بابُه في «ما عليك»' })
+    expect(backupBeat()).toEqual({ outcome: 'skipped', detail: 'لا دلو خاصّ مربوط بعد — بابُه في «مهامّك»' })
     expect(media.objects.size).toBe(0)
   })
 

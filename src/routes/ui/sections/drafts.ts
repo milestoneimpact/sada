@@ -241,7 +241,7 @@ function scheduler(
         <span class="ago">اعتُمد النصّ ويبقى. اربط الصفحة بتطبيقها الثاني (w_organization_social)، أو <b>حسابَك الشخصيّ</b> لتنشر الآن،
           أو انتظر موافقة <span class="mono">Community Management API</span>.</span>
         <span class="grow"></span>
-        <a class="btn btn-secondary btn-sm" href="${taskHref('M-03')}">ما عليك</a>
+        <a class="btn btn-secondary btn-sm" href="${taskHref('M-03')}">مهامّك</a>
       </div>`
     }
     return `<div class="card card-inset sched none" ${anchor}>
@@ -273,7 +273,7 @@ function scheduler(
           `<button class="btn btn-secondary btn-sm" type="button" data-preset="${q.kind}">${escapeHtml(q.label)}</button>`,
       ).join('')}
       <span class="grow"></span>
-      ${fit.length === 1 ? `<span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}
+      ${fit.length === 1 ? ` <span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}
       <button class="btn btn-primary btn-sm" type="submit">جدوِل</button>
       <span class="mirror" data-mirror="wh-${id}"></span>
     </div>
@@ -314,19 +314,23 @@ export function defaultTarget(d: DraftRow, targets: readonly Target[]): Target |
   return people.length === 1 ? people[0]! : null
 }
 
-export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[]): string {
+/**
+ * ‏و`back="home"` (D-455): من الرئيسيّة والبدءُ لم يكتمل — **تحميلٌ كاملٌ لا تبديل** (بلا `data-swap`)، فيعود الاعتمادُ إلى
+ * ‏`#first-run` ولحظةُ أوّل اعتمادٍ مرسومةٌ على الخادم، بسكربتٍ وبلاه سواءً.
+ */
+export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[], back: 'feed' | 'home' = 'feed'): string {
   const id = escapeHtml(d.id)
   const to = defaultTarget(d, targets)
   const fit = to === null ? [] : [to]
   const several = targets.filter((t) => t.platform === d.platform).length > 1
   const oneStep = fit.length === 1 && missingMedia(d.platform, readyMimes(d, media)) === null
-  // ‏و«اعتمد فقط» زال من هنا (D-387): الاعتمادُ بلا موعدٍ في شاشة التعديل وحدَها. وبلا سكربتٍ يعود الفعلُ إلى بطاقته في التيّار
-  return `<form class="inline" method="POST" action="/panel/drafts/decide" data-busy="جار…" data-swap>
-             <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="feed">${oneStep
+  // ‏و«اعتمد فقط» زال من هنا (D-387): الاعتمادُ بلا موعدٍ في شاشة التعديل وحدَها. وبلا سكربتٍ يعود الفعلُ إلى بطاقته في جدول النشر
+  return `<form class="inline" method="POST" action="/panel/drafts/decide" data-busy="جار…"${back === 'feed' ? ' data-swap' : ''}>
+             <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="${back}">${oneStep
     ? `<input type="hidden" name="account" value="${escapeHtml(fit[0]!.id)}">
              <input type="hidden" name="preset" value="${APPROVE_AT.kind}">
              <button class="btn btn-primary btn-sm" type="submit" name="do" value="approve-schedule" data-optimistic="اعتُمدت وجُدولت"
-               data-tip="على ${escapeHtml(fit[0]!.label)}">اعتمد · ${escapeHtml(APPROVE_AT.label)}</button>${several ? `<span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}`
+               data-tip="على ${escapeHtml(fit[0]!.label)}">اعتمد · ${escapeHtml(APPROVE_AT.label)}</button>${several ? ` <span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}`
     : '<button class="btn btn-primary btn-sm" type="submit" name="do" value="approve" data-optimistic="اعتُمدت">اعتمد</button>'}
              <button class="btn btn-danger btn-sm" type="submit" name="do" value="reject" data-optimistic="رُفضت">ارفض</button></form>`
 }
@@ -343,7 +347,7 @@ export function quickScheduleForm(d: DraftRow, targets: readonly Target[], media
              <input type="hidden" name="id" value="${d.id}"><input type="hidden" name="account" value="${fit[0]!.id}">
              <input type="hidden" name="preset" value="${APPROVE_AT.kind}">
              ${raw(button({ label: 'جدوِل · ' + APPROVE_AT.label, variant: 'primary', size: 'sm', type: 'submit', attrs: html`data-optimistic="جُدولت" data-tip="على ${fit[0]!.label}"`.value }))}${
-               targets.filter((t) => t.platform === d.platform).length > 1 ? html`<span class="ago">على <bdi>${fit[0]!.label}</bdi></span>` : html``}</form>`.value
+               targets.filter((t) => t.platform === d.platform).length > 1 ? html` <span class="ago">على <bdi>${fit[0]!.label}</bdi></span>` : html``}</form>`.value
 }
 
 /** «أعده إلى المعتمَد» — بلا `return`: النجاحُ يعود إلى شريط جدولة البطاقة نفسِها. */

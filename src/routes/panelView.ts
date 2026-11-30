@@ -56,9 +56,9 @@ import { ICON } from './ui/icons'
 import type { TodayItem } from '../lib/today'
 import { driveFileUrl } from '../lib/drive/sync'
 import { LOGOS } from './ui/logos'
-import { activityCard, homeTop, planCard } from './ui/sections/home'
+import { activityCard, homeTop, planCard, sevWord } from './ui/sections/home'
 import { newPostMenu } from './ui/newMenu'
-import { deskQueue } from './ui/sections/desk'
+import { decisionCount, deskQueue } from './ui/sections/desk'
 import { menu, menuItem } from './ui/components/menu'
 import { railHtml } from './ui/rail'
 import { panelHref, type PaneId } from '../lib/nav/panes'
@@ -68,7 +68,7 @@ import { planImportCard } from './ui/planImportView'
 import type { Reach, UploadRow } from '../lib/media/uploads'
 import type { VideoCaptions } from '../lib/media/captions'
 import type { LinkState } from '../lib/channels'
-import { firstRun, systemPill, writeBlock, type HomeFacts, type JourneyCounts } from '../lib/home'
+import { everScheduled, firstRun, systemPill, writeBlock, type HomeFacts, type JourneyCounts } from '../lib/home'
 import type { Blocker } from '../lib/limits'
 import { counted, NOUNS } from '../lib/format'
 import { platformLabel } from '../lib/oauth/providers'
@@ -233,7 +233,7 @@ export function loginPage(state: LoginState = {}, nonce = ''): string {
         </form>`
   return shell(
     'صدى — الدخول',
-    `<div class="auth-split">${brandMoment()}<div class="wrap"><main class="auth">
+    `<div class="auth-split" data-surface="onboard">${brandMoment()}<div class="wrap"><main class="auth" aria-label="الدخول إلى صدى">
       <h1>لوحة التحكّم</h1>
       <p class="lede"${state.blocked === true ? ' id="login-why"' : ''}>${state.blocked === true
         ? 'الدخول موقوف مؤقتًا لحماية اللوحة'
@@ -370,6 +370,8 @@ export interface PanelData {
   readonly unread?: number
   /** تبويبُ «حزمة المحتوى»: أرُبطت حزمة، وكم تغييرًا ينتظر قرارك (`packageNav`). */
   readonly packageNav?: { readonly linked: boolean; readonly awaiting: number }
+  /** أجُدول منشورٌ قطّ — من EXISTS في الهيكل لا من نافذة المسوّدات (D-450). */
+  readonly everScheduled?: boolean
   readonly autoEnqueue: boolean
   /** صورةٌ مع كلّ مسوّدة (D-255) وسقفُها وما وُلّد اليوم. */
   readonly autoImage: boolean
@@ -530,7 +532,7 @@ export interface PanelData {
 
 /** ما يرسمه الهيكلُ لكلّ لوح: الرافدةُ بأعدادها، والترويسةُ وحبّةُ الحال، والإشعارُ وشريطُ المنصّات المنقطعة. */
 export type ShellData = Pick<PanelData,
-  'env' | 'role' | 'paused' | 'pulses' | 'rpId' | 'flash' | 'now' | 'csrf' | 'nonce' | 'orgs' | 'org' | 'drafts' | 'channels' | 'zone' | 'unread' | 'packageNav'>
+  'env' | 'role' | 'paused' | 'pulses' | 'rpId' | 'flash' | 'now' | 'csrf' | 'nonce' | 'orgs' | 'org' | 'drafts' | 'channels' | 'zone' | 'unread' | 'packageNav' | 'everScheduled'>
 
 /** «نظرة عامّة»: الرحلةُ و«ما ينتظرك» والبطاقاتُ (`TileSource`) و«الكلفة وما وقع». */
 export type OverviewData = Pick<PanelData,
@@ -873,7 +875,7 @@ function postsTabs(d: ShellData & PostsData, drafts: { readonly list: string; re
  * «الإعدادات» بأقسامها السبعة كما في خطّة التصميم 5.8 (D-204 · D-221): كانت ثلاثةَ ألواحٍ في الرافدة — «الحدود»
  * و«المزوّدون» و«الأمان» — تُفتح نادرًا وتأخذ ثلاثةَ أسطرٍ ممّا يُفتح كلَّ يوم. **والمراسي القديمة
  * أسماءُ أقسامها**: `#settings` يفتح الأوّل، و`#limits` و`#providers` و`#security` أقسامَها.
- * و«المظهر» و«النظام» أوّلًا (D-221): السمةُ والكثافةُ وبطاقاتُ اللوح، ثمّ «هل الآلةُ تعمل؟» نُقلت من الرئيسيّة.
+ * و«المظهر» و«النظام» أوّلًا (D-221): السمةُ والكثافةُ وبطاقاتُ اللوح، ثمّ «هل النشر يعمل؟» نُقلت من الرئيسيّة.
  */
 function settingsTabs(missing: number, owner: boolean): string {
   // ‏أربعةٌ لا ثمانية (EASE-PLAN ز): ما يُفتح كثيرًا تبويبٌ وحده، والنادرُ تحت «متقدّم».
@@ -974,7 +976,7 @@ function devPane(d: Pick<ShellData, 'channels' | 'env' | 'rpId'> & Pick<Settings
 
 /**
  * **أبوابُ الطرفيّة** (D-318) — ما يُنادى بكلمة الإدارة من الطرفيّة بلا عاملٍ ثانٍ. الجاهزيّةُ والمسحُ مفتوحان دائمًا (تذكرهما
- * «ما عليك» وسيرُ النشر)، والثلاثةُ التي لا يناديها شيءٌ في المستودع مغلقةٌ حتّى يفتحها المالكُ هنا، بتحقّقٍ للتوّ.
+ * «مهامّك» وسيرُ النشر)، والثلاثةُ التي لا يناديها شيءٌ في المستودع مغلقةٌ حتّى يفتحها المالكُ هنا، بتحقّقٍ للتوّ.
  *
  * ‏**والزرُّ `raw(button(…))`** (مراجعة D-325): `button()` يعيد نصًّا والقالبُ `html` يهرّب النصّ — فبلا `raw` صار الزرُّ وسمًا
  * ‏يُقرأ ولا يُضغط، والنموذجُ بلا إرسال. ويمسك ذلك `audit_markup` (دالّةُ عُدّةٍ في قالب `html` بلا `raw`).
@@ -1076,6 +1078,19 @@ function pendingSources(sources: readonly PanelSource[]): number {
 }
 
 /**
+ * ‏**تنبيهاتُ التشغيل لمن يُصلحها، وحين تعني شيئًا** (D-449): المديرُ وحدَه، وبعد أوّل منشورٍ جُدول. قبله «النشر متوقّف» و«افحص
+ * ‏الآلة» و«لا عامل ثانٍ» و«المفتاحُ لم يُختبر» إنذارٌ على حسابٍ لم يجدول شيئًا — فتحت به الرئيسيّةُ الأولى عند المقيّمين الستّة.
+ * ‏والإيقافُ بقرار المالك ليس منها: يُقال دائمًا.
+ */
+function opsLive(d: Pick<ShellData, 'role' | 'drafts' | 'everScheduled'> & { readonly journey?: OverviewData['journey'] }): boolean {
+  if (!allows(d.role ?? 'owner', 'admin')) return false
+  // ‏‏والعلمُ من الهيكل أوّلًا (D-450): يصدق على كلّ لوح، فلا تختلف الحبّةُ بين الرئيسيّة و«الآلة»
+  return d.everScheduled === true
+    || (d.journey !== undefined && everScheduled(d.journey))
+    || d.drafts.some((x) => x.status === 'queued' || x.status === 'published' || x.status === 'failed')
+}
+
+/**
  * «نظرة عامّة» (D-280: تُرسَم وحدَها حين تُطلَب، ولا يُحمَّل لها غيرُ ما تقرأ).
  */
 function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'plan' | 'planCounts'>>): string {
@@ -1091,7 +1106,11 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     && !d.media.some((m) => m.postId === x.id && m.status === 'ready')
 
   // ‏حقائقُ الرئيسيّة مرّةً: للرأس ولبطاقة «ما كُتب في أسبوعين» في المطويّ (D-309)
+  const ops = opsLive(d)
   const facts: HomeFacts = {
+    opsQuiet: !ops,
+    // ‏‏الخطوةُ الثالثة من البدء (D-455): خطّةٌ موضوعة — وغائبةٌ حين لا تُحمَّل الخطّةُ مع الرئيسيّة
+    ...(d.plan === undefined ? {} : { planSet: d.plan !== null }),
     channels: d.channels,
     counts: d.journey,
     paused: d.paused,
@@ -1150,7 +1169,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   if (d.paused) {
     items.push({ kind: 'warn', text: 'النظام موقوف مؤقّتا — لا مسح ولا تحليل ولا نشر.', go: '#limits', label: 'استأنف' })
   }
-  if (!d.factors.enforced) {
+  if (ops && !d.factors.enforced) {
     items.push({
       kind: 'warn',
       text: 'لا عامل ثان: رمز البريد وحدَه يفتح اللوحة.',
@@ -1159,29 +1178,30 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     })
   }
   /*
-   * ‏ولا حسابَ أصلًا في أوّل يوم: تقولها «البدء في ثلاث خطوات» و«خطوتك التالية» فوقها (D-326) — الحقيقةُ تُقال مرّةً. **وتُقال
+   * ‏ولا حسابَ أصلًا في أوّل يوم: تقولها بطاقةُ «ابدأ مع صدى» (D-455، كانت «البدء في ثلاث خطوات» في D-326) — الحقيقةُ تُقال مرّةً. **وتُقال
    * ‏هنا حين لا ترسم الرئيسيّةُ تلك القائمة** (مراجعة D-326): من نشر ثمّ فصل حساباتِه كلَّها لا قائمةَ له، و«خطوتك التالية» يأخذها
    * ‏فشلُ ما كان مجدولًا — وكان الشرطُ «في منصّةٍ حساب» لا يقع أبدًا مع «لا مربوطة».
    */
   if (linkedChannels === 0 && firstRun(facts) === null) {
     items.push({ kind: 'warn', text: 'لا قناة مربوطة — النظام يفهم ويكتب ولا ينشر.', go: '#channels', label: 'اربط' })
   }
-  const unverified = d.providers.filter((p) => p.configured && p.enabled && p.verifiedAt === null)
+  const unverified = !ops ? [] : d.providers.filter((p) => p.configured && p.enabled && p.verifiedAt === null)
   for (const p of unverified) {
     items.push({ kind: 'warn', text: `${p.label}: مفتاحُه لم يُختبر بعد.`, go: '#providers', label: 'اختبره' })
   }
   // ‏ولا «تنتظر قرارك» ولا «ينتظر التحليل» هنا (D-309): تقولهما «ينتظر قرارك» و«رحلة المنشور» فوق هذه البطاقة بأزرارهما
-  if (d.factors.enforced && d.factors.recoveryLeft === 0) {
+  if (ops && d.factors.enforced && d.factors.recoveryLeft === 0) {
     items.push({ kind: 'warn', text: 'لا رموز استرداد — فقد الجهاز يصير قفلا نهائيّا.', go: '#security', label: 'ولّدها' })
   }
 
   const wideSpend = (d.orgs ?? []).length > 1
+  const costless = d.series.every((x) => x.total === 0) && d.spendBy.every((r) => r.total === 0)
   const todoRows = items
-    .map((i) => `<li><span class="dot ${i.kind}"></span><span>${escapeHtml(i.text)}</span>
+    .map((i) => `<li><span class="dot ${i.kind}" aria-hidden="true"></span><span>${sevWord(i.kind)}${escapeHtml(i.text)}</span>
       ${i.go === undefined ? '' : `<span class="todo-go">${button({ label: i.label ?? 'اذهب', size: 'sm', variant: 'secondary', href: i.go })}</span>`}</li>`)
 
   return `<section data-pane="overview" hidden>
-  <h1 class="vh">${escapeHtml(sectionLabel('overview'))}</h1>
+  ${/* ‏‏والعنوانُ الأوّلُ مرئيٌّ (D-449): التحيّةُ نفسُها h1 في homeTop، لا عنوانٌ مخفيٌّ وتحيّةٌ بلا دور */''}
   ${/*
     * **الشاشةُ اليوميّةُ تبدأ بجوابها** (D-114).
     *
@@ -1199,13 +1219,16 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     * المنصّاتُ الخمس. والمالُ وصحّةُ الدورات بعدها — كانت أوّلَ الشاشة فقال
     * المالك «لا أجد المراحل».
     */''}
-  ${d.sources.some((x) => x.analyzed) ? '' : firstBand()}
+  ${/* ‏‏والشريطُ الزخرفيُّ يُطوى ما دامت قائمةُ البدء (D-449): ‏160px بلا معلومةٍ فوق أوّل خطوة */''}
+  ${d.sources.some((x) => x.analyzed) || firstRun(facts) !== null ? '' : firstBand()}
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
-  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
-    // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح التيّار» زال من هنا: الشريطُ السفليُّ يحمله
+  ${/* ‏و`back=home` قبل أوّل اعتمادٍ وحدَه (D-458): بعده يعود الاعتمادُ تبديلًا في مكانه بتراجُعه (D-431) ولو بقيت الخطّة */''}
+  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
+    // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
+    decisions: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
     tools: linkedChannels === 0 ? '' : SCAN_BTN + button({ label: 'مراجعة المصادر', size: 'sm', variant: 'secondary', href: '#sources' }),
   })}
   ${/*
@@ -1232,22 +1255,23 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
    * ‏**«الكلفة وما وقع» بطاقةً مضغوطة برقمين** (SPEC-v1 §6.1 · D-381، بدل الطيّ الكامل في D-216): إنفاقُ اليوم وإنفاقُ 14 يومًا
    * ‏يُقرآن بلا فتح، وما عداهما خلف «التفاصيل» — طيٌّ أصيلٌ يعمل بلا سكربت. والرقمان من السلسلة نفسِها التي يرسمها الرسمُ تحته.
    */''}
-  <div class="card home-cost mt-3" role="region" aria-labelledby="hc-t">
-    <div class="card-head"><h2 id="hc-t">الكلفة وما وقع${/* ‏‏والدفترُ عامٌّ لا لمنظّمة (D-440): سقفُ الإنفاق واحدٌ للنشر كلِّه، فالرقمُ يُوسَم بمداه حيث تعدّدت المنظّمات */''}${
-      wideSpend ? ' · كلّ المنظّمات' : ''}</h2></div>
-    <dl class="hc-nums">
-      <div><dt>إنفاق اليوم</dt><dd class="num">${escapeHtml(money(d.series[d.series.length - 1]?.total ?? 0))}</dd></div>
-      <div><dt>إنفاق 14 يومًا</dt><dd class="num">${escapeHtml(money(d.series.reduce((n, x) => n + x.total, 0)))}</dd></div>
-    </dl>
+  ${/* ‏‏**ولا رقمَ كلفةٍ قبل أوّل كلفة** (D-449): «إنفاق اليوم 0.00$» على حسابٍ لم يفعل شيئًا بعدُ ضجيج، فتبقى البطاقةُ «ما وقع» بتفاصيلها */''}
+  ${html`<div class="card home-cost mt-3" role="region" aria-labelledby="hc-t">
+    <div class="card-head"><h2 id="hc-t">${costless ? 'ما وقع' : 'الكلفة وما وقع'}${/* ‏‏والدفترُ عامٌّ لا لمنظّمة (D-440): سقفُ الإنفاق واحدٌ للنشر كلِّه، فالرقمُ يُوسَم بمداه حيث تعدّدت المنظّمات */''}${raw(
+      wideSpend ? ' · كلّ المنظّمات' : '')}</h2></div>
+    ${costless ? '' : html`<dl class="hc-nums">
+      <div><dt>إنفاق اليوم</dt><dd class="num">${raw(escapeHtml(money(d.series[d.series.length - 1]?.total ?? 0)))}</dd></div>
+      <div><dt>إنفاق 14 يومًا</dt><dd class="num">${raw(escapeHtml(money(d.series.reduce((n, x) => n + x.total, 0))))}</dd></div>
+    </dl>`}
   <details class="home-ops" id="ops">
     <summary>التفاصيل<span class="ago">اليوم بالأرقام، وأين يذهب المال، وسجلّ اليوم</span></summary>
-  <h2 class="home-sub mt-3">اليوم بالأرقام</h2>${tileRow(d)}
-  <div class="mt-3">${todayList(d)}</div>
-  <div class="mt-3">${activityCard(facts, d.now)}</div>
+  <h2 class="home-sub mt-3">اليوم بالأرقام</h2>${raw(tileRow(d))}
+  <div class="mt-3">${raw(todayList(d))}</div>
+  <div class="mt-3">${raw(activityCard(facts, d.now))}</div>
   <div class="ov mt-3">
     <div class="stack">
       <div class="card"><h2>الإنفاق — 14 يومًا</h2>
-        <p class="hint">كلّ الخدمات، بالدولار</p>${areaChart(d.series)}
+        <p class="hint">كلّ الخدمات، بالدولار</p>${raw(areaChart(d.series))}
 </div>
     </div>
     <div class="stack">
@@ -1258,12 +1282,12 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
           <span class="st idle">30 يومًا</span></div>
         <p class="hint">إنفاق كلّ خدمة على حدة، الكتابة والصور والنشر معًا، <b>والأطول أكبرُها كلفة</b>.
           واضبط سقف اليوم من «الحدود» إن جاوز أحدُها ما تريد.</p>
-        ${barChart(d.spendBy.map((r) => ({ label: r.label, value: r.total })), { unit: 'money' })}
+        ${raw(barChart(d.spendBy.map((r) => ({ label: r.label, value: r.total })), { unit: 'money' }))}
       </div>
     </div>
   </div>
   </details>
-  </div>
+  </div>`.value}
 </section>`
 }
 
@@ -1413,11 +1437,11 @@ function sourcesRulesCard(): string {
   const rows = [
     ['/panel/package', 'حزمة المحتوى', 'وسائطُك وخطّتُك ونصوصُك من GitHub، وما تغيّر فيها'],
     ['/panel/plan/imports', 'الاستيرادات', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
-    ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «التيّار» و«تقويم الشهر»'],
+    ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «جدول النشر» و«تقويم الشهر»'],
     ['/panel/plan/month-template?f=md', 'نزّل قالب الشهر القادم', 'plans/YYYY-MM.md بأيّام الشهر وأوقاتٍ مقترحة، يُدفع إلى المستودع (وCSV وREADME من الحزمة)'],
   ] as const
   return card({ id: 'sources-rules', title: 'المصادر والقواعد', level: 2, body: html`
-    <p class="hint">من أين تأتي الخطّةُ وبأيّ قواعدَ تُجدوَل. <b>ولا شيءَ منها يُنشر بلا اعتمادك في التيّار.</b></p>
+    <p class="hint">من أين تأتي الخطّةُ وبأيّ قواعدَ تُجدوَل. <b>ولا شيءَ منها يُنشر بلا اعتمادك في جدول النشر.</b></p>
     <ul class="plain stack m-0">${rows.map(([href, label, note]) => html`<li><a class="tap" href="${href}">${label}</a> <span class="hint">— ${note}</span></li>`)}</ul>`.value })
 }
 
@@ -1585,7 +1609,7 @@ function settingsPane(d: ShellData & SettingsData): string {
           ${d.slide.missing.includes('key')
             ? (d.slide.missing.includes('account') ? 'مفتاحُ المتصفّح ومعرّفُ الحساب' : 'مفتاحُ المتصفّح')
             : 'معرّفُ الحساب'}،
-          <b>فلا يقع نداءٌ ولا كلفة</b>، وتخرج الصورة بلا عنوان. وخطواتُه في <a class="tap" href="${taskHref('M-19')}">ما عليك</a>.</span></div>
+          <b>فلا يقع نداءٌ ولا كلفة</b>، وتخرج الصورة بلا عنوان. وخطواتُه في <a class="tap" href="${taskHref('M-19')}">مهامّك</a>.</span></div>
         <details class="setup mt-2"><summary>للمطوّر</summary>
           <p class="hint">${d.slide.missing.includes('key')
             ? '<span class="mono">CF_BROWSER_TOKEN</span> في أسرار Worker، وصلاحيّتُه <span class="mono">Browser Rendering · Edit</span> لا صلاحيّة Workers AI. '
@@ -1765,7 +1789,6 @@ function panesOf(view: PaneView): string {
 export function panelPage(view: PaneView): string {
   const d = view.data
   const only = view.only
-  const waitingDrafts = d.drafts.filter((x) => x.status === 'draft').length
 
   // منطقة الإعلان تُنشأ دائما وإن كانت فارغة: قارئ الشاشة لا يعلن ما ظهر
   // في منطقةٍ وُلدت معه — الحيّةُ يجب أن تسبق الرسالة لا أن تأتي بها
@@ -1828,8 +1851,10 @@ export function panelPage(view: PaneView): string {
    * ‏«يعمل» خضراءَ والإرسالُ متوقّفٌ منذ ثلاثة أيّام، والجوابُ على بُعد ثلاث شاشات
    */
   const pill = systemPill(d.paused, d.pulses)
-  const state = `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
-    aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل الآلة تعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
+  // ‏‏وتُرسَم مرّةً في الرأس لا في الرافدة أيضًا (D-449): كانت تُقال مرّتين، حمراءَ، ولقارئ الشاشة مرّتين. وتصمت حيث تصمت تنبيهاتُ
+  // ‏التشغيل — إلّا الإيقافَ بقرار المالك
+  const state = !d.paused && !opsLive(d) ? '' : `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
+    aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل النشر يعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
 
   /*
    * **الرافدةُ تُرسَم من جدول الأقسام** (D-105)، وفي `rail.ts` منذ صارت لكلّ
@@ -1842,11 +1867,11 @@ export function panelPage(view: PaneView): string {
    */
   // ‏المنظّمةُ النشطة ومبدّلُها (‏scope.ts)، والانتقالُ يعود إلى هذه الصفحة نفسِها
   const scope = { orgs: d.orgs ?? [], active: d.org ?? OWNER_ORG, next: only === null ? '/panel' : panelHref(only) }
+  // ‏‏**وعدّادُ الانتباه واحد** (D-451): ما ينتظر قرارك من مسوّداتٍ وفاشلةٍ وتغييراتِ حزمةٍ يُعَدّ على «الرئيسيّة» وحدها، حيث
+  // ‏‏بطاقةُ «بانتظار قرارك» — لا على «المنشورات» في «المزيد» ولا على «حزمة المحتوى»
   const counts: Readonly<Record<string, number>> = {
-    posts: waitingDrafts + d.drafts.filter((x) => x.status === 'failed').length,
+    overview: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
     accounts: d.channels.filter((c) => channelHealth(c, d.now).kind === 'broken').length,
-    // ‏وتغييراتُ الحزمة التي تنتظر قرارك — يدُ المالك كالمسوّدات
-    package: d.packageNav?.awaiting ?? 0,
   }
   // ‏و«حزمة المحتوى» من الإعدادات ومن «من GitHub» (D-388)، لا من الرافدة
 
@@ -1855,7 +1880,7 @@ export function panelPage(view: PaneView): string {
 <div class="app">
 
 ${/* ‏وفي صفحة لوح مستقلّ (D-211) روابط الرئيسيّة والمنشورات مسارات إلى «/panel»، ولوحُها معلَّم */''}
-${railHtml({ inPanel: only === null, counts, env: d.env, scope, status: state, ...(only === null ? {} : { active: only }) })}
+${railHtml({ inPanel: only === null, counts, env: d.env, scope, ...(only === null ? {} : { active: only }) })}
 
 <div class="main">
 <header class="topbar">

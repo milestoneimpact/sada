@@ -23,6 +23,15 @@ export function deskText(text: string): string {
   return flat.length <= DESK_CHARS ? flat : flat.slice(0, DESK_CHARS).trimEnd() + '…'
 }
 
+/**
+ * ‏‏**عدّادُ «بانتظار قرارك» من مصدرٍ واحد** (D-452): الرافدةُ على «الرئيسيّة» وبطاقتُها والتحيّةُ تقرأ هذا الرقمَ نفسَه —
+ * ‏‏ما فشل، وما ينتظر الاعتماد، والمعتمَدةُ بلا موعد، وتغييراتُ الحزمة التي تنتظر القرار. وصفوفُ الصيانة لا تُعَدّ: تُرى صفوفًا.
+ */
+export function decisionCount(drafts: readonly DraftRow[], packageAwaiting = 0): number {
+  return drafts.filter((d) => d.status === 'failed' || d.status === 'draft'
+    || ((d.status === 'approved' || d.status === 'edited') && d.scheduledAt === null)).length + packageAwaiting
+}
+
 /** ‏كم بطاقةً تُرسَم — والباقي رابطٌ إلى اللوح بعدده. */
 export const DESK_MAX = 3
 
@@ -30,7 +39,7 @@ export const DESK_MAX = 3
  * ‏**الحلقةُ اليوميّة في الشاشة الأولى** (D-431): «اعتمد · غدًا» نموذجُ البطاقة نفسُه (`decideForm`) بـ`data-swap`، فيُعتمَد
  * ‏ويُجدوَل بلا تحميل و«تراجَع» في الإشعار؛ والمعتمَدةُ بلا موعدٍ صفٌّ بـ«جدوِل · غدًا». وبلا سكربتٍ يُرسَل النموذجُ كما كان.
  */
-export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: readonly Target[] = [], media: readonly MediaView[] = []): string {
+export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: readonly Target[] = [], media: readonly MediaView[] = [], back: 'feed' | 'home' = 'feed'): string {
   const unscheduled = (d: DraftRow) => (d.status === 'approved' || d.status === 'edited') && d.scheduledAt === null
     && quickScheduleForm(d, targets, media) !== null
   const due = byUrgency(drafts.filter((d) => d.status === 'failed' || d.status === 'draft' || unscheduled(d)))
@@ -40,7 +49,7 @@ export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: reado
     const who = d.accountName ?? platformLabel(d.platform)
     const act = failed
       ? `<a class="btn btn-primary btn-sm" href="/panel#d-${escapeHtml(d.id)}">أصلحه</a>`
-      : `${d.status === 'draft' ? decideForm(d, targets, media) : quickScheduleForm(d, targets, media)!}
+      : `${d.status === 'draft' ? decideForm(d, targets, media, back) : quickScheduleForm(d, targets, media)!}
          <a class="btn btn-secondary btn-sm" href="${escapeHtml(editorHref(d.id))}">عدّل</a>`
     return `<li class="desk-row" id="k-${escapeHtml(d.id)}">
       <div class="desk-head">${platformMark(d.platform)}<b><bdi>${escapeHtml(who)}</bdi></b>
@@ -51,8 +60,9 @@ export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: reado
   }).join('')
   const more = due.length > DESK_MAX
     ? `<a class="tap" href="/panel#posts">و${due.length - DESK_MAX} غيرُها في المنشورات</a>` : ''
-  return `<div class="card desk" id="desk">
-    <div class="card-head"><h2>ينتظر قرارك</h2><div class="grow"></div><span class="count" data-desk-n>${due.length}</span></div>
+  // ‏‏**بلا بطاقةٍ ولا عنوانٍ ولا عدّاد** (D-451): الطابورُ أوّلُ ما في «بانتظار قرارك» على الرئيسيّة، والعدّادُ عدّادُها
+  // ‏‏الواحد — فـ`data-desk-n` يُقرأ ولا يُرى
+  return `<div class="desk" id="desk"><span hidden data-desk-n>${due.length}</span>
     <ul class="desk-list">${rows}</ul>${more}
   </div>`
 }

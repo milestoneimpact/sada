@@ -41,7 +41,7 @@ const FIXES: Readonly<Record<'token' | 'repo' | 'branch' | 'rate', readonly stri
   token: [
     'افتح GitHub ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens.',
     'أنشئ رمزًا جديدًا (Generate new token) أو جدّد المنتهي (Regenerate token).',
-    'ضعه في سرّ Worker ‏GITHUB_CONTENT_TOKEN كما في «ما عليك»، ثمّ اضغط «اختبر الرمز».',
+    'ضعه في سرّ Worker ‏GITHUB_CONTENT_TOKEN كما في «مهامّك»، ثمّ اضغط «اختبر الرمز».',
   ],
   repo: [
     'افتح الرمزَ في GitHub ← Settings ← Developer settings ← Fine-grained tokens.',

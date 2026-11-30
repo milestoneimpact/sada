@@ -136,3 +136,24 @@ describe('نزع تعليقات الأنماط', () => {
     expect(stripCss('.a{content:"▾"}')).toBe('.a{content:"▾"}')
   })
 })
+
+/**
+ * ‏**رسومُ البدء ملفّاتٌ ببصمتها** (D-455 تحت D-454): تُخدَم من «/a/» بنوعها وتخبئةِ سنة، وما سواها بالاسم نفسِه بلا بصمةٍ ‏404 —
+ * ‏ولا تحمل سكربتًا ولا مرجعًا خارجيًّا (صورةٌ تُفتح وحدَها لا تُنفَّذ، لكنّ الشرطَ يُثبَت لا يُفترض).
+ */
+describe('رسومُ البدء من «/a/» (D-455)', () => {
+  it('كلُّ رسمٍ ببصمته svg مخبَّأٌ سنة، والاسمُ بلا بصمةٍ يُردّ', async () => {
+    const { ART } = await import('./ui/art')
+    for (const path of Object.values(ART)) {
+      expect(path).toMatch(/^\/a\/ob-[a-z]+\.[0-9a-f]{8}\.svg$/)
+      const res = await assets.request(path, {}, env)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Content-Type')).toBe('image/svg+xml')
+      expect(res.headers.get('Cache-Control')).toContain('immutable')
+      const body = await res.text()
+      expect(body.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true)
+      expect(body).not.toMatch(/<script|href=|url\(/i)
+    }
+    expect((await assets.request('/a/ob-link.svg', {}, env)).status).toBe(404)
+  })
+})

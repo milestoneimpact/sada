@@ -300,7 +300,7 @@ export function soloPage(
   rail?: string,
   /**
    * دورُ الجلسة (D-420): به وحدَه يُرسم «منشور جديد ▾» في الرأس — لمن يكتب (`editor` فما فوق). **وغيابُه
-   * لا بابَ**: صفحةٌ لم تُمرِّر الدورَ لا تَعِد بكتابةٍ لا يملكها الزائر. والتيّارُ لا يمرّره: رأسُه يحمل البابَ.
+   * لا بابَ**: صفحةٌ لم تُمرِّر الدورَ لا تَعِد بكتابةٍ لا يملكها الزائر. وجدولُ النشر لا يمرّره: رأسُه يحمل البابَ.
    */
   role?: Role,
 ): string {
@@ -410,7 +410,7 @@ export function shell(
     /** صفحتا لحظة العلامة (القالب T6): شريطُ المتصفّح بأرض اللحظة دون «md» (`MOMENT_COLOR`) */
     moment?: boolean
     /** الموقعُ العامّ: بطاقةُ Open Graph بعنوان الصفحة ووصفها ورابطها المطلق */
-    og?: { readonly url: string }
+    og?: { readonly url: string; readonly image?: string }
   } = {},
 ): string {
   // ‏الجسدُ ولوحةُ الأوامر وسكربتُ الثيم مرسومةٌ خارج القالب: تُوثَق عند الحدّ، و`nonce` يُهرَّب كأيّ قيمة (D-281)
@@ -424,7 +424,7 @@ export function shell(
 <title>${title}</title>${
     options.og === undefined
       ? ''
-      : html`\n<meta property="og:type" content="website"><meta property="og:site_name" content="SADA · صدى"><meta property="og:title" content="${title}"><meta property="og:description" content="${options.description ?? ''}"><meta property="og:url" content="${options.og.url}"><link rel="canonical" href="${options.og.url}">`
+      : html`\n<meta property="og:type" content="website"><meta property="og:site_name" content="SADA · صدى"><meta property="og:title" content="${title}"><meta property="og:description" content="${options.description ?? ''}"><meta property="og:url" content="${options.og.url}"><link rel="canonical" href="${options.og.url}">${options.og.image === undefined ? '' : html`<meta property="og:image" content="${options.og.image}"><meta property="og:locale" content="ar_AR">`}`
   }${options.moment === true ? html`\n${MOMENT_COLOR}` : ''}
 ${FAVICON}
 ${PWA_HEAD}

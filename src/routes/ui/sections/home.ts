@@ -9,12 +9,13 @@
  */
 import { escapeHtml } from '../escape'
 import {
-  firstRun, journeySteps, nextAction,
-  type FirstRun, type HomeFacts, type JourneyStep,
+  firstRun, firstWin, journeySteps, nextAction,
+  type FirstRun, type FirstWin, type HomeFacts, type JourneyStep,
 } from '../../../lib/home'
 import { channelHealth } from '../../../lib/channels'
 import { num, parseSqliteUtc } from '../../../lib/format'
-import { clock, localParts } from '../../../lib/time/zone'
+import { clock, dayKey, dayKeyLabel, localParts } from '../../../lib/time/zone'
+import { ART } from '../art'
 import { platformLabel } from '../../../lib/oauth/providers'
 
 import { LOGOS } from '../logos'
@@ -179,6 +180,13 @@ export function activityCard(f: HomeFacts, now: Date): string {
   </div>`
 }
 
+/**
+ * ‏**كلمةُ الشدّة بجانب النقطة** (D-449 · WCAG 1.4.1): اللونُ وحدَه لا يقول «عاجل» لمن لا يميّز الأحمر من البرتقاليّ.
+ */
+export function sevWord(kind: 'bad' | 'warn' | 'ok'): string {
+  return kind === 'bad' ? '<b class="sev">عاجل:</b> ' : kind === 'warn' ? '<b class="sev">تنبيه:</b> ' : ''
+}
+
 const FR_MARK = {
   done: { g: '●', cls: 'ok', label: 'تمّت' },
   now: { g: '◍', cls: 'warn', label: 'الآن' },
@@ -186,54 +194,99 @@ const FR_MARK = {
 } as const
 
 /**
- * ‏**قائمةُ البدء «1 من 3»** (خطّة التصميم 5.5 «أوّل تشغيل» · D-326) — بعد «خطوتك التالية» لا بدلَها: الخطوةُ التالية تبقى
- * ‏أوّلَ الرئيسيّة بزرّها الأوّليّ الواحد، والقائمةُ تقول أين المالكُ من البدء وكم بقي، **بلا زرٍّ أوّليٍّ ثانٍ**. ولكلّ خطوةٍ
- * ‏فعلُها حين تكون الآن: الأولى **أسماءُ المنصّات، كلٌّ رابطٌ إلى مساعد ضبط تطبيقها عند حقل المعرّف** (`setupHref`) أو إلى
- * ‏ربطها إن ضُبط — فلا «المزيد» ثمّ «الحسابات» ثمّ الطيّةُ قبل أوّل حقل (ر-1·أوّل) — والثانيةُ بابُ الفكرة (لا تحتاج Drive)،
- * ‏والثالثةُ أوّلُ مسوّدةٍ تنتظر.
+ * ‏**حلقةُ التقدّم** (D-455): ‏SVG يُرسَم على الخادم — قوسٌ بطول ما تمّ من ثلاث، ورقمُه في وسطه. لا سكربتَ ولا رسمٌ ملفّ: الحلقةُ
+ * ‏معلومةٌ تتبدّل بالحال، والرسومُ الملفّاتُ زخرفٌ ثابت. ولونُها من الرموز بالصنف لا بسِمة (`.ob-ring .arc`)، فتتبع الثيمين.
  */
-function firstRunCard(run: FirstRun, f: HomeFacts, now: Date): string {
+function ring(done: number, of: number): string {
+  const r = 26
+  const c = 2 * Math.PI * r
+  const off = (c * (1 - done / of)).toFixed(2)
+  return html`<svg class="ob-ring" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="تمّت ${String(done)} من ${String(of)}">
+    <circle class="trk" cx="32" cy="32" r="${String(r)}" fill="none" stroke-width="6"/>
+    <circle class="arc" cx="32" cy="32" r="${String(r)}" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off}" transform="rotate(-90 32 32)"/>
+    <text x="32" y="32" text-anchor="middle" dominant-baseline="central">${String(done)}/${String(of)}</text></svg>`.value
+}
+
+/** ‏«غدًا 9:00 ص» — اليومُ بكلمته إن قرُب، والساعةُ بتوقيت المالك. */
+function whenWord(at: string, now: Date, zone: string | null): string {
+  const key = dayKey(at, zone)
+  const word = key === dayKey(now, zone) ? 'اليوم' : key === dayKey(new Date(now.getTime() + 86_400_000), zone) ? 'غدًا' : dayKeyLabel(key)
+  return word + ' ' + clock(at, zone)
+}
+
+/**
+ * ‏**لحظةُ أوّل اعتماد** (D-455 · تقرير الانطباع الأوّل §٥ المرحلة ٢ ‏٤): «سيُنشر غدًا 9:00 ص على LinkedIn» بحركة `celebrate` — وهي
+ * ‏نفسُها كتلةُ تأكيدٍ واضحةٌ بلا سكربت (الحركةُ زينةٌ تسكن لمن قلّلها، والجملةُ هي الخبر). و`role="status"` يعلنها حين يبدّلها
+ * ‏السكربتُ بعد «اعتمد · غدًا» بلا تحميل، ولا يعلنها رسمُ الصفحة.
+ */
+function winBlock(w: FirstWin, now: Date, zone: string | null): Html {
+  const where = w.platform === null ? '' : platformLabel(w.platform)
+  const line = w.at === null
+    ? html`اعتُمد ولم يُحدَّد موعدُه بعد — اختر له موعدًا من «بانتظار قرارك».`
+    : html`سيُنشر <bdi>${whenWord(w.at, now, zone)}</bdi>${where === '' ? '' : html` على <bdi>${where}</bdi>`}.`
+  const body = html`<img class="ob-art" src="${ART.win}" alt="" width="96" height="72">
+    <p class="m-0"><b>اعتمدتَ أوّل منشور.</b> ${line}<span class="why">ولا يُنشر شيءٌ قبل موعده؛ ويُسحب الموعدُ من «المنشورات» متى شئت.</span></p>`.value
+  return raw(card({ variant: 'alert', tone: 'ok', classes: 'ob-win m-celebrate mt-3', attrs: 'role="status"', body }))
+}
+
+/**
+ * ‏**البدءُ الموجَّه** (D-455، بدل قائمة D-326 · خطّة التصميم 5.5 «أوّل تشغيل»): سطحُ تهيئةٍ (`data-surface="onboard"`) أوّلَ
+ * ‏الرئيسيّة — رأسٌ بتدرّج العلامة وحلقةُ تقدّم، ثمّ ثلاثُ بطاقاتٍ مرسومة: اربط قناة، اكتب أوّل منشورٍ واعتمده، ضع خطّة الشهر.
+ * ‏**ولكلّ خطوةٍ فعلُها حين تكون الآن، وهو الزرُّ الأوّليُّ الواحد** (بدل صفّ «خطوتك التالية» الذي كان يكرّره): الأولى إلى مساعد
+ * ‏أوّل منصّة (`setupHref`) أو ربطها إن ضُبط، والثانيةُ بابُ الفكرة أو أوّلُ مسوّدةٍ تنتظر، والثالثةُ بابُ الخطّة. وحين يقول
+ * ‏`nextAction` أمرًا عاجلًا (`bad`) يبقى صفُّه أوّليًّا، وفعلُ الخطوة ثانويًّا — فلا أوّليّان. وتختفي البطاقةُ حين يكتمل البدء.
+ */
+function firstRunCard(run: FirstRun, f: HomeFacts, now: Date, urgent: boolean): string {
   const done = run.steps.filter((x) => x.done).length
   const doors = f.channels
     .filter((c) => c.spec.built && c.accounts.length === 0)
     .map((c) => ({ c, h: channelHealth(c, now) }))
     .filter((x) => x.h.button !== null && (x.h.kind === 'setup' || x.h.kind === 'connectable'))
-    .map((x, i) => html`${i === 0 ? '' : ' · '}<a class="tap" href="${x.h.button!.href}">${x.c.spec.label}</a>`)
+  const variant = urgent ? 'secondary' as const : 'primary' as const
+  const go = (label: string, href: string): Html => html`<span class="ob-act">${raw(kitButton({ label, href, variant }))}</span>`
+  const first = doors[0]
   const text: Readonly<Record<FirstRun['steps'][number]['key'], { what: string; why: string; act: Html }>> = {
     link: {
-      what: 'اربط أوّل حساب',
-      why: 'صدى يكتب ولا ينشر حتّى تربط منصّة. اختر واحدة: يُضبط تطبيقُها مرّةً واحدة بخطواتٍ مرقّمة، ثمّ يُربط حسابك.',
-      act: doors.length === 0 ? html`` : html`<span class="why">اختر منصّة: ${doors}</span>`,
-    },
-    material: {
-      what: 'أضف ما يُكتب منه',
-      why: 'فكرةٌ بجملة، أو مقطعٌ يُرفع، أو ملفٌّ في مجلّد Drive المشترَك.',
-      act: html`<span class="why mt-2">${raw(kitButton({ label: 'اكتب فكرتك', href: '/panel#idea', size: 'sm' }))}</span>`,
+      what: 'اربط قناة',
+      why: 'صدى يكتب ولا ينشر حتّى تربط منصّة. اختر واحدة ثمّ وافق على صفحتها.',
+      act: first === undefined ? go('افتح الحسابات', '/panel/channels') : html`${go('اربط ' + first.c.spec.label, first.h.button!.href)}${doors.length < 2 ? html`` : html`<span class="why">أو: ${doors.slice(1).map((x, i) => html`${i === 0 ? '' : ' · '}<a class="tap" href="${x.h.button!.href}">${x.c.spec.label}</a>`)}</span>`}`,
     },
     approve: {
-      what: 'اعتمد أوّل منشور',
-      why: 'يُجدوَل في موعده ثمّ يُنشر — ولا يُنشر شيءٌ قبل اعتمادك.',
-      act: html`<span class="why mt-2">${raw(kitButton({ label: 'راجع المسوّدات', href: f.firsts.waiting === null ? '#posts' : '#d-' + f.firsts.waiting, size: 'sm' }))}</span>`,
+      what: run.written ? 'اعتمد أوّل منشور' : 'اكتب أوّل منشور واعتمده',
+      why: 'فكرةٌ بجملة تكفي. يُجدوَل في موعده ثمّ يُنشر — ولا يُنشر شيءٌ قبل اعتمادك.',
+      act: run.written ? go('راجع المسوّدة', f.firsts.waiting === null ? '#posts' : '#d-' + f.firsts.waiting) : go('اكتب فكرتك', '/panel#idea'),
+    },
+    plan: {
+      what: 'ضع خطّة الشهر',
+      why: 'يقترح المساعدُ مواعيدَ الشهر وزواياه، وتعتمد منها ما تريد.',
+      act: go('خطّط الشهر', '/panel/new'),
     },
   }
+  const art: Readonly<Record<FirstRun['steps'][number]['key'], string>> = { link: ART.link, approve: ART.approve, plan: ART.plan }
   const rows = run.steps.map((x, i) => {
     const state = x.done ? 'done' : i === run.current ? 'now' : 'waiting'
     const mark = FR_MARK[state]
     const t = text[x.key]
-    return html`<li class="${mark.cls + (state === 'now' ? ' at' : '')}" data-step="${i + 1}">
-        <span class="step-n" aria-hidden="true">${i + 1}</span>
-        <span class="body"><span class="what">${t.what}</span><span class="why">${t.why}</span>${state === 'now' ? t.act : ''}</span>
-        ${raw(statusBadge(mark.cls, mark.g, mark.label))}
-      </li>`
+    const inner = html`<img class="ob-art" src="${art[x.key]}" alt="" width="160" height="120" loading="lazy">
+        <span class="ob-body"><span class="ob-n"><span class="step-n" aria-hidden="true">${i + 1}</span>${raw(statusBadge(mark.cls, mark.g, mark.label))}</span>
+        <b class="what">${t.what}</b><span class="why">${t.why}</span>${state === 'now' ? t.act : ''}</span>`.value
+    return html`<li data-step="${i + 1}">${raw(card({ body: inner, classes: 'ob-step ' + mark.cls + (state === 'now' ? ' at' : '') }))}</li>`
   })
-  // ‏و`div` بدورٍ لا `section`: اللوحُ نفسُه `section` (`data-pane`)، وما يُقرأ حتّى أوّلِ إغلاقٍ له يُقرأ لوحًا كاملًا
-  // ‏والعدّادُ يقول الخطوةَ الآن («الخطوة 3 من 3»)، والشريطُ ما تمّ (2): كان «3 من 3» بجوار شريطٍ بثلثين، فيُقرأ «اكتملت»
-  // ‏وما زالت خطوةٌ باقية، ويسمع قارئُ الشاشة رقمين متناقضين (مراجعة D-326)
-  // ‏وبدوالّ العُدّة (دمجُ D-326 مع سقّاطة D-325): البطاقةُ بـ`card()` وعنوانُها يسمّي المنطقةَ والشريط، والفعلُ بـ`button()`
-  const body = html`<div class="hp-prog"><progress max="3" value="${done}" aria-labelledby="fr-t"></progress><span data-fr-count>الخطوة ${run.current + 1} من 3</span></div>
-    <ol class="steps wiz mt-3">${rows}</ol>`.value
-  return html`<div class="mb-3">${raw(card({ id: 'first-run', title: 'البدء في ثلاث خطوات', titleId: 'fr-t', attrs: 'role="region" aria-labelledby="fr-t"', body }))}</div>`.value
+  const win = firstWin(f, run)
+  const now_ = run.steps[run.current]!
+  // ‏‏والعدّادُ يقول الخطوةَ الآن («الخطوة 3 من 3»)، والحلقةُ ما تمّ (2) — مراجعة D-326: لا رقمان متناقضان لقارئ الشاشة
+  const body = html`<div class="ob-top ob-grad m-guide">
+      ${raw(ring(done, 3))}
+      <div class="ob-hello"><h2 id="fr-t" class="ob-hero m-0">ابدأ مع صدى</h2>
+        <p class="m-0" data-fr-count>الخطوة ${run.current + 1} من 3: ${text[now_.key].what}</p></div>
+    </div>
+    ${win === null ? '' : winBlock(win, now, f.zone)}
+    <ol class="ob-steps m-guide">${rows}</ol>`.value
+  return html`<div class="mb-3">${raw(card({ id: 'first-run', attrs: 'role="region" aria-labelledby="fr-t" data-surface="onboard"', body }))}</div>`.value
 }
+
+/** ‏‏محطّاتُ «خطوتك التالية» التي تحملها بطاقةُ البدء (D-455) — وما عداها أمرُ نظامٍ لا خطوةُ بدء. */
+const GUIDED_STEPS: ReadonlySet<string> = new Set(['source', 'draft', 'approve', 'schedule'])
 
 /** ما يُمرَّر إلى «ما ينتظرك»: صفوفُها (`<li>`) وأدواتُها الثانويّة (المسح ومراجعة المصادر). */
 export interface Waiting {
@@ -241,6 +294,8 @@ export interface Waiting {
   readonly tools: string
   /** ‏صفوفُ الصيانة بعد الصفّين الأوّلين (D-431): تُطوى تحت «و N غيرُها» فلا تدفع القرارَ تحت الطيّة */
   readonly rest?: readonly string[]
+  /** ‏‏عددُ القرار (`decisionCount`, D-452): الرقمُ نفسُه على «الرئيسيّة» في الرافدة */
+  readonly decisions?: number
 }
 
 /** عددُ ما يُنشر في الأيّام السبعة من الآن — العددُ نفسُه الذي يقوله «هذا الأسبوع». */
@@ -272,31 +327,38 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   const idle = next.tone === 'ok' && next.text.startsWith('لا شيء ينتظرك')
   // ‏‏والعددُ عددُ ما في طابور القرار لا المسوّدات وحدها (مراجعة D-432): المعتمَدةُ بلا موعدٍ قرارٌ ينتظرك أيضًا
   const deskN = Number(/data-desk-n>(\d+)</.exec(kpis)?.[1] ?? 0)
-  const waitingN = Math.max(total(f.counts, 'draft'), deskN)
+  const waitingN = waiting.decisions ?? Math.max(total(f.counts, 'draft'), deskN)
   const status = html`<p class="hello-status m-0">${waitingN > 0 ? html`<a href="#desk"><b class="num">${String(waitingN)}</b> بانتظار قرارك</a>` : html`<b class="num">${String(waitingN)}</b> بانتظار قرارك`} · <b class="num">${String(weekCount(f.scheduled ?? [], now))}</b> مجدولة هذا الأسبوع</p>`
-  const head = html`<div class="home-head"><div class="hello-t"><p class="hello m-0">${greeting(now, f.zone)}</p>${bare ? html`` : status}</div><span class="grow"></span>${raw(entry)}</div>`
-  const nextRow = repeated || idle ? '' : html`<li class="todo-next" data-tone="${next.tone}"><span class="dot ${next.tone}"></span>
-      <span><span class="next-k">خطوتُك التالية</span> ${next.text}</span>
+  const head = html`<div class="home-head"><div class="hello-t"><h1 class="hello m-0">${greeting(now, f.zone)}<span class="vh"> — الرئيسيّة</span></h1>${bare ? html`` : status}</div><span class="grow"></span>${raw(entry)}</div>`
+  // ‏‏والبدءُ الموجَّه يحمل الخطوةَ التالية بزرّها (D-455): صفُّها هنا تكرار — إلّا ما لا تقوله البطاقة (إذنٌ انتهى، نشرٌ متوقّف،
+  // ‏‏سقفُ اليوم، إيقافٌ بقرارك): ذاك يبقى صفًّا بزرّه الأوّليّ، وفعلُ الخطوة ثانويٌّ بجواره
+  const guided = run !== null && (next.label === 'اربط أوّل منصّة' || (next.step !== undefined && GUIDED_STEPS.has(next.step)))
+  const nextRow = repeated || idle || guided ? '' : html`<li class="todo-next" data-tone="${next.tone}"><span class="dot ${next.tone}" aria-hidden="true"></span>
+      <span><span class="next-k">خطوتُك التالية</span> ${raw(sevWord(next.tone))}${next.text}</span>
       <span class="todo-go"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></span></li>`.value
   const rest = waiting.rest ?? []
   const rows = nextRow + waiting.rows
+  // ‏‏**مكانٌ واحدٌ بعدّادٍ واحد** (D-451): كان ما يحتاج المالكَ في ثلاثة مداخل — «ما ينتظرك» و«ينتظر قرارك» و«ما عليك».
+  // ‏‏فصار طابورُ القرار أوّلَ هذه البطاقة، وصفوفُ الصيانة تحته، والعدّادُ واحدٌ لهما
+  // ‏‏والعدّادُ عددُ القرار وحدَه (D-452): كان يضمّ صفوفَ الصيانة فتقول الرافدةُ ‏2 والبطاقةُ ‏6 للمكان نفسِه
+  const attention = waitingN
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
-    <div class="card-head"><h2 id="hw-t">ما ينتظرك</h2></div>
-    ${rows === ''
+    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${attention > 0 ? html`<span class="count">${String(attention)}</span>` : html``}</div>
+    ${raw(kpis)}
+    ${rows === '' && kpis !== '' ? html`` : rows === ''
       ? html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
       : html`<ul class="todo todo-act">${raw(rows)}</ul>`}
     ${rest.length === 0 ? html`` : html`<details class="fold"><summary><span>و${String(rest.length)} غيرُها</span></summary><ul class="todo todo-act">${raw(rest.join(''))}</ul></details>`}
     ${waiting.tools === '' ? html`` : html`<div class="row gap-2 mt-3">${raw(waiting.tools)}</div>`}
   </div>`
   // ‏‏**القرارُ قبل الصيانة** (D-431): ما ينتظر قرارك أوّلًا حين يكون، فـ«اعتمد · غدًا» في الشاشة الأولى على الهاتف
-  const deskFirst = kpis !== ''
+    // ‏‏**والبدءُ أوّلُ بطاقة** ما دام لم يكتمل (D-449): كان ثانيًا تحت حدّ الشاشة، والشريطُ السفليُّ يغطّيه على الهاتف
   return `${head.value}
-  ${deskFirst ? kpis : ''}
-  ${box.value}
-  ${run === null ? '' : firstRunCard(run, f, now)}
+  ${run === null ? '' : firstRunCard(run, f, now, nextRow !== '')}
+  ${/* ‏‏وصندوقٌ فارغٌ تحت البدء لا يُرسم (D-455): «لا شيء ينتظرك» بجوار ثلاث خطواتٍ تنتظر تناقض */''}
+  ${guided && rows === '' && kpis === '' && rest.length === 0 && waiting.tools === '' ? '' : box.value}
   ${bare ? '' : stats(f)}
   ${/* ‏وطابورُ القرار بعد الأرقام (§6.1): بطاقةٌ بمنشورين كاملين كانت تدفع الأرقامَ تحت الطيّة، والخطوةُ الأولى في «ما ينتظرك» أصلًا */''}
-  ${deskFirst ? '' : kpis}
   ${bare ? '' : html`<div class="home-grid">
     <div class="home-main">${raw(week(f.scheduled ?? [], now, f.zone))}</div>
     <aside class="home-aside" aria-label="رحلة المنشور">

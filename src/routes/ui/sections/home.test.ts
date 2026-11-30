@@ -57,7 +57,7 @@ describe('لوحة القيادة (D-194)', () => {
     const html = homeTop(facts({ zone: 'Asia/Riyadh', counts: { perPlatform: {
       x: { draft: 3, approved: 0, queued: 2, published: 5, failed: 1, recentFailed: 1, nextAt: null } }, publishedWeek: 4 } }), NOW)
     // ‏‏D-355: التحيّةُ في رأس الرئيسيّة
-    expect(html).toContain('<p class="hello m-0">نهارك سعيد</p>')
+    expect(html).toContain('<h1 class="hello m-0">نهارك سعيد<span class="vh"> — الرئيسيّة</span></h1>')
     expect(html.match(/class="hs-n num">(\d+)</g)!.map((m) => m.replace(/\D/g, ''))).toEqual(['3', '2', '4', '1'])
   })
   it('أعمدة الأيّام من تواريخ الكتابة الحقيقيّة، وبلا شيء رسمٌ فارغ لا أعمدة مسطّحة', () => {
@@ -98,18 +98,25 @@ describe('«يُنشر اليوم» (D-267 · EASE د)', () => {
   })
 })
 
-describe('قائمةُ البدء في الرئيسيّة (D-326 · خطّة التصميم 5.5)', () => {
-  const zero = (over: Partial<HomeFacts> = {}): HomeFacts => facts({ channels: viewChannels([], () => false), sources: { total: 0, analyzed: 0 }, ...over })
-  it('رئيسيّةٌ خالية: «1 من 3»، والخطوةُ الأولى روابطُ إلى مساعد ضبط كلّ منصّةٍ مبنيّة عند حقل معرّفها', () => {
+describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل قائمة D-326)', () => {
+  const zero = (over: Partial<HomeFacts> = {}): HomeFacts => facts({ channels: viewChannels([], () => false), sources: { total: 0, analyzed: 0 }, planSet: false, ...over })
+  const linked = viewChannels([{ id: 'a1', platform: 'linkedin', kind: 'member', displayName: 'عمر', status: 'active',
+    createdAt: '2026-09-01 00:00:00', expiresAt: '2026-11-01 00:00:00' }], () => true)
+  const card = (html: string): string => html.slice(html.indexOf('id="first-run"'), html.indexOf('</ol>', html.indexOf('id="first-run"')))
+  it('رئيسيّةٌ خالية: سطحُ تهيئةٍ بتدرّجٍ وحلقة 0/3، وزرُّ «اربط» الأوّليّ الواحدُ إلى مساعد أوّل منصّة، والبقيّةُ روابط', () => {
     const html = homeTop(zero(), NOW)
-    expect(html).toContain('id="first-run"')
-    expect(html).toMatch(/data-fr-count>الخطوة 1 من 3</)
-    expect(html).toContain('<progress max="3" value="0"')
+    const box = card(html)
+    expect(box).toContain('data-surface="onboard"')
+    expect(box).toContain('class="ob-top ob-grad m-guide"')
+    expect(box).toMatch(/<svg class="ob-ring"[^>]*role="img" aria-label="تمّت 0 من 3"/)
+    expect(html).toMatch(/data-fr-count>الخطوة 1 من 3: اربط قناة</)
+    expect(box.match(/btn-primary/g)?.length).toBe(1)
     for (const p of ['linkedin', 'x', 'instagram']) expect(html).toContain(`href="${setupHref(p)}"`)
-    // ‏والخطوةُ التالية تبقى أوّلَ الرئيسيّة بزرّها الأوّليّ الواحد، والقائمةُ بعدها بلا زرٍّ أوّليّ
-    expect(html.indexOf('خطوتُك التالية')).toBeLessThan(html.indexOf('id="first-run"'))
-    const list = html.slice(html.indexOf('id="first-run"'), html.indexOf('</ol>', html.indexOf('id="first-run"')))
-    expect(list).not.toContain('btn-primary')
+    // ‏‏ورسومُ الخطوات ملفّاتٌ من «/a/» ببصمتها، بلا نصٍّ بديل (زخرف) — والمعنى في النصّ بجانبها
+    for (const k of ['link', 'approve', 'plan']) expect(box).toMatch(new RegExp(`<img class="ob-art" src="/a/ob-${k}\\.[0-9a-f]{8}\\.svg" alt=""`))
+    // ‏‏و«خطوتُك التالية» لا تكرّر فعلَ الخطوة، ولا صندوقَ «لا شيء ينتظرك» تحت ثلاث خطواتٍ تنتظر
+    expect(html).not.toContain('خطوتُك التالية')
+    expect(html).not.toContain('لا شيء ينتظرك')
   })
   it('والمؤشّراتُ مخفيّةٌ حتّى تتوفّر بيانات: لا أرقامَ أربعة ولا قمعَ ولا أسبوعَ فارغًا', () => {
     const html = homeTop(zero(), NOW)
@@ -118,29 +125,38 @@ describe('قائمةُ البدء في الرئيسيّة (D-326 · خطّة ا�
     expect(html).not.toContain('هذا الأسبوع')
     expect(html).not.toContain('hello-status')
   })
-  it('منصّةٌ ضُبط تطبيقُها تُربط من القائمة مباشرةً', () => {
+  it('منصّةٌ ضُبط تطبيقُها تُربط من البطاقة مباشرةً', () => {
     expect(homeTop(zero({ channels: viewChannels([], (n) => n.startsWith('TIKTOK')) }), NOW)).toContain('href="/oauth/tiktok/start"')
   })
-  it('حسابٌ مربوطٌ ولا مادّة: «2 من 3» وبابُ الفكرة', () => {
-    const linked = viewChannels([{ id: 'a1', platform: 'linkedin', kind: 'member', displayName: 'عمر', status: 'active',
-      createdAt: '2026-09-01 00:00:00', expiresAt: '2026-11-01 00:00:00' }], () => true)
-    const html = homeTop(facts({ channels: linked, sources: { total: 0, analyzed: 0 } }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة 2 من 3</)
+  it('حسابٌ مربوطٌ ولم يُكتب شيء: «الخطوة 2 من 3» وبابُ الفكرة', () => {
+    const html = homeTop(zero({ channels: linked }), NOW)
+    expect(html).toMatch(/data-fr-count>الخطوة 2 من 3: اكتب أوّل منشور واعتمده</)
+    expect(html).toContain('aria-label="تمّت 1 من 3"')
     expect(html).toContain('href="/panel#idea"')
   })
-  /*
-   * ‏**العدّادُ يقول الخطوةَ لا عددَ ما تمّ** (مراجعة D-326): كان «3 من 3» والشريطُ ثلثان وما زالت خطوةٌ باقية — و«3 من 3» تُقرأ
-   * ‏«اكتملت». فالنصُّ «الخطوة 3 من 3» والشريطُ ما تمّ (2)، ولا يتناقضان.
-   */
-  it('حسابٌ ومسوّدةٌ تنتظر ولم يُعتمَد شيء (اليومُ الأوّل): «الخطوة 3 من 3» والشريطُ 2 — لا «3 من 3» وكأنّها اكتملت', () => {
-    const linked = viewChannels([{ id: 'a1', platform: 'linkedin', kind: 'member', displayName: 'عمر', status: 'active',
-      createdAt: '2026-09-01 00:00:00', expiresAt: '2026-11-01 00:00:00' }], () => true)
-    const html = homeTop(facts({ channels: linked, sources: { total: 0, analyzed: 0 },
-      counts: { perPlatform: { linkedin: { draft: 2, approved: 0, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة 3 من 3</)
-    expect(html).toContain('<progress max="3" value="2"')
+  it('مسوّدةٌ تنتظر: الخطوةُ «اعتمد أوّل منشور» وزرُّها إلى المسوّدة', () => {
+    const html = homeTop(zero({ channels: linked, counts: { perPlatform: { linkedin: { draft: 2, approved: 0, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 },
+      firsts: { waiting: 'p1', unscheduled: null, withoutImage: null } }), NOW)
+    expect(html).toMatch(/data-fr-count>الخطوة 2 من 3: اعتمد أوّل منشور</)
+    expect(html).toContain('href="#d-p1"')
   })
-  it('ومن نشر مرّةً لا يرى القائمة', () => {
+  it('بعد أوّل اعتماد: لحظةُ «سيُنشر غدًا … على LinkedIn» بحركة celebrate، والخطوةُ الثالثة خطّةُ الشهر', () => {
+    const at = new Date(NOW.getTime() + 86_400_000).toISOString().slice(0, 10) + ' 06:00:00'
+    const html = homeTop(zero({ channels: linked, zone: 'Asia/Riyadh', scheduled: [{ platform: 'linkedin', at }],
+      counts: { perPlatform: { linkedin: { draft: 0, approved: 0, queued: 1, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)
+    expect(html).toMatch(/<div class="card card-alert ob-win m-celebrate mt-3" data-tone="ok" role="status">/)
+    expect(html).toMatch(/سيُنشر <bdi>غدًا 9:00 ص<\/bdi> على <bdi>LinkedIn<\/bdi>/)
+    expect(html).toMatch(/data-fr-count>الخطوة 3 من 3: ضع خطّة الشهر</)
+    expect(html).toContain('href="/panel/new"')
+  })
+  it('معتمَدٌ بلا موعد: اللحظةُ لا تعِد بموعد', () => {
+    const html = homeTop(zero({ channels: linked, scheduled: [],
+      counts: { perPlatform: { linkedin: { draft: 0, approved: 1, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)
+    expect(html).toContain('اعتُمد ولم يُحدَّد موعدُه بعد')
+    expect(html).not.toContain('سيُنشر')
+  })
+  it('واكتمالُ البدء (اعتمادٌ وخطّة) أو أوّلُ نشرٍ يُخفي البطاقة', () => {
+    expect(homeTop(zero({ channels: linked, planSet: true, counts: { perPlatform: { linkedin: { draft: 0, approved: 1, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)).not.toContain('id="first-run"')
     const html = homeTop(facts({ counts: { perPlatform: { x: { draft: 0, approved: 0, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } }), NOW)
     expect(html).not.toContain('id="first-run"')
   })
@@ -151,7 +167,9 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
     const html = homeTop(facts(), NOW, '', '', '<details data-home-new></details>')
     const hello = html.indexOf('class="hello')
     expect(html.indexOf('data-home-new')).toBeGreaterThan(hello)
-    expect(html.indexOf('data-home-new')).toBeLessThan(html.indexOf('خطوتُك التالية'))
+    // ‏‏وما بعدها «خطوتُك التالية» — أو البدءُ الموجَّه الذي يحملها (D-455)
+    const after = html.includes('خطوتُك التالية') ? 'خطوتُك التالية' : 'id="first-run"'
+    expect(html.indexOf('data-home-new')).toBeLessThan(html.indexOf(after))
   })
   it('وكذلك حين تكون التحيّةُ سطرًا وحدَها (الشريطُ يقول المنصّةَ المنقطعة)', () => {
     const html = homeTop(facts({ channels: viewChannels([{ id: 'a1', platform: 'linkedin', kind: 'member', displayName: 'عمر', status: 'needs_reauth',
@@ -171,17 +189,21 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
     expect(box).toContain('مراجعة المصادر')
     expect(html.indexOf('id="hw-t"')).toBeLessThan(html.indexOf('class="hstats"'))
   })
-  it('«ينتظر قرارك» قبل «ما ينتظرك» حين ينتظر شيء، والصيانةُ بعد صفّين تحت «و N غيرُها» (D-431)', () => {
+  it('طابورُ القرار أوّلُ «بانتظار قرارك» بعدّادٍ واحد، والصيانةُ بعد صفّين تحت «و N غيرُها» (D-431 · D-451)', () => {
     const busy = facts({ counts: { perPlatform: { x: { draft: 2, approved: 0, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } })
-    const html = homeTop(busy, NOW, '<div class="card desk" id="desk"></div>', '', '', { rows: '<li>أ</li><li>ب</li>', tools: '', rest: ['<li>ج</li>', '<li>د</li>'] })
-    expect(html.indexOf('id="desk"')).toBeLessThan(html.indexOf('id="hw-t"'))
+    const html = homeTop(busy, NOW, '<div class="desk" id="desk"><span hidden data-desk-n>1</span></div>', '', '', { rows: '<li>أ</li><li>ب</li>', tools: '', rest: ['<li>ج</li>', '<li>د</li>'] })
+    // ‏‏مكانٌ واحد: الطابورُ داخل البطاقة بعد عنوانها، قبل صفوف الصيانة، والعدّادُ واحدٌ لهما (1 + 3 صفوف + 2 مطويّان)
+    expect(html.indexOf('id="desk"')).toBeGreaterThan(html.indexOf('id="hw-t"'))
+    expect(html.indexOf('id="desk"')).toBeLessThan(html.indexOf('<li>أ</li>'))
+    expect(html).toContain('<h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div><span class="count">')
+    expect(html.match(/class="count"/g)).toHaveLength(1)
     expect(html).toContain('<summary><span>و2 غيرُها</span></summary>')
     expect(html.indexOf('<li>ج</li>')).toBeGreaterThan(html.indexOf('<details class="fold">'))
   })
   it('ومعتمَدةٌ بلا موعدٍ ولا مسوّدة: الطابورُ أوّلًا وسطرُ الحال يعدّها ويربطها (D-432)', () => {
     const none = facts({ counts: { perPlatform: { x: { draft: 0, approved: 2, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } })
-    const html = homeTop(none, NOW, '<div class="card desk" id="desk"><span class="count" data-desk-n>2</span></div>', '', '', { rows: '<li>أ</li>', tools: '' })
-    expect(html.indexOf('id="desk"')).toBeLessThan(html.indexOf('id="hw-t"'))
+    const html = homeTop(none, NOW, '<div class="desk" id="desk"><span hidden data-desk-n>2</span></div>', '', '', { rows: '<li>أ</li>', tools: '' })
+    expect(html.indexOf('id="desk"')).toBeGreaterThan(html.indexOf('id="hw-t"'))
     expect(html).toContain('<a href="#desk"><b class="num">2</b> بانتظار قرارك</a>')
   })
   it('ولا شيء ينتظر: حالٌ فارغةٌ إيجابيّة لا قائمةٌ خالية', () => {
@@ -215,5 +237,21 @@ describe('«خطّةُ أسبوع» انقضى أسبوعُها (D-381 · SPEC-v
     const html = planCard(plan('2026-10-04'), { written: 0, ready: 0, pending: 0 }, NOW, null)
     expect(html).not.toContain('خطّة منتهية')
     expect(html).toContain('تابع الكتابة')
+  })
+})
+
+describe('عدّادٌ واحدٌ لـ«بانتظار قرارك» (D-452)', () => {
+  const r = (id: string, status: string, scheduledAt: string | null = null) =>
+    ({ id, status, scheduledAt }) as unknown as import('../../../lib/draft/store').DraftRow
+  it('البطاقةُ والرافدةُ تقرآن `decisionCount` نفسَه، وصفوفُ الصيانة لا تُعَدّ', async () => {
+    const { decisionCount } = await import('./desk')
+    const { railHtml } = await import('../rail')
+    const n = decisionCount([r('a', 'draft'), r('b', 'failed'), r('c', 'approved'), r('d', 'approved', '2026-10-16 09:00:00'), r('e', 'published')], 1)
+    expect(n).toBe(4)
+    const maint = ['<li>أ</li>', '<li>ب</li>', '<li>ج</li>', '<li>د</li>']
+    const card = homeTop(facts({ sources: { total: 4, analyzed: 4 } }), NOW, '', '', '', { rows: maint.slice(0, 2).join(''), rest: maint.slice(2), tools: '', decisions: n })
+    expect(/id="hw-t">بانتظار قرارك<\/h2><div class="grow"><\/div><span class="count">(\d+)</.exec(card)?.[1]).toBe('4')
+    const rail = railHtml({ inPanel: true, counts: { overview: n } })
+    expect(rail).toMatch(/aria-label="[^"]*الرئيسيّة 4"/)
   })
 })

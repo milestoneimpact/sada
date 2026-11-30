@@ -1,5 +1,5 @@
 /**
- * شاشةُ «ما عليك» — من طرفها إلى طرفها.
+ * شاشةُ «مهامّك» — من طرفها إلى طرفها.
  *
  * **والحالُ يُشتقّ من قاعدةٍ وبيئةٍ حقيقيّتين**، لا يُمرَّر مصنوعا:
  * اشتقاقٌ يُختبَر على قيمٍ مؤلَّفة يمرّ على وهم.
@@ -35,13 +35,13 @@ async function open(scoped = env, path = '/panel/tasks'): Promise<string> {
   return (await app.request(path, { headers: { Cookie: cookie } }, scoped)).text()
 }
 
-/** ‏شاشةُ «بوّابات المراحل» (دمجُ D-318 مع D-324): خرجت من «ما عليك» إلى صفحتها. */
+/** ‏شاشةُ «بوّابات المراحل» (دمجُ D-318 مع D-324): خرجت من «مهامّك» إلى صفحتها. */
 const gates = (scoped = env): Promise<string> => open(scoped, '/panel/gates')
-/** ‏وشاشةُ «تفتح قدرة» (متابعة D-324): مهامُّ القدرة خرجت من «ما عليك» إلى صفحتها، وما يوقف أو يحرس بقي. */
+/** ‏وشاشةُ «تفتح قدرة» (متابعة D-324): مهامُّ القدرة خرجت من «مهامّك» إلى صفحتها، وما يوقف أو يحرس بقي. */
 const later = (scoped = env): Promise<string> => open(scoped, '/panel/tasks/later')
 /** ‏العددُ في رأس الصفحة («<b>N</b> عليك») — والرقمُ هو الدليل لا النصّ. */
 const ledeCount = (h: string): number => Number(/(\d+)<\/b> عليك/.exec(h)?.[1] ?? '0')
-/** ‏والعددُ في سطر «تفتح قدرة» على «ما عليك». */
+/** ‏والعددُ في سطر «تفتح قدرة» على «مهامّك». */
 const laterCount = (h: string): number => Number(/href="\/panel\/tasks\/later">تفتح قدرة<\/a> · (\d+) عليك/.exec(h)?.[1] ?? '0')
 /** ‏والعددُ في رقاقة القائمة («N تمّت · N عليك · N لا تُعرَف») — لا أوّلُ «· N عليك» في الصفحة، فسطرُ «تفتح قدرة» قبلها. */
 const chipCount = (h: string): number => Number(/<span class="chip">\d+ تمّت · (\d+) عليك/.exec(h)?.[1] ?? '-1')
@@ -68,10 +68,10 @@ describe('الباب', () => {
   })
 
   /**
-   * ‏**والبابان بدورٍ واحد** (`requiredRole`): البوّاباتُ كانت طيّةً في «ما عليك» فلا يراها إلّا من يرى «ما عليك».
+   * ‏**والبابان بدورٍ واحد** (`requiredRole`): البوّاباتُ كانت طيّةً في «مهامّك» فلا يراها إلّا من يرى «مهامّك».
    * ‏وبابُها الجديد لا يُفتح لمن دونه، ولا يُغلق على من فوقه.
    */
-  it('والبوّاباتُ و«تفتح قدرة» لمن يرى «ما عليك» وحدَه: الناشرُ يُردّ عن الأبواب الثلاثة، والمديرُ يفتحها', async () => {
+  it('والبوّاباتُ و«تفتح قدرة» لمن يرى «مهامّك» وحدَه: الناشرُ يُردّ عن الأبواب الثلاثة، والمديرُ يفتحها', async () => {
     const member = async (email: string, role: 'admin' | 'publisher'): Promise<string> => {
       db.raw.prepare("INSERT INTO members (email, role, orgs, invited_by) VALUES (?, ?, '*', 'owner')").run(email, role)
       const res = await emailLogin(app, env, { email })
@@ -99,7 +99,7 @@ describe('والحال يُشتقّ لا يُكتَب', () => {
 
   /**
    * ومتغيّرا الكيان يُشتقّان من البيئة نفسِها لا من صفٍّ يُكتَب. **وM-17 قدرةٌ**، فعدُّها في «تفتح قدرة» وفي سطرها على
-   * «ما عليك» (متابعة D-324)، ورأسُ «ما عليك» لا يتبدّل: يعدّ ما يوقف أو يحرس وحدَه.
+   * «مهامّك» (متابعة D-324)، ورأسُ «مهامّك» لا يتبدّل: يعدّ ما يوقف أو يحرس وحدَه.
    */
   it('ومتغيّرا الكيان حين يُضبطان تصير M-17 «تمّت»', async () => {
     const legal = { ...env, LEGAL_ENTITY: 'بصائر للاستشارات', LEGAL_CONTACT: 'omar@example.com' }
@@ -171,7 +171,7 @@ describe('والرابط في اللوحة', () => {
     const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
     const html = await (await app.request('/panel', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('href="/panel/tasks"')
-    expect(html).toContain('ما عليك')
+    expect(html).toContain('مهامّك')
   })
 })
 
@@ -228,12 +228,12 @@ describe('وبوّابات المراحل تُقاس', () => {
 })
 
 /**
- * ‏**البوّاباتُ صفحتُها، و«ما عليك» يحيل إليها بسطر** (دمجُ D-318 مع D-324): مهامُّ القرارين الأربعُ (M-39 إلى M-42)
- * ‏رفعت «ما عليك» فوق سقفه (‏14.2KB من ‏14KB مضغوطًا)، والحارسُ يقول «يُقسَم أو يُؤجَّل ولا يُرفع السقف». فخرجت البوّاباتُ،
+ * ‏**البوّاباتُ صفحتُها، و«مهامّك» يحيل إليها بسطر** (دمجُ D-318 مع D-324): مهامُّ القرارين الأربعُ (M-39 إلى M-42)
+ * ‏رفعت «مهامّك» فوق سقفه (‏14.2KB من ‏14KB مضغوطًا)، والحارسُ يقول «يُقسَم أو يُؤجَّل ولا يُرفع السقف». فخرجت البوّاباتُ،
  * ‏وهي لغةُ خطّة المشروع لا سؤالُ اليوم، إلى `/panel/gates`.
  */
-describe('صفحة البوّابات وسطرُها في «ما عليك»', () => {
-  it('«ما عليك» يحمل سطرًا إليها يقول المرحلة، ولا يحمل بطاقاتها', async () => {
+describe('صفحة البوّابات وسطرُها في «مهامّك»', () => {
+  it('«مهامّك» يحمل سطرًا إليها يقول المرحلة، ولا يحمل بطاقاتها', async () => {
     const html = await open()
     expect(html).toContain('href="/panel/gates"')
     expect(html).toContain('أنت في المرحلة 0')
@@ -242,7 +242,7 @@ describe('صفحة البوّابات وسطرُها في «ما عليك»', ()
     expect(html).not.toContain('<details class="setup mt-6">')
   })
 
-  it('وصفحتُها صفحةٌ من اللوحة: عنوانُها، وعودتُها إلى «ما عليك»، وموضعُها في الرافدة', async () => {
+  it('وصفحتُها صفحةٌ من اللوحة: عنوانُها، وعودتُها إلى «مهامّك»، وموضعُها في الرافدة', async () => {
     const html = await gates()
     expect(html).toContain('<title>صدى — بوّابات المراحل</title>')
     expect(html).toContain('<h1>بوّابات المراحل</h1>')
@@ -259,11 +259,11 @@ describe('صفحة البوّابات وسطرُها في «ما عليك»', ()
 })
 
 /**
- * ‏**ما يفتح قدرةً صفحتُه، و«ما عليك» يحيل إليها بسطرٍ يعدّ** (متابعة D-324): كانت «ما عليك» ‏14.0KB مضغوطًا والسقفُ ‏14KB،
+ * ‏**ما يفتح قدرةً صفحتُه، و«مهامّك» يحيل إليها بسطرٍ يعدّ** (متابعة D-324): كانت «مهامّك» ‏14.0KB مضغوطًا والسقفُ ‏14KB،
  * ‏ومهامُّ D-321 وD-322 قادمة؛ وD-324 كتب قاعدةَ العبور التالي: تُقسَم القائمةُ بنوعها. فبقي ما يوقف مرحلةً أو يحرس،
  * ‏وخرج ما يفتح قدرةً إلى `/panel/tasks/later`.
  */
-describe('«تفتح قدرة» صفحتُها، وسطرُها في «ما عليك»', () => {
+describe('«تفتح قدرة» صفحتُها، وسطرُها في «مهامّك»', () => {
   it('كلُّ مهمّةٍ في صفحة نوعها مرّةً، ولا تسقط واحدة', async () => {
     const tasks = codesIn(await open())
     const capability = codesIn(await later())
@@ -275,7 +275,7 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «ما عل
     expect(tasks.length + capability.length).toBe(OWNER_TASKS.length)
   })
 
-  it('«ما عليك» يحمل سطرًا إليها يعدّ ما عليك منها، وفي الشاشة الأولى تحت الرأس', async () => {
+  it('«مهامّك» يحمل سطرًا إليها يعدّ ما عليك منها، وفي الشاشة الأولى تحت الرأس', async () => {
     const html = await open()
     const head = /<div class="page-head">[\s\S]*?<\/div>\s*<\/div>/.exec(html)?.[0] ?? ''
     expect(head).toContain('<a class="tap" href="/panel/tasks/later">تفتح قدرة</a> · ')
@@ -287,9 +287,9 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «ما عل
     expect(chipCount(page)).toBe(n)
   })
 
-  it('وصفحتُها صفحةٌ من اللوحة: عنوانُها، وعودتُها إلى «ما عليك»، وموضعُها في الرافدة', async () => {
+  it('وصفحتُها صفحةٌ من اللوحة: عنوانُها، وعودتُها إلى «مهامّك»، وموضعُها في الرافدة', async () => {
     const html = await later()
-    expect(html).toContain('<title>صدى — ما عليك · تفتح قدرة</title>')
+    expect(html).toContain('<title>صدى — مهامّك · تفتح قدرة</title>')
     expect(html).toContain('<h1>تفتح قدرة</h1>')
     // ‏الرأسُ الموحَّد (D-381): لا رابطَ رجوع، والقسمُ الأبُ معلَّمٌ في الرافدة
     expect(html).not.toContain('<nav class="back"')
@@ -299,18 +299,18 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «ما عل
     expect(html).toContain('href="/panel/tasks" aria-current="page"')
     expect(html).toContain('cmdk-open')
     expect(html).toContain('href="/panel/help"')
-    // ‏والمعلّقةُ الأولى مفتوحةٌ وحدَها، وما تمّ مطويّ، كما في «ما عليك»
+    // ‏والمعلّقةُ الأولى مفتوحةٌ وحدَها، وما تمّ مطويّ، كما في «مهامّك»
     expect(html.match(/<details class="setup task[^"]*" open>/g)).toHaveLength(1)
     // ‏وشرحُ النوع مرّةً في رأسها، لا في كلّ صفّ
     expect(html.match(/تُفتَح قدرة جديدة/g)).toHaveLength(1)
   })
 
   /**
-   * ‏**وهي أختٌ في شريط عائلتها** (D-342، دمجُ متابعة D-324 على main): «ما عليك» عائلةٌ بألسنتها، فصفحةٌ خرجت منها ولا لسانَ لها
-   * ‏تُبلَغ من سطرٍ في رأس «ما عليك» وحده، ولا تقول وهي مفتوحةٌ أين هي من أخواتها.
+   * ‏**وهي أختٌ في شريط عائلتها** (D-342، دمجُ متابعة D-324 على main): «مهامّك» عائلةٌ بألسنتها، فصفحةٌ خرجت منها ولا لسانَ لها
+   * ‏تُبلَغ من سطرٍ في رأس «مهامّك» وحده، ولا تقول وهي مفتوحةٌ أين هي من أخواتها.
    */
-  it('ولسانُها في شريط «ما عليك» بعد «المهامّ»، وهو الحاليّ فيها وحدَها', async () => {
-    const strip = (h: string): string => /<nav class="tab-bar" aria-label="ما عليك" id="family">[\s\S]*?<\/nav>/.exec(h)?.[0] ?? ''
+  it('ولسانُها في شريط «مهامّك» بعد «المهامّ»، وهو الحاليّ فيها وحدَها', async () => {
+    const strip = (h: string): string => /<nav class="tab-bar" aria-label="مهامّك" id="family">[\s\S]*?<\/nav>/.exec(h)?.[0] ?? ''
     const here = strip(await later())
     expect(here).toContain('<a class="tab-item" href="/panel/tasks/later" aria-current="page"><span>تفتح قدرة</span></a>')
     expect(here.match(/aria-current="page"/g)).toHaveLength(1)
@@ -322,10 +322,10 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «ما عل
     }
   })
 
-  /** ‏**والرابطُ إلى مهمّةٍ خرجت يصل صفحتَها** — بمرساة عنوانها، لا «ما عليك» التي لم تعد تحملها. */
+  /** ‏**والرابطُ إلى مهمّةٍ خرجت يصل صفحتَها** — بمرساة عنوانها، لا «مهامّك» التي لم تعد تحملها. */
   it('ورابطُ «ما عليك لتُجاز» في صفحة YouTube يصل M-28 في «تفتح قدرة»', async () => {
     const html = await open(env, '/panel/channels/youtube?tab=setup')
-    expect(html).toContain('href="/panel/tasks/later#task-t-M-28">ما عليك لتُجاز</a>')
+    expect(html).toContain('href="/panel/tasks/later#task-t-M-28">مهامّك لتُجاز</a>')
     expect(await later()).toContain('id="task-t-M-28"')
   })
 })
@@ -392,7 +392,7 @@ describe('وشريط الرموز المقتربة', () => {
  */
 describe('أمر wrangler في صفّ المهمّة (D-126)', () => {
   it('المهمّة المفتوحة تحمل الأمر للبيئة الحاليّة وزرّ النسخ — في صفحة نوعها', async () => {
-    // ‏M-04 بوّابةٌ في «ما عليك»، وM-19 قدرةٌ في «تفتح قدرة» (متابعة D-324)
+    // ‏M-04 بوّابةٌ في «مهامّك»، وM-19 قدرةٌ في «تفتح قدرة» (متابعة D-324)
     const html = await open()
     expect(html).toContain('npx wrangler secret put X_CLIENT_ID --env staging\nnpx wrangler secret put X_CLIENT_SECRET --env staging')
     expect(html).not.toContain('--env production')
@@ -403,7 +403,7 @@ describe('أمر wrangler في صفّ المهمّة (D-126)', () => {
   })
 })
 
-describe('قرارات المالك في «ما عليك» (D-130)', () => {
+describe('قرارات المالك في «مهامّك» (D-130)', () => {
   it('بوّابة الستّة وسقف الترويج صفّان بحالهما من الإعدادات، ولكلّ بابُه', async () => {
     // ‏وكلتاهما قدرة: في «تفتح قدرة» (متابعة D-324)
     const html = await later()
@@ -424,7 +424,7 @@ describe('مهامّ الربط في «تفتح قدرة» (ر-1 · متابعة
     expect(html).toContain('href="/panel/channels/youtube?tab=setup#ci-youtube">اضبط YouTube</a>')
     expect(html).toContain('href="https://github.com/milestoneimpact/sada/blob/main/docs/MANUAL-TASKS.md#m-24"')
     expect(html).toContain('href="/panel/settings#tiles">اختر بطاقاتك</a>')
-    // ‏واسمُ الوثيقة رابطٌ لا نصٌّ يُقرأ ولا يُفتَح — في «ما عليك» وفي «تفتح قدرة»
+    // ‏واسمُ الوثيقة رابطٌ لا نصٌّ يُقرأ ولا يُفتَح — في «مهامّك» وفي «تفتح قدرة»
     for (const page of [await open(), html]) {
       expect(page).toContain('href="https://github.com/milestoneimpact/sada/blob/main/docs/MANUAL-TASKS.md"')
     }
@@ -438,7 +438,7 @@ describe('مهامّ الربط في «تفتح قدرة» (ر-1 · متابعة
   })
 })
 
-describe('«ما عليك» بلغة المالك (D-203)', () => {
+describe('«مهامّك» بلغة المالك (D-203)', () => {
   // ‏SPEC-v1 §6.8 · D-381: رأسُ الطيّة المعرّفُ ثمّ العنوانُ ثمّ الوسوم
   it('المعرّف أوّل رأس الطيّة ثمّ العنوان، ولا مسار ملفّ نصًّا ظاهرًا — في الصفحتين', async () => {
     for (const html of [await open(), await later()]) {

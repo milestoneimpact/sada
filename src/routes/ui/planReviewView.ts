@@ -28,6 +28,7 @@ import { postStatus } from '../../lib/status'
 import { stamp, todayKey } from '../../lib/time/zone'
 import { field } from './components/field'
 import { escapeHtml } from './escape'
+import { reviewScript } from '../../lib/ui/asset'
 import { dayHeading } from './when'
 import { card as cardBox } from './components/card'
 import { segmented } from './components/tabs'
@@ -69,7 +70,16 @@ export interface ReviewView {
   readonly verdicts?: ReadonlyMap<string, { readonly verdict: 'approve' | 'changes'; readonly note: string }>
   /** شريطُ التصفية (D-436): «تنتظر» أو «العميلُ موافق» أو منصّةٌ، ويومٌ واحد (`?d=`) — من العنوان، فيعمل بلا سكربت. */
   readonly filter?: { readonly only?: string | null; readonly day?: string | null }
+  /** ‏منظارُ التقويم (D-456): `week` أسبوعُ المعروض وحدَه، وما سواه الشهرُ كلُّه — من `?cal=`. */
+  readonly cal?: string | null
+  /** ‏يومُ «أضف منشورًا» من «+» في خانةٍ فارغة (`?add=`): يُملأ به الحقلُ وتُفتح الطيّة. */
+  readonly add?: string | null
 }
+
+/** ‏كلمةُ الحال في المصغَّرة (D-456): اللونُ لا يقول وحدَه — نقطةٌ بلونها وكلمةٌ بجانبها. */
+const ST_WORD = { writing: 'يُكتب', wait: 'تنتظر', set: 'مجدول', done: 'نُشر', bad: 'تعذّر' } as const
+/** ‏أوائلُ النصّ: سطرٌ مطويٌّ إلى ستّين حرفًا — والسطران في الخانة من CSS. */
+const firstWords = (t: string): string => { const one = t.replace(/\s+/g, ' ').trim(); return one.length > 60 ? one.slice(0, 60) + '…' : one }
 
 const WEEKDAYS: readonly string[] = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
 
@@ -201,7 +211,13 @@ export function shareLinkBox(text: string, url: string): string {
     ${raw(field({ id: 'rv-link-u', label: 'رابطُ العميل', hint: 'يرى به العميلُ منشوراتِ هذه الخطّة ويقول رأيه، ولا ينشر ولا يعتمد.',
       control: '<input type="url" id="rv-link-u" class="mono" dir="ltr" readonly value="' + escapeHtml(url) + '">' }))}
     ${raw(button({ label: 'انسخ الرابط', variant: 'primary', size: 'sm', attrs: 'data-copy="rv-link-u"' }))}
-    ${raw(button({ label: 'شارك', size: 'sm', attrs: 'data-share="rv-link-u" hidden' }))}</div>`.value })
+    ${raw(button({ label: 'شارك', size: 'sm', attrs: 'data-share="rv-link-u" hidden' }))}
+    <a class="${shareBtn}" href="${whatsappHref(url)}" target="_blank" rel="noopener noreferrer">أرسل عبر واتساب</a></div>`.value })
+}
+
+/** «أرسل عبر واتساب» (D-453): رابطُ `wa.me` برسالةٍ قصيرةٍ ورابطِ المراجعة — يعمل بلا سكربت، ويختار المالكُ المحادثةَ هناك. */
+export function whatsappHref(url: string): string {
+  return 'https://wa.me/?text=' + encodeURIComponent('السلام عليكم، هذه منشوراتُ الخطّة للمراجعة — قل «موافق» أو «أطلب تعديلًا» على كلٍّ منها:\n' + url)
 }
 
 /** سكربتُ «شارك» — و«انسخ الرابط» بـ`COPY_SCRIPT` العامّ (الحافظةُ ثمّ التحديد). يُرسَل مع الصفحة التي فيها الرابطُ وحدَها، لا مع كلّ مراجعة. */
@@ -229,12 +245,20 @@ function shareBox(m: ReviewModel, view: ReviewView): Html {
  * تقويمُ الخطّة: كلُّ يومٍ بشعارات منصّاته وعددِ بنوده. و`hrefOf` يقول إلى أين يذهب اليوم — المراجعةُ إلى أسبوعه، والعرضُ إلى
  * موضعه في الصفحة. **واللونُ لا يقول وحدَه**: ما ينتظر يُكتب في اسم الرابط ويُعلَّم بإطارٍ متقطّع.
  */
-export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day) => '#d-' + day, board?: { readonly zone: string | null; readonly cardHref: (c: ReviewCard) => string }, now: Date = new Date()): Html {
-  const start = m.plan.week
+export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day) => '#d-' + day, board?: {
+  readonly zone: string | null; readonly cardHref: (c: ReviewCard) => string
+  /** ‏(D-456) اليومُ الفارغُ يحمل «+» هادئًا إلى «أضف منشورًا» بيومه — رابطٌ يعمل بلا سكربت. */
+  readonly addHref?: ((day: string) => string) | undefined
+  /** ‏(D-456) منظارُ الأسبوع: من أوّل يومٍ فيه سبعةُ أيّام — وبلا قيمةٍ الشهرُ كلُّه. */
+  readonly from?: string | undefined
+  /** ‏(D-458) التصفية: تُخفي المصغَّراتِ وحدَها — والعددُ و«تنتظر» و«+» من الخطّة كلِّها، فلا يُقال يومٌ مشغولٌ فارغًا. */
+  readonly kept?: ((c: ReviewCard) => boolean) | undefined
+}, now: Date = new Date()): Html {
+  const start = board?.from ?? m.plan.week
   // ‏«اليوم» بمنطقة المالك (D-401): اللوحةُ تحملها؛ ووثيقةُ الخطّة بلا منطقةٍ فبالاحتياط (الرياض · D-201) كسائر الواجهة
   const today = todayKey(now, board?.zone ?? null)
   const cur = (day: string): string => day === today ? ' aria-current="date"' : ''
-  const days = spanDays(m.plan.span ?? 'week')
+  const days = board?.from === undefined ? spanDays(m.plan.span ?? 'week') : 7
   const byDay = new Map<string, ReviewCard[]>()
   for (const c of m.cards) byDay.set(c.item.day, [...(byDay.get(c.item.day) ?? []), c])
   const cells: Html[] = []
@@ -248,12 +272,14 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
       // ‏وفي اللوحة: اليومُ الفارغُ هدفُ إفلاتٍ أيضًا (D-330)، فيحمل تاريخَه
       cells.push(board === undefined
         ? html`<span class="rv-cd"${raw(cur(day) === '' ? ' aria-hidden="true"' : cur(day))}><b>${dayLabel(day, 'short')}</b></span>`
-        : html`<div class="rv-cd is-day" data-day="${day}"${raw(cur(day))}><b aria-hidden="true">${dayLabel(day, 'short')}</b></div>`)
+        : html`<div class="rv-cd is-day" data-day="${day}"${raw(cur(day))}><b aria-hidden="true">${dayLabel(day, 'short')}</b>${board.addHref === undefined ? '' : html`<a class="rv-cd-add" href="${board.addHref(day)}" aria-label="أضف منشورًا يوم ${dayLabel(day)}">+</a>`}</div>`)
       continue
     }
     const open = cards.filter((c) => c.post === null || waits(c)).length
     const platforms = [...new Set(cards.map((c) => c.item.platform))]
-    const said = html`<span>${AR(n)}<i class="vh"> ${n === 1 ? 'منشور' : 'منشورات'}${open > 0 ? '، ' + AR(open) + ' تنتظر' : '، كلُّها مجدولة'}</i></span>`
+    const shownCards = board?.kept === undefined ? cards : cards.filter(board.kept)
+    const hid = n - shownCards.length
+    const said = html`<span>${AR(n)}<i class="vh"> ${n === 1 ? 'منشور' : 'منشورات'}${open > 0 ? '، ' + AR(open) + ' تنتظر' : '، كلُّها مجدولة'}${hid > 0 ? '، ' + AR(hid) + ' مخفيّة بالتصفية' : ''}</i></span>`
     if (board === undefined) {
       // ‏والاسمُ ممّا يُرى (WCAG 2.5.3): رقمُ اليوم والعددُ نصٌّ ظاهر، وما يشرحهما نصٌّ لقارئ الشاشة بينهما — لا `aria-label` يحجبهما
       cells.push(html`<a class="rv-cd is-on${open > 0 ? ' is-wait' : ''}" href="${hrefOf(day)}"${raw(cur(day))}><b>${dayLabel(day, 'short')}</b>
@@ -265,15 +291,14 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
      * ‏إلى بطاقتها في أسبوعها (فتعمل بلا سكربت)، والسكربتُ يفتح بها لوحَ البطاقة ويسحبها إلى يومٍ آخر. وما نُشر لا يُسحب.
      */
     cells.push(html`<div class="rv-cd is-on is-day${open > 0 ? ' is-wait' : ''}" data-day="${day}"${raw(cur(day))}>
-      <a class="rv-cd-h" href="${hrefOf(day)}"><b>${dayLabel(day, 'short')}</b>${said}</a>
-      ${cards.map((c) => {
-        const st = c.post === null ? 'writing' : waits(c) ? 'wait' : c.post.status === 'published' ? 'done' : c.post.status === 'failed' ? 'bad' : 'set'
-        const text = c.post === null ? (c.failed !== undefined ? 'تعذّرت كتابتُه' : 'تُكتب الآن') : face(c.post.status).text
+      <a class="rv-cd-h" href="${hrefOf(day)}"><b>${dayLabel(day, 'short')}</b><span class="rv-cd-w" aria-hidden="true">${WEEKDAYS[new Date(day + 'T12:00:00Z').getUTCDay()]}</span>${said}</a>
+      ${hid > 0 && shownCards.length === 0 ? html`<span class="ago" aria-hidden="true">مخفيّة بالتصفية</span>` : html``}${shownCards.map((c) => {
+        const st = c.post === null ? (c.failed !== undefined ? 'bad' : 'writing') : waits(c) ? 'wait' : c.post.status === 'published' ? 'done' : c.post.status === 'failed' ? 'bad' : 'set'
         const movable = c.post === null || c.post.status !== 'published'
         return html`<a class="rv-mini" href="${board.cardHref(c)}" data-sheet="${String(c.index)}" data-st="${st}"${movable ? raw(' draggable="true" data-move="' + String(c.index) + '"') : ''} data-key="${c.key}">
           ${/* ‏ولا مصغَّرةَ صورةٍ في خانة اليوم (§6.2): ‏28px لا تُقرأ، وصورةٌ لم تصل كانت أيقونةَ صورةٍ مكسورة. الشعارُ والشريطُ بلون المنصّة يقولانها */''}
           <i class="pf-stripe" data-pf="${c.item.platform}" aria-hidden="true"></i><span class="pf-logo rv-pf rv-dot" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span>
-          <bdi class="mono">${c.item.time}</bdi><span class="rv-mini-t" aria-hidden="true">${c.item.angle}</span><i class="rv-st" aria-hidden="true"></i><span class="vh ago">${platformLabel(c.item.platform as never)}، ${text}</span></a>`
+          <bdi class="mono">${c.item.time}</bdi><span class="vh">${platformLabel(c.item.platform as never)}، </span><span class="rv-st">${ST_WORD[st]}</span><span class="rv-mini-t" aria-hidden="true">${firstWords(c.post === null ? c.item.angle : c.post.text)}</span></a>`
       })}
     </div>`)
   }
@@ -294,7 +319,7 @@ function gapsBar(m: ReviewModel): Html {
 /** شريطُ الأسابيع: رابطٌ لكلّ أسبوعٍ بمداه وما ينتظر فيه، و«الكلّ». ولا شريطَ لخطّة أسبوعٍ واحد. */
 const scopeName = (m: ReviewModel, shown: number): string => shown === 0 ? 'الخطّة' : weeksOf(m) === 1 ? 'الأسبوع' : 'الأسبوع ' + AR(shown)
 
-function weekTabs(m: ReviewModel, shown: number): Html {
+function weekTabs(m: ReviewModel, shown: number, q = ''): Html {
   const weeks = Math.ceil(spanDays(m.plan.span ?? 'week') / 7)
   if (weeks <= 1) return html``
   const tabs: Html[] = []
@@ -302,10 +327,10 @@ function weekTabs(m: ReviewModel, shown: number): Html {
     const from = shift(m.plan.week, (w - 1) * 7)
     const inWeek = m.cards.filter((c) => weekOfDay(m.plan.week, c.item.day) === w)
     const open = inWeek.filter((c) => c.post === null || waits(c)).length
-    tabs.push(html`<a class="rv-wk${w === shown ? ' is-on' : ''}" href="?w=${String(w)}"${w === shown ? raw(' aria-current="page"') : ''}><b>الأسبوع ${AR(w)}</b>
+    tabs.push(html`<a class="rv-wk${w === shown ? ' is-on' : ''}" href="?w=${String(w)}${q}"${w === shown ? raw(' aria-current="page"') : ''}><b>الأسبوع ${AR(w)}</b>
       <span class="ago">${dayLabel(from, 'short')}–${dayLabel(shift(from, 6), 'short')} · ${AR(inWeek.length)} ${open > 0 ? html`· <em>${AR(open)} تنتظر</em>` : ''}</span></a>`)
   }
-  tabs.push(html`<a class="rv-wk${shown === 0 ? ' is-on' : ''}" href="?w=all"${shown === 0 ? raw(' aria-current="page"') : ''}><b>الكلّ</b><span class="ago">${counted(m.cards.length, NOUNS.post)}</span></a>`)
+  tabs.push(html`<a class="rv-wk${shown === 0 ? ' is-on' : ''}" href="?w=all${q}"${shown === 0 ? raw(' aria-current="page"') : ''}><b>الكلّ</b><span class="ago">${counted(m.cards.length, NOUNS.post)}</span></a>`)
   return html`<nav class="rv-weeks" aria-label="أسابيع الخطّة">${tabs}</nav>`
 }
 
@@ -315,10 +340,10 @@ const firstDayOf = (m: ReviewModel, shown: number): string => shown === 0 ? m.pl
  * **شريطُ التصفية** (D-436): نموذجُ GET بـ«تنتظر» أو «العميلُ موافق» أو منصّة — يعمل بلا سكربت. والمنظارُ روابطُ تعمل فعلًا:
  * الشهرُ «الكلّ» (`?w=all`)، والأسبوعُ شريطُ الأسابيع (`?w=N`)، واليومُ خانتُه في التقويم (`?d=`) ومعه رابطُ العودة إلى أسبوعه. و«حدّد كلّ الظاهر» في شريط الجملة يحدّد ما بقي بعد التصفية.
  */
-function filterBar(m: ReviewModel, w: string, day: string | null, fl: NonNullable<ReviewView['filter']>): Html {
+function filterBar(m: ReviewModel, w: string, day: string | null, fl: NonNullable<ReviewView['filter']>, wk: boolean): Html {
   const opts: [string, string][] = [['', 'الكلّ'], ['wait', 'تنتظر'], ['client', 'العميلُ موافق'],
     ...[...new Set(m.cards.map((c) => c.item.platform))].map((p): [string, string] => [p, platformLabel(p as never)])]
-  return html`<form method="GET" class="rv-filter"><input type="hidden" name="w" value="${w}">${day === null ? html`` : html`<input type="hidden" name="d" value="${day}"><a href="?w=${String(weekOfDay(m.plan.week, day))}${fl.only === null || fl.only === undefined || fl.only === '' ? '' : '&only=' + encodeURIComponent(fl.only)}">${dayLabel(day, 'short')} وحدَه · اعرض أسبوعه</a>`}
+  return html`<form method="GET" class="rv-filter"><input type="hidden" name="w" value="${w}">${wk ? html`<input type="hidden" name="cal" value="week">` : ''}${day === null ? html`` : html`<input type="hidden" name="d" value="${day}"><a href="?w=${String(weekOfDay(m.plan.week, day))}${fl.only === null || fl.only === undefined || fl.only === '' ? '' : '&only=' + encodeURIComponent(fl.only)}">${dayLabel(day, 'short')} وحدَه · اعرض أسبوعه</a>`}
     <select name="only" aria-label="صفِّ">${opts.map(([v, l]) => html`<option value="${v}"${(fl.only ?? '') === v ? raw(' selected') : ''}>${l}</option>`)}</select>
     ${raw(button({ label: 'صفِّ', variant: 'secondary', size: 'sm', type: 'submit' }))}</form>`
 }
@@ -334,8 +359,7 @@ function planActions(m: ReviewModel): Html {
   const keep = scheduled === 0 ? '' : '، ويبقى المجدولُ (' + AR(scheduled) + ') في موعده.'
   // ‏«⋯» (§6.2): أفعالُ الخطّة كلِّها نادرةٌ ولا تنافس «اعتمد» — زرُّ أيقونةٍ اسمُه «أفعال الخطّة»
   return html`${raw(menu({ label: 'أفعال الخطّة', variant: 'icon', size: 'sm', icon: ICON.more, items: [
-    // ‏وما جُدول ونُشر في التيّار (D-388) لا في «متابعة» رابعة
-    menuItem({ label: 'ما جُدول ونُشر — في التيّار', href: '/panel/feed' }),
+    // ‏ولا «جدول النشر» هنا (D-451): هو في الرافدة بجوار «الخطّة» دائمًا، وبندٌ ثانٍ له في القائمة تكرار
     menuItem({ label: 'اعرض واطبع', href: '/panel/plan/view' }),
     menuItem({ label: 'أعد بناء الخطّة', href: '/panel/plan/new' }),
     menuAction({ label: 'ألغِ الخطّة', action: '/panel/plan/cancel', fields: { id: m.plan.id }, danger: true,
@@ -347,6 +371,8 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const span = SPAN_LABEL[m.plan.span ?? 'week']
   const end = shift(m.plan.week, spanDays(m.plan.span ?? 'week') - 1)
   const fl = view.filter ?? {}
+  const wk = view.cal === 'week' && weeksOf(m) > 1
+  const calQ = wk ? '&cal=week' : ''
   const oneDay = fl.day !== null && fl.day !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(fl.day) ? fl.day : null
   // ‏ويومٌ وحدَه (`?d=`) يقع في أسبوعه: شريطُ الأسابيع يعلّمه
   const shown = shownWeek(m, view.week ?? (oneDay === null ? null : String(weekOfDay(m.plan.week, oneDay))), view.now, zone)
@@ -382,10 +408,11 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
         : m.gaps.pending > 0 ? AR(m.gaps.pending) + ' تنتظر اعتمادك' : ''}</span>
       ${(view.seatedIdeas ?? 0) > 0 && maySpend() ? html`<form class="inline" method="POST" action="/panel/plan/review/write-seated" data-busy="تُكتب…"><input type="hidden" name="id" value="${m.plan.id}">${raw(button({ label: 'اكتبها من أفكارها بقواعد الإرشادات (' + AR(view.seatedIdeas ?? 0) + ' نداءً مدفوعًا)', variant: 'secondary', size: 'sm', type: 'submit' }))}</form>` : html``}
       ${inFlight === 0 && failed.length > 0 ? html`<form class="inline" method="POST" action="/panel/plan/review/redraft"><input type="hidden" name="id" value="${m.plan.id}">${raw(button({ label: 'أعد كتابة ما تعذّر (' + AR(failed.length) + ')', variant: 'secondary', size: 'sm', type: 'submit' }))}</form>` : html``}</div>`
+  const kept = (c: ReviewCard): boolean => fl.only === 'wait' ? c.post === null || waits(c) : fl.only === 'client' ? view.verdicts?.get(c.key)?.verdict === 'approve'
+      : fl.only === null || fl.only === undefined || fl.only === '' || c.item.platform === fl.only
   const visible = [...m.cards]
     .filter((c) => oneDay !== null ? c.item.day === oneDay : shown === 0 || weekOfDay(m.plan.week, c.item.day) === shown)
-    .filter((c) => fl.only === 'wait' ? c.post === null || waits(c) : fl.only === 'client' ? view.verdicts?.get(c.key)?.verdict === 'approve'
-      : fl.only === null || fl.only === undefined || fl.only === '' || c.item.platform === fl.only)
+    .filter(kept)
     .sort((a, b) => (a.item.day + a.item.time).localeCompare(b.item.day + b.item.time))
   const byDay = new Map<string, ReviewCard[]>()
   for (const c of visible) byDay.set(c.item.day, [...(byDay.get(c.item.day) ?? []), c])
@@ -415,21 +442,22 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const weekDrafts = visible.filter((c) => c.post !== null && c.post.status === 'draft')
   const allDrafts = m.gaps.pending
   const scope = scopeName(m, shown)
-  // ‏زرٌّ واحدٌ في الذيل (D-387): «اعتمد الأسبوع» يعتمد ويجدول في المواعيد، ويعود إلى التيّار (`back=feed`). وكان بجواره
-  // ‏«اعتمد الخطّة كاملة» ثانيًا؛ فصار في رأس التيّار «اعتمد كلّ ما ينتظر» وحدَه
+  // ‏زرٌّ واحدٌ في الذيل (D-387): «اعتمد الأسبوع» يعتمد ويجدول في المواعيد، ويعود إلى جدول النشر (`back=feed`). وكان بجواره
+  // ‏«اعتمد الخطّة كاملة» ثانيًا؛ فصار في رأس جدول النشر «اعتمد كلّ ما ينتظر» وحدَه
   const approveWeek = weekDrafts.length === 0 ? html`` : html`<form class="inline" method="POST" action="/panel/plan/review/bulk" data-busy="جار الاعتماد…" data-away
       data-confirm="${'اعتمد ' + counted(weekDrafts.length, NOUNS.post, 'acc') + ' وجدوِلها في مواعيدها؟ تُنشر بعدها وحدَها.'}">
       <input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="back" value="feed">
       ${weekDrafts.map((c) => html`<input type="hidden" name="sel" value="${String(c.index)}|${c.key}|${c.post?.id ?? ''}">`)}
       ${raw(button({ label: 'اعتمد ' + scope + ' (' + AR(weekDrafts.length) + ')', variant: 'primary', type: 'submit', name: 'do', value: 'approve', icon: ICON.check }))}</form>`
-  const rest = allDrafts <= weekDrafts.length ? html`` : html`<span class="hint">و${AR(allDrafts - weekDrafts.length)} في أسابيعَ أخرى — من رأس التيّار كلُّها</span>`
+  const rest = allDrafts <= weekDrafts.length ? html`` : html`<span class="hint">و${AR(allDrafts - weekDrafts.length)} في أسابيعَ أخرى — كلُّها في جدول النشر</span>`
   // ‏«أضف منشورًا» (D-336): يومٌ من المعروض، ومنصّةٌ من قنوات الخطّة، وساعةٌ بتوقيت المالك، وجملةٌ تقول ما يقوله — نموذجٌ إلى مساره
   const channels = [...new Set([...m.plan.choices.channels, ...m.cards.map((c) => c.item.platform)])]
   const firstDay = firstDayOf(m, shown)
   const lastDay = shown === 0 ? end : [shift(firstDay, 6), end].sort()[0]!
   const today = todayKey(view.now ?? new Date(), zone)
-  const addDay = today >= firstDay && today <= lastDay ? today : firstDay
-  const add = channels.length === 0 ? html`` : html`<details class="fold rv-add"><summary><span>أضف منشورًا إلى ${scope}</span></summary>
+  const asked = view.add ?? ''
+  const addDay = asked >= firstDay && asked <= lastDay ? asked : today >= firstDay && today <= lastDay ? today : firstDay
+  const add = channels.length === 0 ? html`` : html`<details class="fold rv-add" id="rv-add"${asked === addDay ? ' open' : ''}><summary><span>أضف منشورًا إلى ${scope}</span></summary>
       <form method="POST" action="/panel/plan/review/add" class="rv-add-f" data-busy="يُضاف…">
         <input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="w" value="${w}">
         ${raw(field({ id: 'rv-add-angle', label: 'ما يقوله المنشور', hint: 'جملةٌ واحدة — صدى يكتب المنشورَ منها ومن مصادر الخطّة.', control: html`<input type="text" id="rv-add-angle" name="angle" maxlength="200" required>`.value }))}
@@ -449,15 +477,22 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const next = due === undefined ? html`` : raw(button({ label: 'تابع الكتابة', variant: 'primary', size: 'sm', href: '?w=' + String(weekOfDay(m.plan.week, due.item.day)) + '#c-' + String(due.index) }))
   // ‏**اليومُ في التقويم يفتح يومَه وحدَه** (D-436 · منظارُ اليوم): الأسبوعُ من شريط الأسابيع، والشهرُ «الكلّ»
   const keep = fl.only === null || fl.only === undefined || fl.only === '' ? '' : '&only=' + encodeURIComponent(fl.only)
-  const weekHref = (day: string): string => '?d=' + day + keep + '#d-' + day
+  const weekHref = (day: string): string => '?d=' + day + keep + calQ + '#d-' + day
+  /*
+   * ‏**منظارُ التقويم** (D-456): الشهرُ شبكةً كاملة، أو الأسبوعُ المعروضُ وحدَه — رابطان (`?cal=`) يعملان بلا سكربت، ويحفظان الأسبوعَ والتصفية.
+   * ‏ولا منظارَ لخطّة أسبوعٍ واحد: الشهرُ هو الأسبوع
+   */
+  const calToggle = weeksOf(m) <= 1 ? html`` : html`<nav class="rv-calv" aria-label="منظار التقويم">${(['month', 'week'] as const).map((v) => html`<a href="?w=${w}${keep}${v === 'week' ? '&cal=week' : ''}"${(v === 'week') === wk ? raw(' aria-current="page"') : ''}>${v === 'week' ? 'الأسبوع' : 'الشهر'}</a>`)}</nav>`
   return html`${raw(head)}
     <div id="rv-root" data-live="${live}" data-plan="${m.plan.id}" data-w="${w}">
     <div class="row gap-2 mb-3 rv-status">${state}<span class="hint">كُتب ${AR(written)} من ${AR(m.cards.length)}</span>${next}<span class="grow"></span>${toggle}${shareBox(m, view)}${planActions(m)}</div>
     ${unpinned}
     ${progress}
-    ${calendar(m, weekHref, { zone, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + '#c-' + String(c.index) }, view.now)}
-    ${weekTabs(m, shown)}
-    ${filterBar(m, w, oneDay, fl)}
+    ${calToggle}
+    ${calendar(m, weekHref, { zone, kept, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + calQ + '#c-' + String(c.index),
+      addHref: channels.length === 0 ? undefined : (day) => '?w=' + String(weekOfDay(m.plan.week, day)) + calQ + '&add=' + day + '#rv-add', from: wk ? firstDayOf(m, Math.max(1, shown)) : undefined }, view.now)}
+    ${/* ‏وشريطُ الأسابيع يحفظ المنظارَ والتصفية (D-458) كسائر روابط اللوحة */''}${weekTabs(m, shown, keep + calQ)}
+    ${filterBar(m, w, oneDay, fl, wk)}
     ${gapsBar(m)}
     <form method="POST" action="/panel/plan/review/bulk" id="rv-bulk" class="rv-bulk card card-inset">
       <input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="back" value="review">${fl.only === null || fl.only === undefined || fl.only === '' ? html`` : html`<input type="hidden" name="only" value="${fl.only}">`}${oneDay === null ? html`` : html`<input type="hidden" name="d" value="${oneDay}">`}
@@ -568,204 +603,7 @@ export function planSheet(m: ReviewModel, index: number, zone: string | null, vi
 
 const weeksOf = (m: ReviewModel): number => Math.ceil(spanDays(m.plan.span ?? 'week') / 7)
 
-/**
- * **سكربتُ شاشة الخطّة** (D-330، بقرار D-328) — طبقةٌ فوق صفحةٍ أفعالُها نماذجُ تعمل بدونه:
- *
- * ١ · **الأفعالُ بلا إعادة تحميل**: نموذجٌ داخل `#rv-root` أو اللوح يُرسَل بـ`fetch` **إلى مساره نفسِه بحقوله نفسِها** (CSRF وحرّاسُ
- *     الخادم كما هي)، والخادمُ يردّ كما يردّ دائمًا (ينفّذ ويحوّل إلى الشاشة)، فتُجلب الشاشةُ ويُؤخذ منها `#rv-root` والإشعار. **لا قرارَ هنا**:
- *     ما يُرسَم هو ما رسمه الخادمُ مهرَّبًا. وردٌّ ليس الشاشةَ (جلسةٌ انتهت، خطأ) يفتح الشاشةَ بـGET ولا يُعيد الإرسال.
- * ٢ · **لوحُ البطاقة**: `[data-sheet]` يفتح `<dialog>` أصليًّا (تركيزٌ محبوس وEsc) ويملؤه من `/panel/plan/review/card`.
- * ٣ · **السحبُ بين الأيّام**: مصغَّرةٌ تُسحب إلى يومٍ آخر فيُرسَل `/panel/plan/review/move` — والحكمُ في الخادم (المدى، والماضي، وما أُرسل).
- * ٤ · **تحديثٌ حيّ**: ما دام صدى يكتب أو يرسم (`data-live`) تُجلب الشاشةُ كلَّ ثماني ثوانٍ ويُبدَّل جسدُها — لا إعادةَ تحميل.
- *     وللصور خمسَ عشرةَ مرّةً على الأكثر، ولا تبديلَ وشيءٌ محدَّدٌ أو اللوحُ مفتوحٌ أو التبويبُ مخفيّ.
- *
- * وسؤالُ التأكيد من `CONFIRM_SCRIPT` (في طور الالتقاط على الوثيقة) يسبق هذا، فما يُبدَّل داخلٌ فيه بلا ربطٍ جديد.
- */
-/**
- * ‏**السكربتُ مطويًّا** (D-447): المسافاتُ في أوائل الأسطر تسقط، والسطرُ المنتهي بـ`;` أو `{` أو `,` يُلحق بما بعده —
- * ‏فلا يتغيّر معنًى (لا إدراجَ فاصلةٍ آليٍّ بعد هذه الثلاث)، والتعليقُ يبقى سطرَه فلا يبتلع ما يليه. فتبقى الشاشةُ تحت سقفها.
- */
-export function compact(js: string): string {
-  return js.split('\n').map((l) => l.trim()).filter((l) => l !== '')
-    .map((l) => l.replace(/([;,{]) (?=[a-z!(])/g, '$1'))
-    .reduce((out, l) => out === '' ? l : /[;{,]$/.test(out) && !out.slice(out.lastIndexOf('\n') + 1).includes('//') && !l.startsWith('//') ? out + l : out + '\n' + l, '')
-}
-export const PLAN_REVIEW_SCRIPT = compact(`(function(){
-  var root=document.getElementById('rv-root'); if(!root)return;
-  var sheet=document.getElementById('rv-sheet'), openI=null, flying=false;
-  var said=document.createElement('p'); said.className='vh'; said.setAttribute('aria-live','polite'); root.before(said);
-  var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function vt(fn){ if(document.startViewTransition&&!calm){document.startViewTransition(fn);} else fn(); }
-  function upd(){var bar=document.getElementById('rv-bulk'), n=document.getElementById('rv-n'); if(!bar||!n)return;
-    var k=root.querySelectorAll('input[name="sel"]:checked').length; n.textContent=k<1?'حدّد بنودًا':k<2?'واحدٌ محدَّد':k<3?'اثنان محدَّدان':k+(k<11?' محدَّدة':' محدَّدًا'); bar.querySelector('[data-all]').hidden=false;}
-  document.addEventListener('change',function(e){if(e.target&&e.target.name==='sel')upd();});
-  upd(); view(); setTimeout(function(){root.setAttribute('data-seen','1');},700);
-  // ‏منظارُ العرض (D-337): بطاقاتٌ أو قائمة — يُحفظ في المتصفّح وحدَه (تفضيلُ عرضٍ لا بيان)، ويُعاد بعد كلّ تحديثٍ حيّ
-  function view(set){
-    var v=set||root.getAttribute('data-view'); if(!v){try{v=localStorage.getItem('rv-view');}catch(_){} }
-    if(v!=='list')v='cards';
-    root.setAttribute('data-view',v);
-    if(set){try{localStorage.setItem('rv-view',v);}catch(_){}}
-    var g=root.querySelector('.rv-vw'); if(!g)return; g.hidden=false;
-    g.querySelectorAll('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-view')===v));});
-  }
-  document.addEventListener('click',function(e){var t=e.target, b=t&&t.closest?t.closest('.rv-vw [data-view]'):null; if(b)view(b.getAttribute('data-view'));
-    if(t.closest&&t.closest('[data-all]')){root.querySelectorAll('.rv-days [name=sel]').forEach(function(x){x.checked=true;}); upd();}});
-  function here(){return '/panel/plan/review'+location.search;}
-  // ‏الإشعارُ من ردّ الخادم كما رسمه؛ ويذهب وحدَه بعد ستّ ثوانٍ إلّا الخطأ
-  var flashT=null;
-  function say(doc){
-    var f=doc.getElementById('flash'); if(!f||!f.innerHTML.trim())return;
-    var box=document.getElementById('flash');
-    if(!box){box=document.createElement('div'); box.id='flash'; box.setAttribute('role','status'); box.setAttribute('aria-live','polite'); root.parentNode.appendChild(box);}
-    box.innerHTML=f.innerHTML; box.classList.add('toast');
-    clearTimeout(flashT); if(!box.querySelector('.toast-note.bad'))flashT=setTimeout(function(){box.innerHTML='';},6000);
-  }
-  function adopt(text,quiet){
-    // ‏أنماطُ الردّ وسكربتاتُه لا تلزم ولا تُحلَّل: ما يُؤخذ منه جسدُ الشاشة وإشعارُها وحدهما (وCSP تردّ نمطًا بلا nonce هذه الصفحة)
-    var doc=new DOMParser().parseFromString(text.replace(/<(style|script)\\b[\\s\\S]*?<\\/\\1>/gi,''),'text/html'), next=doc.getElementById('rv-root');
-    if(!next)return false;
-    var picked=[]; root.querySelectorAll('input[name="sel"]:checked').forEach(function(x){picked.push(x.value);});
-    // ‏settle (D-341): ما تبدّلت حالُه بين الرسمين تنبض شارتُه مرّةً — الفعلُ يُرى أثرُه حيث وقع
-    var pw=(root.querySelector('[data-prog]')||{}).textContent;
-    var was={}; root.querySelectorAll('.rv[id]').forEach(function(a){var s=a.querySelector('.st'); was[a.id]=s?s.textContent:'';});
-    vt(function(){
-      root.innerHTML=next.innerHTML;
-      ['data-live','data-plan','data-w'].forEach(function(a){root.setAttribute(a,next.getAttribute(a)||'');});
-      root.querySelectorAll('input[name="sel"]').forEach(function(x){if(picked.indexOf(x.value)>=0)x.checked=true;});
-      root.querySelectorAll('.rv[id]').forEach(function(a){var s=a.querySelector('.st'); if(s&&was[a.id]!==undefined&&was[a.id]!==s.textContent)s.classList.add('m-settle');});
-      upd(); view();
-      var pq=root.querySelector('[data-prog]'); if(pq&&pq.textContent!==pw)said.textContent=pq.textContent;
-    });
-    if(!quiet)say(doc);
-    return true;
-  }
-  // ‏فعلٌ يقع والسابقُ في الطريق يصطفّ ولا يسقط: سحبٌ بعد «اعتمد» مباشرةً كان يُهمَل بصمت
-  var queue=[];
-  // ‏و«away» (D-387): «اعتمد الأسبوع» و«اعتمد المحدّد» تهبط في التيّار بعد الردّ، كما تفعل بلا سكربت؛ والبطاقةُ واللوحُ يبقيان في الورشة
-  function post(url,body,form,away){
-    if(flying){queue.push([url,body,form,away]); return;}
-    flying=true; if(form)form.setAttribute('aria-busy','true');
-    // ‏التحويلُ لا يُتبَع (كأفعال اللوحة، D-207): الخادمُ نفّذ وحوّل — فتُجلب الشاشةُ بـGET منفصل. وما ليس تحويلًا (جلسةٌ انتهت، خطأ) يفتحها كما هي
-    fetch(url,{method:'POST',body:body,credentials:'same-origin',redirect:'manual'})
-      .then(function(r){ if(r.type!=='opaqueredirect')throw new Error('away'); if(away){location.href='/panel/feed'; return new Promise(function(){});} return fetch(here(),{credentials:'same-origin'}); })
-      .then(function(r){ if(!r.ok)throw new Error('away'); return r.text(); })
-      .then(function(t){ if(!adopt(t,false))throw new Error('shape'); if(openI!==null)return fill(openI,true); })
-      .catch(function(){ location.href=here(); })
-      .then(function(){ flying=false; if(form)form.removeAttribute('aria-busy'); var n=queue.shift(); if(n)post(n[0],n[1],n[2],n[3]); });
-  }
-  document.addEventListener('submit',function(e){
-    var f=e.target; if(e.defaultPrevented||!f||!f.closest)return;
-    if(!(f.closest('#rv-root')||f.closest('#rv-sheet'))||String(f.method).toLowerCase()!=='post')return;
-    e.preventDefault();
-    var body=new FormData(f), s=e.submitter; if(s&&s.name)body.append(s.name,s.value);
-    post(f.action,body,f,f.hasAttribute('data-away')||!!(s&&s.hasAttribute('data-away')));
-  });
-
-  // ‏لوحُ البطاقة
-  // ‏رقائقُ الهاشتاق (D-336): تُقرأ من نصّ المسوّدة وتُرسم بـtextContent — لا innerHTML بنصّ المستخدم (D-328)
-  function words(line){return line.split(' ').join(String.fromCharCode(9)).split(String.fromCharCode(9));}
-  function tags(){
-    var box=document.getElementById('rv-sh-tags'), ta=document.getElementById('rv-sh-text'); if(!box||!ta)return;
-    var seen=[]; ta.value.split(String.fromCharCode(10)).forEach(function(l){words(l).forEach(function(x){if(x.charAt(0)==='#'&&x.length>1&&seen.indexOf(x)<0)seen.push(x);});});
-    while(box.firstChild)box.removeChild(box.firstChild);
-    seen.forEach(function(t){
-      var b=document.createElement('button'); b.type='button'; b.className='rv-tag'; b.setAttribute('data-tag',t);
-      var s=document.createElement('span'); s.textContent=t; b.appendChild(s);
-      var x=document.createElement('span'); x.className='vh'; x.textContent=' — أزِله من النصّ'; b.appendChild(x);
-      box.appendChild(b);
-    });
-  }
-  document.addEventListener('input',function(e){if(e.target&&e.target.id==='rv-sh-text')tags();});
-  document.addEventListener('click',function(e){
-    var b=e.target&&e.target.closest?e.target.closest('.rv-tag'):null, ta=document.getElementById('rv-sh-text'); if(!b||!ta)return;
-    var t=b.getAttribute('data-tag');
-    ta.value=ta.value.split(String.fromCharCode(10)).map(function(l){return l.split(' ').filter(function(x){return x!==t;}).join(' ');}).join(String.fromCharCode(10)).replace(new RegExp('[ '+String.fromCharCode(10)+']+$'),'');
-    tags(); ta.focus();
-  });
-  function shut(){openI=null; if(sheet&&sheet.open)sheet.close(); if(sheet)sheet.innerHTML='';}
-  function fill(i,keep){
-    if(!sheet||typeof sheet.showModal!=='function')return Promise.resolve(false);
-    return fetch('/panel/plan/review/card?i='+encodeURIComponent(i)+'&w='+encodeURIComponent(root.getAttribute('data-w')||''),{credentials:'same-origin'})
-      .then(function(r){ if(!r.ok)throw new Error('gone'); return r.text(); })
-      .then(function(t){
-        var typing=keep&&sheet.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
-        if(typing)return true;
-        sheet.innerHTML=t; openI=i; if(!sheet.open)sheet.showModal(); tags();
-        var x=sheet.querySelector('[data-sheet-close]'); if(x&&!keep)x.focus();
-        return true;
-      })
-      .catch(function(){ shut(); return false; });
-  }
-  if(sheet){
-    sheet.addEventListener('close',function(){openI=null; sheet.innerHTML='';});
-    sheet.addEventListener('click',function(e){ if(e.target===sheet||(e.target.closest&&e.target.closest('[data-sheet-close]')))shut(); });
-  }
-  document.addEventListener('click',function(e){
-    var a=e.target&&e.target.closest?e.target.closest('[data-sheet]'):null;
-    if(!a||e.metaKey||e.ctrlKey||e.shiftKey||!sheet||typeof sheet.showModal!=='function')return;
-    e.preventDefault(); fill(a.getAttribute('data-sheet'),false);
-  });
-
-  // ‏السحبُ بين الأيّام — على ما يُسحب بالمؤشّر؛ واللمسُ ينقل من لوح البطاقة
-  var drag=null;
-  function csrf(){var x=root.querySelector('input[name="_csrf"]'); return x?x.value:'';}
-  document.addEventListener('dragstart',function(e){
-    var m=e.target&&e.target.closest?e.target.closest('.rv-mini[data-move]'):null; if(!m)return;
-    drag={index:m.getAttribute('data-move'),key:m.getAttribute('data-key'),from:m.closest('[data-day]')};
-    m.classList.add('is-drag'); e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',drag.index);}catch(x){}
-  });
-  document.addEventListener('dragend',function(){drag=null; root.querySelectorAll('.is-over,.is-drag').forEach(function(n){n.classList.remove('is-over','is-drag');});});
-  document.addEventListener('dragover',function(e){
-    var d=e.target&&e.target.closest?e.target.closest('.rv-cal [data-day]'):null; if(!d||!drag)return;
-    e.preventDefault(); root.querySelectorAll('.is-over').forEach(function(n){if(n!==d)n.classList.remove('is-over');}); d.classList.add('is-over');
-  });
-  document.addEventListener('drop',function(e){
-    var d=e.target&&e.target.closest?e.target.closest('.rv-cal [data-day]'):null; if(!d||!drag)return;
-    e.preventDefault(); var g=drag; drag=null; if(g.from===d)return;
-    var body=new FormData(); body.append('_csrf',csrf()); body.append('id',root.getAttribute('data-plan')||''); body.append('index',g.index);
-    body.append('key',g.key||''); body.append('day',d.getAttribute('data-day')); body.append('w',root.getAttribute('data-w')||'');
-    post('/panel/plan/review/move',body,null);
-  });
-
-  // ‏السحبُ باللمس (D-336): ضغطةٌ مطوّلةٌ على مصغَّرةٍ تحملها، والإفلاتُ على يومٍ ينقلها — بالطلب نفسِه إلى المسار نفسِه.
-  // ‏وقبل أن تُحمَل: الإصبعُ يمرّر الصفحةَ كعادته، والنقرةُ تفتح اللوح
-  var hold=null, held=null, over=null, ate=false;
-  function drop(){ if(hold){clearTimeout(hold); hold=null;} if(held)held.el.classList.remove('is-held'); if(over)over.classList.remove('is-over'); held=null; over=null; }
-  document.addEventListener('touchstart',function(e){
-    var m=e.target&&e.target.closest?e.target.closest('.rv-mini[data-move]'):null; drop(); if(!m||e.touches.length!==1)return;
-    var t=e.touches[0], x=t.clientX, y=t.clientY;
-    hold=setTimeout(function(){ hold=null; held={el:m,index:m.getAttribute('data-move'),key:m.getAttribute('data-key'),from:m.closest('[data-day]'),x:x,y:y}; m.classList.add('is-held'); if(navigator.vibrate)navigator.vibrate(10); },380);
-    m._x=x; m._y=y;
-  },{passive:true});
-  document.addEventListener('touchmove',function(e){
-    var t=e.touches[0]; if(!t)return;
-    if(hold){ var m=e.target&&e.target.closest?e.target.closest('.rv-mini[data-move]'):null; if(!m||Math.abs(t.clientX-m._x)>8||Math.abs(t.clientY-m._y)>8)drop(); return; }
-    if(!held)return;
-    e.preventDefault();
-    var el=document.elementFromPoint(t.clientX,t.clientY), d=el&&el.closest?el.closest('.rv-cal [data-day]'):null;
-    if(over&&over!==d)over.classList.remove('is-over'); over=d; if(d)d.classList.add('is-over');
-  },{passive:false});
-  document.addEventListener('touchend',function(e){
-    if(!held){drop(); return;}
-    var g=held, d=over; drop(); ate=true; setTimeout(function(){ate=false;},400); e.preventDefault();
-    if(!d||d===g.from)return;
-    var body=new FormData(); body.append('_csrf',csrf()); body.append('id',root.getAttribute('data-plan')||''); body.append('index',g.index);
-    body.append('key',g.key||''); body.append('day',d.getAttribute('data-day')); body.append('w',root.getAttribute('data-w')||'');
-    post('/panel/plan/review/move',body,null);
-  },{passive:false});
-  document.addEventListener('touchcancel',drop);
-  // ‏والنقرةُ التي تلي الإفلات لا تفتح اللوح
-  document.addEventListener('click',function(e){ if(ate&&e.target&&e.target.closest&&e.target.closest('.rv-mini')){e.preventDefault(); e.stopPropagation();} },true);
-  document.addEventListener('contextmenu',function(e){ if((held||hold)&&e.target&&e.target.closest&&e.target.closest('.rv-mini[data-move]'))e.preventDefault(); });
-
-  // ‏تحديثٌ حيّ ما دام صدى يكتب أو يرسم
-  var tries=0;
-  setInterval(function(){
-    var mode=root.getAttribute('data-live'); if(!mode){tries=0; return;}
-    if(mode==='image'&&tries>=15)return;
-    if(flying||document.hidden||openI!==null||root.querySelector('input[name="sel"]:checked')||document.querySelector('dialog[open]'))return;
-    tries++;
-    fetch(here(),{credentials:'same-origin'}).then(function(r){return r.ok?r.text():'';}).then(function(t){if(t&&!flying)adopt(t,true);}).catch(function(){});
-  },8000);
-})();`)
+// ‏السكربتُ في ملفٍّ بلا استيراد (D-456): يُخدَم أصلًا من «/a/» ببصمته، فلا يُحسب في وزن الشاشة
+export { compact, PLAN_REVIEW_SCRIPT } from './planReviewScript'
+/** ‏وسمُه في جسد الصفحة بـ`defer` و`nonce`: يُنفَّذ بعد سكربت العُدّة (`CONFIRM_SCRIPT` يسبقه كما كان سطرًا في الذيل). */
+export const reviewScriptTag = (nonce: string): string => '<script defer nonce="' + escapeHtml(nonce) + '" src="' + reviewScript().path + '"></script>'

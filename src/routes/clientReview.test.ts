@@ -63,7 +63,7 @@ describe('رابطُ موافقة العميل (D-353)', () => {
     const key = /name="key" value="([^"]+)"/.exec(html)?.[1] ?? ''
     const said = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: 'changes', note: 'غيّروا الافتتاحيّة', at: 'i0' }) }, env)
     expect(said.status).toBe(303)
-    expect(said.headers.get('Location')).toBe('/r/' + token + '?saved=1#i0')
+    expect(said.headers.get('Location')).toBe('/r/' + token + '?saved=1&i=1')
     expect(await (await app.request('/r/' + token + '?saved=1', {}, env)).text()).toContain('طلبتَ تعديله')
 
     const s = await owner()
@@ -117,5 +117,116 @@ describe('صفحةُ العميل بهويّته (D-428)', () => {
     expect(first).toContain('sada_ctz=')
     const html = await (await app.request('/r/' + token, { headers: { Cookie: 'sada_ctz=Europe%2FLondon' } }, env)).text()
     expect(html).toContain('4:00 ص بتوقيت لندن')
+  })
+})
+
+describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ» (D-453)', () => {
+  beforeEach(() => {
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, plan_id, source_id) VALUES
+      ('p2', 'linkedin', 'text', 'نصٌّ ثانٍ', 'draft', 'k2', 'pl1', 's1'), ('p3', 'linkedin', 'text', 'نصٌّ ثالث', 'draft', 'k3', 'pl1', 's1')`)
+    const items = ['2099-01-04', '2099-01-05', '2099-01-06'].map((day, i) => ({ sourceId: 's1', platform: 'linkedin', kind: 'text', angle: 'زاوية ' + String(i), day, time: '07:00', why: 'ل' }))
+    db.raw.prepare(`UPDATE plans SET plan_json = ? WHERE id = 'pl1'`).run(JSON.stringify({ rationale: 'ر', items }))
+  })
+
+  it('رابطُ العميل يُعرض مع «أرسل عبر واتساب» إلى wa.me برسالةٍ فيها الرابط، بلا سكربت', async () => {
+    const s = await owner()
+    await app.request('/panel/plan/share', { method: 'POST', headers: { Cookie: s.cookie }, body: form({ _csrf: s.csrf, id: 'pl1' }) }, env)
+    const page = await (await app.request('/panel/plan/review', { headers: { Cookie: s.cookie } }, env)).text()
+    const href = /href="(https:\/\/wa\.me\/\?text=[^"]+)"[^>]*>أرسل عبر واتساب/.exec(page)?.[1] ?? ''
+    expect(href).not.toBe('')
+    const text = decodeURIComponent(href.replace(/&amp;/g, '&').split('text=')[1]!)
+    expect(text).toMatch(/https:\/\/sada2\.basserh\.com\/r\/[A-Za-z0-9_-]{43}$/)
+  })
+
+  it('بطاقةُ Open Graph: اسمُ العلامة وعددٌ وصورةٌ من الخادم، ولا نصَّ منشور', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const html = await (await app.request('/r/' + token, {}, env)).text()
+    const head = html.slice(0, html.indexOf('</head>'))
+    expect(head).toContain('<meta property="og:title" content="')
+    expect(head).toContain('<meta property="og:image" content="https://sada2.basserh.com/icons/sada.png">')
+    expect(head).toContain('<meta property="og:url" content="https://sada2.basserh.com/r/' + token + '">')
+    expect(head).toMatch(/og:description" content="3 منشوراتٍ بانتظار رأيك/)
+    expect(head).not.toContain('نصُّ المنشور')
+    expect(head).not.toContain('sada.basserh.com/')
+  })
+
+  it('«اعتمد الكلّ» يوافق على ما لا رأيَ فيه وحده، ويُبقي «أطلب تعديلًا»، بلا سكربتٍ ولا جلسة', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const html = await (await app.request('/r/' + token, {}, env)).text()
+    expect(html).toContain('اعتمد الكلّ')
+    expect(html).toMatch(/<input type="hidden" name="all" value="1">/)
+    // ‏منشورٌ واحدٌ في الصفحة (D-457): المفاتيحُ الثلاثة من مواضعها الثلاثة
+    expect([...html.matchAll(/name="key" value="([^"]+)"/g)].length).toBe(1)
+    const keys: string[] = []
+    for (const i of [0, 1, 2]) keys.push(/name="key" value="([^"]+)"/.exec(await (await app.request('/r/' + token + '?i=' + String(i), {}, env)).text())?.[1] ?? '')
+    expect(new Set(keys).size).toBe(3)
+    await app.request('/r/' + token, { method: 'POST', body: form({ key: keys[0]!, verdict: 'changes', note: 'لا' }) }, env)
+    const res = await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)
+    expect(res.status).toBe(303)
+    const rows = db.raw.prepare('SELECT item_key, verdict FROM review_verdicts ORDER BY item_key').all() as { item_key: string; verdict: string }[]
+    expect(rows.filter((r) => r.verdict === 'approve').map((r) => r.item_key).sort()).toEqual([keys[1], keys[2]].sort())
+    expect(rows.find((r) => r.item_key === keys[0])?.verdict).toBe('changes')
+    const after = await (await app.request('/r/' + token, {}, env)).text()
+    expect(after).not.toContain('name="all"')
+    expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'changes' }) }, env)).status).toBe(400)
+  })
+
+  it('«اعتمد الكلّ» برمزٍ ملغى أو غريبٍ لا يكتب شيئًا', async () => {
+    expect((await app.request('/r/' + 'B'.repeat(43), { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(404)
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const s = await owner()
+    await app.request('/panel/plan/share/revoke', { method: 'POST', headers: { Cookie: s.cookie }, body: form({ _csrf: s.csrf, id: 'pl1' }) }, env)
+    expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(404)
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM review_verdicts').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('منشورٌ واحدٌ في المرّة و«شكرًا» (D-457)', () => {
+  beforeEach(() => {
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, plan_id, source_id) VALUES
+      ('p2', 'linkedin', 'text', 'نصٌّ ثانٍ', 'draft', 'k2', 'pl1', 's1')`)
+    const items = ['2099-01-04', '2099-01-05'].map((day, i) => ({ sourceId: 's1', platform: 'linkedin', kind: 'text', angle: 'زاوية ' + String(i), day, time: '07:00', why: 'ل' }))
+    db.raw.prepare(`UPDATE plans SET plan_json = ? WHERE id = 'pl1'`).run(JSON.stringify({ rationale: 'ر', items }))
+  })
+
+  it('السابقُ والتالي رابطان بلا سكربت، وسطرُ «لا تنشر الآن» فوق المنشور', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const first = await (await app.request('/r/' + token, {}, env)).text()
+    expect(first).toContain('المنشور 1 من 2')
+    expect(first).toContain('href="/r/' + token + '?i=1"')
+    expect(first).not.toContain('rel="prev"')
+    expect(first).toContain('موافقتك لا تنشر شيئًا الآن')
+    const second = await (await app.request('/r/' + token + '?i=1', {}, env)).text()
+    expect(second).toContain('المنشور 2 من 2')
+    expect(second).toContain('rel="prev" href="/r/' + token + '?i=0"')
+    expect(second).toContain('href="/r/' + token + '?i=end"')
+    const keyOf = (h: string): string => /name="key" value="([^"]+)"/.exec(h)?.[1] ?? ''
+    expect(keyOf(second)).not.toBe(keyOf(first))
+    expect([...second.matchAll(/name="key"/g)].length).toBe(1)
+  })
+
+  it('الرأيُ ينقل إلى التالي، وبعد الأخير «شكرًا» بملخّص ما قيل', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    for (const i of [0, 1]) {
+      const html = await (await app.request('/r/' + token + '?i=' + String(i), {}, env)).text()
+      const key = /name="key" value="([^"]+)"/.exec(html)?.[1] ?? ''
+      const res = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: i === 0 ? 'approve' : 'changes', at: 'i' + String(i) }) }, env)
+      expect(res.headers.get('Location')).toBe('/r/' + token + '?saved=1&i=' + String(i + 1))
+    }
+    const end = await (await app.request('/r/' + token + '?saved=1&i=2', {}, env)).text()
+    expect(end).toContain('شكرًا لك')
+    expect(end).toContain('وافقتَ عليه')
+    expect(end).toContain('طلبتَ تعديله')
+    expect(end).not.toContain('name="key"')
+    // ‏وبلا موضعٍ وقد قيل كلُّ شيء: «شكرًا» أيضًا
+    expect(await (await app.request('/r/' + token, {}, env)).text()).toContain('شكرًا لك')
+  })
+
+  it('«شكرًا» وما بقي بلا رأي: زرٌّ يعود إليه', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const end = await (await app.request('/r/' + token + '?i=end', {}, env)).text()
+    expect(end).toContain('شكرًا — بقي القليل')
+    expect(end).toContain('أكمل المراجعة')
+    expect(end).toContain('href="/r/' + token + '?i=0"')
   })
 })

@@ -47,6 +47,7 @@
  * ويطبع ولا يردّ: عددَ الأنماط، ونسبةَ الثخين (هدفُها ‏٣٥٪ في المرحلة ٢ مع المكوّنات).
  */
 import { chromium } from 'playwright'
+import { ONBOARD } from '../src/routes/ui/tokens.ts'
 
 /** السلّمُ المعلَن — يقابل ما في `tokens.ts` (D-185): اتّحادُ سلّمَي الحاسوب والجوّال. */
 const FONTS = [13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 40]
@@ -86,6 +87,13 @@ const LARGE = {
   },
 }
 
+/** ‏أسطحُ التهيئة (D-454): ما يُضاف إلى السلّم تحت `[data-surface="onboard"]` وحدَه، من `tokens.ts` لا منسوخًا. */
+const ONB = {
+  selector: ONBOARD.selector,
+  styles: Object.values(ONBOARD.display),
+  fonts: Object.values(ONBOARD.display).map((s) => Number(s.split('/')[0])),
+}
+
 /** الحروفُ تحت ‏١٤px — سقفٌ معلَنٌ ليُحرَس (خطّة التصميم 10.2؛ كانت ‏٣٦٪). */
 const MAX_SMALL_SHARE = 0.10
 /**
@@ -117,31 +125,12 @@ if (files.length === 0) {
 }
 
 /** الحاسوبُ بفأرة، والجوّالُ بإصبع — والثاني يلبس طبقةَ اللمس وشريطَ الإبهام. */
-const VIEWS = [
-  { label: '1440', scale: 'desktop', viewport: { width: 1440, height: 1000 } },
-  { label: '390', scale: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
-]
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
-let failed = 0
-/** ما يُطبَع في الختام: لكلّ صفحةٍ وعرضٍ أرقامُها، والمجموعُ للتقرير. */
-const totals = { chars: 0, small: 0, nodes: 0, bold: 0, faint: 0, styles: new Map(), view: {} }
-
-for (const view of VIEWS) {
-  const { label, scale, ...options } = view
-  const allowed = new Set(Object.values(SIZE === 'large' ? LARGE[scale] : STYLES[scale]))
-  const page = await browser.newPage(options)
-  for (const file of files) {
-    await page.goto(`file://${file}`)
-    // ما هو مخفيٌّ لا يُقاس، وعللُه تبقى
-    await page.evaluate((size) => {
-      if (size === 'large') document.documentElement.dataset.size = 'large'
-      document.querySelectorAll('section[data-pane]').forEach((s) => { s.hidden = false })
-      document.querySelectorAll('details').forEach((d) => { d.open = true })
-    }, SIZE)
-    await page.waitForTimeout(400)
-
-    const { hits, stats } = await page.evaluate(({ FONTS, SPACES, WEIGHTS, allowed, MEASURE_EM }) => {
+/**
+ * ‏**القياسُ في الصفحة المفتوحة — دالّةٌ واحدةٌ للتدقيق ولزرعه** (`--self-test`، D-454). وأسطحُ التهيئة (`ONB.selector`) وحدَها
+ * ‏تقبل نمطَي العرض ‏48/56/600 و‏64/72/600 — النمطُ نفسُه خارجها يسقط كما كان.
+ */
+const PROBE = ({ FONTS, SPACES, WEIGHTS, allowed, MEASURE_EM, ONB }) => {
       const near = (v, list) => list.some((x) => Math.abs(x - v) < 0.26)
       const out = []
       const stats = { chars: 0, small: 0, nodes: 0, bold: 0, faint: 0, styles: {} }
@@ -195,12 +184,13 @@ for (const view of VIEWS) {
 
         if (own.length > 1) {
           const fs = Math.round(parseFloat(cs.fontSize) * 10) / 10
-          if (!near(fs, FONTS)) out.push(`${name} — قياسٌ خارج السلّم: ${fs}px «${own.slice(0, 20)}»`)
+          const onb = el.closest(ONB.selector) !== null
+          if (!near(fs, onb ? [...FONTS, ...ONB.fonts] : FONTS)) out.push(`${name} — قياسٌ خارج السلّم: ${fs}px «${own.slice(0, 20)}»`)
           const w = Number(cs.fontWeight)
           if (!WEIGHTS.includes(w)) out.push(`${name} — وزنٌ غيرُ ‏٤٠٠ و‏٦٠٠: ${w} «${own.slice(0, 20)}»`)
           // ‏والنمطُ كاملًا: الحجمُ والسطرُ والوزن. والسطرُ بالبكسل يُكتب لا يُورَث (4.4/2)
           const style = `${Math.round(fs)}/${Math.round(parseFloat(cs.lineHeight))}/${w}`
-          if (!allowed.includes(style)) out.push(`${name} — نمطٌ خارج القائمة: ${style} «${own.slice(0, 20)}»`)
+          if (!allowed.includes(style) && !(onb && ONB.styles.includes(style))) out.push(`${name} — نمطٌ خارج القائمة: ${style} «${own.slice(0, 20)}»`)
           stats.styles[style] = (stats.styles[style] ?? 0) + own.length
           stats.nodes += 1
           if (el.closest(CHROME) === null && !unseen(el)) {
@@ -232,7 +222,58 @@ for (const view of VIEWS) {
         }
       }
       return { hits: [...new Set(out)], stats }
-    }, { FONTS, SPACES, WEIGHTS, allowed: [...allowed], MEASURE_EM })
+}
+
+const VIEWS = [
+  { label: '1440', scale: 'desktop', viewport: { width: 1440, height: 1000 } },
+  { label: '390', scale: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
+]
+
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
+let failed = 0
+
+/*
+ * ‏**والاستثناءُ يُزرَع قبل أن يُصدَّق** (D-454): يُشغَّل في كلّ تدقيق. نمطُ العرض ‏48/56/600 داخل `[data-surface="onboard"]` يمرّ،
+ * ‏والنمطُ نفسُه في سطح عملٍ يسقط، و‏64/72/600 بوزن ‏400 يسقط ولو تحت العلامة — فالعلامةُ تفتح نمطين لا السلّمَ كلَّه.
+ */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const row = (attr, font) => `<div${attr}><p style="margin:0;font:${font} system-ui">صدى يرحّب بك</p></div>`
+  const plants = [
+    ['‏48/56/600 تحت العلامة', row(' data-surface="onboard"', '600 48px/56px'), 0],
+    ['‏64/72/600 تحت العلامة', row(' data-surface="onboard"', '600 64px/72px'), 0],
+    ['‏48/56/600 في سطح عمل', row('', '600 48px/56px'), 2],
+    ['‏64/72/400 تحت العلامة', row(' data-surface="onboard"', '400 64px/72px'), 1],
+  ]
+  let missed = 0
+  for (const [name, html, want] of plants) {
+    await page.setContent(`<!doctype html><html dir="rtl"><body>${html}</body></html>`)
+    const { hits } = await page.evaluate(PROBE, { FONTS, SPACES, WEIGHTS, allowed: [...new Set(Object.values(STYLES.desktop))], MEASURE_EM, ONB })
+    const ok = want === 0 ? hits.length === 0 : hits.length >= want
+    if (!ok) { missed += 1; console.log(`  ✕ زرعُ «${name}»: ${hits.length} علّة — ${hits.join(' · ')}`) }
+  }
+  await page.close()
+  if (missed > 0) { console.log(`✕ self-test (أسطحُ التهيئة): ${missed} من ${plants.length} لم يقع كما يجب`); process.exit(1) }
+  console.log(`✓ self-test (أسطحُ التهيئة · D-454): نمطا العرض يمرّان تحت العلامة ويسقطان خارجها (${plants.length} زرعًا)`)
+}
+/** ما يُطبَع في الختام: لكلّ صفحةٍ وعرضٍ أرقامُها، والمجموعُ للتقرير. */
+const totals = { chars: 0, small: 0, nodes: 0, bold: 0, faint: 0, styles: new Map(), view: {} }
+
+for (const view of VIEWS) {
+  const { label, scale, ...options } = view
+  const allowed = new Set(Object.values(SIZE === 'large' ? LARGE[scale] : STYLES[scale]))
+  const page = await browser.newPage(options)
+  for (const file of files) {
+    await page.goto(`file://${file}`)
+    // ما هو مخفيٌّ لا يُقاس، وعللُه تبقى
+    await page.evaluate((size) => {
+      if (size === 'large') document.documentElement.dataset.size = 'large'
+      document.querySelectorAll('section[data-pane]').forEach((s) => { s.hidden = false })
+      document.querySelectorAll('details').forEach((d) => { d.open = true })
+    }, SIZE)
+    await page.waitForTimeout(400)
+
+    const { hits, stats } = await page.evaluate(PROBE, { FONTS, SPACES, WEIGHTS, allowed: [...allowed], MEASURE_EM, ONB })
 
     console.log(`\n═══ ${file.split('/').pop()} @${label} ═══`)
     const share = stats.chars === 0 ? 0 : stats.small / stats.chars

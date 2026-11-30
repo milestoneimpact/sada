@@ -59,10 +59,20 @@ export const PAGES = `/* ══ شاشةُ المنصّة ═══════�
 .site-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3);
   padding-bottom:var(--s-4); margin-bottom:var(--s-6); border-bottom:var(--bd)}
 .site-brand{display:flex; align-items:center; gap:var(--s-2); color:var(--ink); text-decoration:none; font-size:var(--t-h3); line-height:var(--lh-h3); min-block-size:var(--tap)}
-.site-mark svg{display:block; width:var(--icon-lg); height:var(--icon-lg); border-radius:var(--r-control)}
+/* ‏‏والعلامةُ قفلُ الدخول نفسُه (D-457): الاسمُ مسارًا («wordmark») ثمّ الشريطُ — في مربّع «.glyph» بأرضه وحلقته، لا رسمٌ عارٍ بجانب نصّ */
+.site-mark.glyph{width:var(--s-10); height:var(--s-10)}
+.site-brand .wordmark{height:var(--s-5)}
 .site-nav{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-4); font-size:var(--t-small); line-height:var(--lh-small)}
 .site-enter{display:inline-flex; align-items:center; min-block-size:var(--tap); padding:var(--s-1) var(--s-3); border:var(--bd); border-radius:var(--r-pill)}
 .site-hero{padding:var(--s-4) 0 var(--s-2)}
+/* ‏‏الشاشةُ الأولى (D-457): زرٌّ واحدٌ بارز ثمّ رابطان هادئان، ولقطةُ اللوحة بإطار البطاقة تملأ العرضَ ولا تفيض */
+.site-cta{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-3); margin:var(--s-4) 0 var(--s-6)}
+.doc .site-cta a.btn-primary{color:var(--on-brand); text-decoration:none}
+@media(forced-colors:active){.doc .site-cta a.btn-primary{background:Highlight; color:HighlightText}}
+.site-shot{margin:0; border:var(--bd); border-radius:var(--r-card); overflow:hidden; box-shadow:var(--sh-2)}
+.site-shot img{display:block; width:100%; height:auto}
+.doc .site-how{padding:0}
+.site-how li{margin:0}
 .site-grid{list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:var(--s-3)}
 .doc .site-grid{padding:0}
 .site-grid li{display:flex; flex-direction:column; gap:var(--s-1); margin:0; padding:var(--s-4)}

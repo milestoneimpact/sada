@@ -34,7 +34,7 @@ describe('healthCard (D-321)', () => {
     expect(html).toContain('2 ردّتها المنصّة لا تُعدّ')
     expect(html).toContain('لم يُمسّ')
     expect(html).toContain('لا قياس: لم يسأل المراقب الخارجيّ بعد')
-    // ‏ولا رمزَ مهمّةٍ في الواجهة (`audit_copy` · task-id): المهمّةُ بعنوانها في «ما عليك»
+    // ‏ولا رمزَ مهمّةٍ في الواجهة (`audit_copy` · task-id): المهمّةُ بعنوانها في «مهامّك»
     expect(html).not.toMatch(/\bM-\d\d\b/)
     expect(html).toContain('99.5٪')
     expect(html).toContain('في أهدافها')
@@ -56,9 +56,9 @@ describe('healthCard (D-321)', () => {
     expect(html).toContain('<b>100.0٪</b> <span class="sub">10 من 10</span>')
   })
 
-  it('بلا دلوٍ خاصّ: «لا نسخة احتياطيّة» وبابُها «ما عليك»؛ وفشلٌ بعد آخر نسخةٍ يُقال بسببه مهرَّبًا', () => {
+  it('بلا دلوٍ خاصّ: «لا نسخة احتياطيّة» وبابُها «مهامّك»؛ وفشلٌ بعد آخر نسخةٍ يُقال بسببه مهرَّبًا', () => {
     expect(healthCard(view({ bound: false, last: null, lastOk: null }), BEATS, NOW))
-      .toContain('لا نسخة احتياطيّة</span> الدلو الخاصّ لم يُربط بعد — بابُه في <a href="/panel/tasks">ما عليك</a>.')
+      .toContain('لا نسخة احتياطيّة</span> الدلو الخاصّ لم يُربط بعد — بابُه في <a href="/panel/tasks">مهامّك</a>.')
     const failed = { ...ROW, id: 'b2', at: ago(2), status: 'failed' as const, detail: '<script>x</script>' }
     const html = healthCard(view({ last: failed }), BEATS, NOW)
     expect(html).toContain('وفشلت محاولةٌ قبل ساعتين: &lt;script&gt;x&lt;/script&gt;')
@@ -67,10 +67,10 @@ describe('healthCard (D-321)', () => {
   })
 })
 
-describe('«هل الآلة تعمل؟» والنسخة (مراجعة D-321)', () => {
+describe('«هل النشر يعمل؟» والنسخة (مراجعة D-321)', () => {
   it('النسخةُ بلا دلوٍ خاصّ تُرسم «لا تعمل بعد» محايدةً لا «في موعدها» — وما سواها من `skipped` كما كان', () => {
     const html = machineCard(pulses([
-      { job: 'backup', at: ago(2), outcome: 'skipped', detail: 'لا دلو خاصّ مربوط بعد — بابُه في «ما عليك»' },
+      { job: 'backup', at: ago(2), outcome: 'skipped', detail: 'لا دلو خاصّ مربوط بعد — بابُه في «مهامّك»' },
       { job: 'dispatch', at: ago(0.1), outcome: 'skipped', detail: 'موقوف مؤقّتًا' },
     ], NOW), NOW)
     const row = (label: string) => html.split('<li').find((li) => li.includes(label)) ?? ''
@@ -84,7 +84,7 @@ describe('«هل الآلة تعمل؟» والنسخة (مراجعة D-321)', (
 })
 
 describe('«الضبط» يرسمها للمالك (D-321)', () => {
-  it('بطاقةٌ بلا قياسٍ على قاعدةٍ فارغة، تحت «هل الآلة تعمل؟»', async () => {
+  it('بطاقةٌ بلا قياسٍ على قاعدةٍ فارغة، تحت «هل النشر يعمل؟»', async () => {
     const env = {
       SADA_ENV: 'staging', PUBLIC_BASE_URL: 'https://sada2.basserh.com', DRIVE_FOLDER_ID: 'f', DB: fakeDb(), KV: fakeKv(),
       TOKEN_ENC_KEY: toBase64(crypto.getRandomValues(new Uint8Array(32))), ADMIN_TOKEN: 'Yk3pQ9vX2mLsA7nR4tWfZ8cB6dH1jG0e',

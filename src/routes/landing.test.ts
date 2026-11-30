@@ -6,6 +6,7 @@ import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { fakeDb, fakeKv } from '../test/fakes'
 import { app } from '../index'
+import { landingPage } from './landing'
 
 const TOKEN = 'landing-admin-token-landing-admin-token'
 let env: Record<string, unknown>
@@ -28,7 +29,8 @@ describe('صفحة الهبوط على الجذر (D-193)', () => {
     const r = await app.request('/', {}, env)
     expect(r.status).toBe(200)
     const html = await r.text()
-    expect(html).not.toMatch(/btn-primary/)
+    // ‏‏وزرٌّ أوّليٌّ واحد «ابدأ» في الشاشة الأولى (D-457) — والموقعُ كلُّه بعده كما هو، و«ادخل» رابطٌ ثانويّ
+    expect(html.match(/btn-primary/g)?.length).toBe(1)
     expect(html).toContain('<a class="tap site-enter" href="/panel">ادخل</a>')
     for (const p of ['LinkedIn', 'X', 'YouTube', 'TikTok', 'Instagram']) expect(html).toContain(`aria-label="${p}"`)
     for (const s of ['Login Kit', 'Content Posting API', 'video.upload', 'href="/about"', 'href="/contact"', 'href="/en"', 'og:title'])
@@ -80,5 +82,32 @@ describe('صفحة الهبوط على الجذر (D-193)', () => {
   it('وكعكة قديمة لا جلسة خلفها ترى الصفحة لا حلقة تحويل', async () => {
     const r = await app.request('/', { headers: { Cookie: '__Host-sada_session=gone' } }, env)
     expect(r.status).toBe(200)
+  })
+})
+
+describe('الهبوطُ بلقطةٍ وثلاث خطوات و«ابدأ» (D-457)', () => {
+  it('زرٌّ أوّليٌّ واحد «ابدأ»، ولقطةُ اللوحة من «/a/» ببصمتها، وثلاثُ خطواتٍ برسومها — والوثيقتان باقيتان', async () => {
+    const html = landingPage('n')
+    expect(html.match(/btn-primary/g)?.length).toBe(1)
+    expect(html).toMatch(/<a class="btn btn-primary btn-lg" href="\/panel"><span>ابدأ<\/span><\/a>/)
+    expect(html).toMatch(/<img src="\/a\/shot\.[0-9a-f]{8}\.webp" width="1200" height="750" alt="[^"]+"/)
+    expect(html).toContain('كيف يعمل في ثلاث خطوات')
+    expect(html.match(/class="ob-art" src="\/a\/ob-/g)?.length).toBe(3)
+    expect(html).toContain('data-surface="onboard"')
+    expect(html).toContain('<span class="glyph site-mark" aria-hidden="true">')
+    expect(html).toMatch(/class="site-brand"[^>]*><svg class="wordmark"/)
+    for (const href of ['/privacy', '/terms', '/contact', '/about']) expect(html).toContain('href="' + href + '"')
+    expect(html).not.toMatch(/src="https?:/)
+  })
+
+  it('اللقطةُ تُخدَم WebP بتخبئة سنة، وبصمةٌ خاطئة ‏404', async () => {
+    const path = /src="(\/a\/shot\.[0-9a-f]{8}\.webp)"/.exec(landingPage('n'))?.[1] ?? ''
+    const res = await app.request(path, {}, { DB: fakeDb(), KV: fakeKv() })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('image/webp')
+    expect(res.headers.get('Cache-Control')).toContain('immutable')
+    const bytes = new Uint8Array(await res.arrayBuffer())
+    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('WEBP')
+    expect((await app.request('/a/shot.00000000.webp', {}, { DB: fakeDb(), KV: fakeKv() })).status).toBe(404)
   })
 })

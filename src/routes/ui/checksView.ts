@@ -75,7 +75,7 @@ export function rulesScreen(r: ScheduleRules, canEdit: boolean): string {
       <div class="row">
         ${num('pr-x', 'cap_x', 'سقف X في اليوم', r.platformCaps['x'] ?? 3, 1, 20)}
         ${num('pr-li', 'cap_linkedin', 'سقف LinkedIn في اليوم', r.platformCaps['linkedin'] ?? 2, 1, 20)}
-        ${num('pr-total', 'daily_total', 'الحمل اليوميّ الكلّيّ', r.dailyTotalCap, 1, 40)}
+        ${num('pr-total', 'daily_total', 'أقصى منشوراتٍ في اليوم', r.dailyTotalCap, 1, 40)}
       </div>
       <div class="row">
         ${num('pr-gap', 'min_gap', 'الفاصل الأدنى بالدقائق', r.minGapMinutes, 0, 720)}

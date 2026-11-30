@@ -2,7 +2,7 @@
  * الصفحةُ الرئيسيّة — **الرحلةُ أوّلًا لا الدفتر** (D-177).
  *
  * كانت «نظرة عامّة» تفتح على المال وصحّة الدورات: أربعةُ أرقامِ إنفاقٍ وتحليل،
- * ثمّ رسمُ الإنفاق، ثمّ «هل الآلةُ تعمل؟». والرحلةُ نفسُها (مصدرٌ ← مسوّدةٌ ←
+ * ثمّ رسمُ الإنفاق، ثمّ «هل النشر يعمل؟». والرحلةُ نفسُها (مصدرٌ ← مسوّدةٌ ←
  * صورةٌ ← اعتمادٌ ← موعدٌ ← نشرٌ ← نتائج) لم تكن في شاشةٍ واحدة: قائمةُ اليوم
  * الأوّل تختفي بعد أوّل مسوّدة، و«ما تطلبه» في صفحة المنصّة وحدها. فقال المالك:
  * «لا أستطيع أن أجد المراحل».
@@ -108,6 +108,25 @@ export async function journeyCounts(db: Db, org: string, now: Date, periods: rea
   }
 }
 
+/**
+ * ‏**هل جُدول شيءٌ قطّ؟** (D-449): في الطابور أو نُشر أو فشل بعد موعده. قبله لا دورةَ إرسالٍ تعني شيئًا للمالك،
+ * ‏فتنبيهاتُ التشغيل تنتظره.
+ */
+export function everScheduled(counts: JourneyCounts): boolean {
+  return total(counts, 'queued') + total(counts, 'published') + total(counts, 'failed') > 0
+}
+
+/**
+ * ‏‏ومثلُه بسطرٍ واحد لكلّ لوح (D-450): EXISTS على المنشورات، لا عدٌّ ولا نافذة.
+ */
+export async function everScheduledPost(db: Db, org: string): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT EXISTS (SELECT 1 FROM posts WHERE org_id = ? AND status IN ('queued', 'published', 'failed')) AS hit`)
+    .bind(org)
+    .first<{ hit: number }>()
+  return (row?.hit ?? 0) === 1
+}
+
 /** مجموعُ حالٍ على المنصّات كلّها. */
 export function total(counts: JourneyCounts, key: Exclude<keyof PlatformCounts, 'nextAt' | 'recentFailed'>): number {
   return Object.values(counts.perPlatform).reduce((n, p) => n + p[key], 0)
@@ -180,6 +199,13 @@ export interface HomeFacts {
   readonly scheduled?: readonly { readonly platform: string; readonly at: string }[]
   /** متى كُتب كلُّ منشورٍ من الستّين المرسومة (UTC) — لأعمدة الأيّام (D-265). */
   readonly written?: readonly string[]
+  /**
+   * ‏**تنبيهاتُ التشغيل صامتة** (D-449): لغير المدير، أو قبل أوّل منشورٍ مجدول. «النشر المجدول متوقّف» لا معنى له
+   * ‏ولا شيءَ مجدول، ولا يملك غيرُ المدير إصلاحَه — فلا يفتح اليومُ الأوّل على إنذار.
+   */
+  readonly opsQuiet?: boolean
+  /** ‏‏خطّةٌ موضوعة (D-455) — الخطوةُ الثالثة من البدء. غائبةٌ حين لا تُحمَّل الخطّةُ مع الحقائق. */
+  readonly planSet?: boolean
 }
 
 export type StepState = 'done' | 'now' | 'waiting' | 'failed'
@@ -341,7 +367,7 @@ function stalledDispatch(pulses: readonly Pulse[]): Pulse | null {
  * حبّةُ النظام في الرأس — **من النبض لا من مفتاح الإيقاف وحده**.
  *
  * كانت `paused ? 'موقوف' : 'يعمل'`، فبقيت خضراءَ والدوراتُ متوقّفةٌ منذ ثلاثة
- * أيّام، والإشارةُ الوحيدةُ في بطاقة «هل الآلةُ تعمل؟» على بُعد ثلاث شاشات.
+ * أيّام، والإشارةُ الوحيدةُ في بطاقة «هل النشر يعمل؟» على بُعد ثلاث شاشات.
  * و`tone` صنفُ الحبّة: `on` و`off` (برتقاليّ) و`bad`.
  */
 export function systemPill(paused: boolean, pulses: readonly Pulse[]): { readonly tone: 'on' | 'off' | 'bad'; readonly text: string } {
@@ -416,7 +442,7 @@ export function nextAction(f: HomeFacts, now: Date = new Date()): NextAction {
    * ‏والإرسالُ المتوقّف قبل الفشل: الفشلُ يُرى بسببه، والتوقّفُ صامت — كانت الحبّةُ
    * ‏خضراءَ و«خطوتك التالية» كما هي ودوراتُ النشر متوقّفةٌ منذ ثلاثة أيّام
    */
-  const stall = stalledDispatch(f.pulses)
+  const stall = f.opsQuiet === true ? null : stalledDispatch(f.pulses)
   if (stall !== null) {
     const when = stall.beat === null ? '' : relativeTime(stall.beat.at, now)
     return {
@@ -424,7 +450,7 @@ export function nextAction(f: HomeFacts, now: Date = new Date()): NextAction {
       text: stall.state === 'failed'
         ? `النشر المجدول متوقّف — فشل الإرسال آخر مرّة${when === '' ? '' : ` (${when})`}، فلا يخرج منشور في موعده.`
         : `النشر المجدول متوقّف — آخر مرّة عمل فيها الإرسال ${when}، فلا يخرج منشور في موعده.`,
-      label: 'افحص الآلة', href: '#machine', step: 'publish',
+      label: 'أصلح النشر', href: '#machine', step: 'publish',
     }
   }
   // ‏وفشلُ الأسبوع وحده: القديمُ يبقى بسببه وزرِّ إعادته في صفحة منصّته، ولا يحجب كلَّ فعلٍ بعده
@@ -511,28 +537,48 @@ export function nextAction(f: HomeFacts, now: Date = new Date()): NextAction {
 
 
 /**
- * ‏**قائمةُ البدء «1 من 3»** (خطّة التصميم 5.5 «أوّل تشغيل» · D-326): اربط أوّل حساب، ثمّ أضف ما يُكتب منه، ثمّ اعتمد أوّل
- * ‏منشور. كانت الرئيسيّةُ الخالية «خطوتُك التالية» وحدَها، ولا يرى المالكُ أين هو من البدء ولا كم بقي. **وتُحسب من الحقائق نفسِها**
- * ‏فلا عمودَ ولا علامةَ تُخزَّن: الخطوةُ تتمّ بوقوعها، والقائمةُ تختفي حين تكتمل.
+ * ‏**البدءُ الموجَّه في ثلاث خطوات** (D-455، بدل قائمة D-326): اربط قناة، ثمّ اكتب أوّل منشورٍ واعتمده، ثمّ ضع خطّةَ الشهر —
+ * ‏الخطواتُ الثلاث التي يقولها السوقُ «إعدادًا» (تقرير الانطباع الأوّل §٤ ‏١). كانت الثانيةُ «أضف ما يُكتب منه» وحدَها، فتتمّ
+ * ‏بمصدرٍ في Drive ولم يُكتب حرف؛ وصارت الكتابةُ والاعتمادُ خطوةً واحدة (الكتابةُ وسيلةٌ والاعتمادُ ثمرتُها)، ودخلت الخطّةُ ثالثة:
+ * ‏محورُ المنصّة (D-289) ولم يكن البدءُ يذكرها. **وتُحسب من الحقائق نفسِها** فلا عمودَ ولا علامةَ تُخزَّن: الخطوةُ تتمّ بوقوعها،
+ * ‏والبطاقةُ تختفي حين تكتمل.
  *
  * ‏**ومن نشر مرّةً لا يعود إلى البدء** (أو فشل نشرُه: الفشلُ بعد اعتمادٍ وموعد) ولو انقطعت حساباتُه بعدها — تلك يقولها الشريطُ
- * ‏و«خطوتك التالية»، لا قائمةُ أوّلِ يوم. و«المادّة» مصدرٌ في Drive أو أيُّ منشورٍ كُتب (من فكرةٍ بلا مصدر، أو من مقطع).
+ * ‏و«خطوتك التالية»، لا بطاقةُ أوّلِ يوم. و`planSet` غائبًا (حقائقُ لم تُحمَّل معها الخطّة) يُعدّ تامًّا: لا يُطلب ما لا يُرى.
  */
 export interface FirstRun {
-  readonly steps: readonly { readonly key: 'link' | 'material' | 'approve'; readonly done: boolean }[]
+  readonly steps: readonly { readonly key: 'link' | 'approve' | 'plan'; readonly done: boolean }[]
   /** أوّلُ ما لم يتمّ (من الصفر). */
   readonly current: number
+  /** ‏كُتب شيءٌ ولم يُعتمَد بعد — فالخطوةُ الثانية «اعتمد» لا «اكتب». */
+  readonly written: boolean
 }
 
 export function firstRun(f: HomeFacts): FirstRun | null {
   if (total(f.counts, 'published') + total(f.counts, 'failed') > 0) return null
   const approved = total(f.counts, 'approved') + total(f.counts, 'queued')
-  const written = total(f.counts, 'draft') + approved
   const steps = [
     { key: 'link' as const, done: f.channels.some((c) => c.accounts.length > 0) },
-    { key: 'material' as const, done: f.sources.total > 0 || written > 0 },
     { key: 'approve' as const, done: approved > 0 },
+    { key: 'plan' as const, done: f.planSet ?? true },
   ]
   const current = steps.findIndex((s) => !s.done)
-  return current < 0 ? null : { steps, current }
+  return current < 0 ? null : { steps, current, written: total(f.counts, 'draft') > 0 }
+}
+
+/**
+ * ‏**لحظةُ أوّل اعتماد** (D-455): بعد أن يعتمد المالكُ أوّلَ منشورٍ وقبل أن يُنشر شيء — «سيُنشر غدًا 9:00 على LinkedIn»، من أقرب
+ * ‏موعدٍ مجدول بتوقيت المالك. ومعتمَدٌ بلا موعدٍ يُقال كذلك («اعتُمد — اختر موعده»): لا يُعِد بموعدٍ لم يُضرب. ولا لحظةَ قبل الاعتماد
+ * ‏ولا بعد أوّل نشر: هي جسرُ ما بينهما، تبقى ما بقي البدءُ ناقصًا.
+ */
+export interface FirstWin {
+  readonly platform: string | null
+  /** ‏أقربُ موعدٍ مجدول (UTC بصيغة SQLite) — أو لا موعدَ بعد. */
+  readonly at: string | null
+}
+
+export function firstWin(f: HomeFacts, run: FirstRun | null): FirstWin | null {
+  if (run === null || !run.steps[1]!.done) return null
+  const next = [...(f.scheduled ?? [])].sort((a, b) => a.at.localeCompare(b.at))[0]
+  return next === undefined ? { platform: null, at: null } : { platform: next.platform, at: next.at }
 }

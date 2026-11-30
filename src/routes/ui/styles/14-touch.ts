@@ -155,7 +155,7 @@ export const TOUCH = `/* ══════════════════�
 .np-bar b{font-weight:400; font-variant-numeric:tabular-nums}
 .np-bar-li{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-block-start:var(--bd-soft);
   padding-block-start:var(--s-2); margin-inline:var(--s-2)}
-.np-bar-li span{justify-content:center; font-weight:600; min-width:0; flex-wrap:wrap; text-align:center}
+.np-bar-li span{justify-content:center; font-weight:600; min-width:0; overflow-wrap:anywhere; flex-wrap:wrap; text-align:center}
 .np-x{max-inline-size:var(--np-w-x); display:grid; grid-template-columns:var(--s-10) minmax(0,1fr); gap:var(--s-3);
   padding:var(--s-3) var(--s-4)}
 .np-x .np-av{inline-size:var(--s-10); block-size:var(--s-10)}

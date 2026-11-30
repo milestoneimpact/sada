@@ -18,7 +18,7 @@ import type { PlanImageStyle } from '../../lib/plan/prompt'
 import { generateForPost } from '../../lib/image/job'
 import { autoImageRoom } from '../../lib/image/auto'
 import { reviewModel, addItem, delayItem, dropItem, moveItem, pinPlan, settlePlan, undoItem } from '../../lib/plan/review'
-import { PLAN_REVIEW_SCRIPT, planReviewScreen, planSheet, SHARE_LINK_SCRIPT, shareLinkBox, weekOfDay } from '../ui/planReviewView'
+import { reviewScriptTag, planReviewScreen, planSheet, SHARE_LINK_SCRIPT, shareLinkBox, weekOfDay } from '../ui/planReviewView'
 import { postEditScreen } from '../ui/postEditView'
 import { COUNT_SCRIPT } from '../ui/scripts'
 import { vtName } from '../ui/parts'
@@ -49,7 +49,7 @@ import { PLAN_NEW_SCRIPT, planNewScreen } from '../ui/planNewView'
 import { taskReadyAlone } from './home'
 import { allows, SPEND_LOCKED, SPEND_ROLE } from '../../lib/access'
 import { seatedIdeaPosts } from '../../lib/plan/seatedWrite'
-import { counted, NOUNS, money } from '../../lib/format'
+import { counted, NOUNS, money, monthLabel } from '../../lib/format'
 import { platformLabel } from '../../lib/oauth/providers'
 import { estimateLine, estimatePlan, unitCosts } from '../../lib/estimate'
 import { buildEstimateLine, estimateBuild } from '../../lib/buildCost'
@@ -474,9 +474,9 @@ plan.post('/panel/plan/approve-all', async (c) => {
     text: sayDecided('اعتُمد', done.done, [], done.failed) + (settled === null ? '' : ' ' + saySettled(settled)),
   })
   // ‏وبعد اعتماد الخطّة كلِّها من المراجعة تنتقل إلى المتابعة (ابنِ ← راجع ← اعتمد ← تابع)
-  // ‏ومن التيّار إليه (D-386)
+  // ‏ومن جدول النشر إليه (D-386)
   if (gate.form.get('back') === 'feed') return feedNext(gate.form, '')
-  // ‏ومن المراجعة إلى التيّار حين لا فشل (D-388: لا «متابعة»)، وإلى المراجعة حين تعثّر شيء
+  // ‏ومن المراجعة إلى جدول النشر حين لا فشل (D-388: لا «متابعة»)، وإلى المراجعة حين تعثّر شيء
   return c.redirect(gate.form.get('back') === 'review' ? (done.failed.length === 0 ? '/panel/feed' : '/panel/plan/review') : '/panel/client', 303)
 })
 
@@ -771,12 +771,12 @@ plan.get('/panel/plan/review', async (c) => {
   const checked = planChecks(await reviewCheckInput(c.env.DB, org, model, await storedZone(c.env.DB), new Date()), await readRules(c.env.DB, org))
   const strip = checksStrip({ findings: checked, planId: current.id, w: c.req.query('w') ?? '', canFix: allows(session.record.role ?? 'owner', 'publisher') })
   const body = pkgBadge + strip + planReviewScreen(model, zone ?? null, { week: c.req.query('w') ?? null, now: new Date(), orgName: orgRow?.name ?? 'خطّتي', authors, share, verdicts,
-    filter: { only: c.req.query('only') ?? null, day: c.req.query('d') ?? null }, seatedIdeas: (await seatedIdeaPosts(c.env.DB, org, current.id)).length }) +
+    filter: { only: c.req.query('only') ?? null, day: c.req.query('d') ?? null }, cal: c.req.query('cal') ?? null, add: c.req.query('add') ?? null, seatedIdeas: (await seatedIdeaPosts(c.env.DB, org, current.id)).length }) +
     (flash === null ? '' : flash.link !== undefined ? shareLinkBox(flash.text, flash.link)
       : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
   return page((nonce) =>
-    soloPage('صدى — راجع الخطّة', { href: panelHref('posts'), label: 'المنشورات', at: '/panel/plan/review' }, injectCsrf(body, session.record.csrf), nonce,
-      PLAN_REVIEW_SCRIPT + (flash?.link === undefined ? '' : SHARE_LINK_SCRIPT), buildCommands({ onPanel: false }), soloNav('plan')),
+    soloPage('صدى — راجع الخطّة', { href: panelHref('posts'), label: 'المنشورات', at: '/panel/plan/review' }, injectCsrf(body, session.record.csrf) + reviewScriptTag(nonce), nonce,
+      flash?.link === undefined ? '' : SHARE_LINK_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
 })
 
@@ -794,17 +794,17 @@ const weekOf = (form: FormData): string => {
 }
 
 /**
- * ‏**ومن التيّار إلى البطاقة التالية التي تنتظر** (D-417): حقلُ `next` يملؤه التيّارُ بترتيب `awaitingIds`، فيُعتمَد
+ * ‏**ومن جدول النشر إلى البطاقة التالية التي تنتظر** (D-417): حقلُ `next` يملؤه جدولُ النشر بترتيب `awaitingIds`، فيُعتمَد
  * ‏أسبوعٌ بلا فقد الموضع. ولا يُكتب في العنوان إلّا معرّفٌ بنمط `vtName` (`toFeed` يفحصه)، وما سواه إلى البطاقة نفسِها.
  */
 const feedNext = (form: FormData, id: string): Response => {
   const next = String(form.get('next') ?? '')
   if (POST_ID.test(next)) return toFeed(next)
-  // ‏وما ليس على بطاقةٍ (اعتمادُ الكلّ) يعود إلى رأس التيّار كما كان
+  // ‏وما ليس على بطاقةٍ (اعتمادُ الكلّ) يعود إلى رأس جدول النشر كما كان
   return id === '' ? new Response(null, { status: 303, headers: { Location: '/panel/feed' } }) : toFeed(id)
 }
 
-/** العودةُ إلى البطاقة نفسِها في أسبوعها، لا إلى رأس الصفحة — ومن التيّار (D-386) إلى بطاقته فيه. */
+/** العودةُ إلى البطاقة نفسِها في أسبوعها، لا إلى رأس الصفحة — ومن جدول النشر (D-386) إلى بطاقته فيه. */
 const toCard = (form: FormData, anchor = true): Response => {
   if (form.get('back') === 'feed') return feedNext(form, String(form.get('post') ?? ''))
   const index = form.get('index')
@@ -812,7 +812,7 @@ const toCard = (form: FormData, anchor = true): Response => {
 }
 
 /**
- * **«المتابعة» صارت التيّار** (D-388): كانت الشاشةَ الرابعة (ابنِ ← راجع ← اعتمد ← تابع) تجمع ما جُدول ونُشر من الخطّة، والتيّارُ
+ * **«المتابعة» صارت جدول النشر** (D-388): كانت الشاشةَ الرابعة (ابنِ ← راجع ← اعتمد ← تابع) تجمع ما جُدول ونُشر من الخطّة، وجدولُ النشر
  * يفعله لكلّ المنشورات بموعده ونتيجته. فالمسارُ يحوّل إليه (303) للروابط المحفوظة.
  */
 plan.get('/panel/plan/follow', (c) => c.redirect('/panel/feed', 303))
@@ -1068,7 +1068,7 @@ plan.post('/panel/plan/month/approve', async (c) => {
   const settled = await schedulePlan(c.env.DB, org, fresh, now, blocked, only === undefined ? undefined : new Set(only))
   await record(c.env.DB, { actor: 'panel', action: 'plan.month.approve', target: stored.id, detail: 'v' + String(done.version) + ':' + String(settled.scheduled) }, c.req.raw)
   const held = settled.skipped.length
-  // ‏بجملة D-384: ما اعتُمد وما بقي بلا موعدٍ وسببُه — ثمّ التيّارُ (D-387) حيث يُرى المجدولُ في مواعيده
+  // ‏بجملة D-384: ما اعتُمد وما بقي بلا موعدٍ وسببُه — ثمّ جدولُ النشر (D-387) حيث يُرى المجدولُ في مواعيده
   await setFlash(c.env, c.req.raw, {
     kind: held === 0 ? 'ok' : 'warn',
     // ‏والفرزُ يُقال بعدده (مراجعة D-425): ما اعتُمد منه هو ما جُدول، لا ما في الخطّة كلِّها
@@ -1160,8 +1160,8 @@ plan.get('/panel/plan/month', async (c) => {
     prev: prevPeriod(period), next: nextPeriod(period),
     cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
   })
-  // ‏وتقويمُ الشهر عرضٌ ثانٍ يُبلَغ من رأس التيّار (D-388)، فرافدتُه تعلِّم التيّارَ أبًا
-  return page((nonce) => soloPage('صدى — شهر ' + period, { href: '/panel/feed', label: 'التيّار' }, injectCsrf(body, session.record.csrf), nonce,
+  // ‏وتقويمُ الشهر عرضٌ ثانٍ يُبلَغ من رأس جدول النشر (D-388)، فرافدتُه تعلِّم جدولَ النشر أبًا
+  return page((nonce) => soloPage('صدى — شهر ' + monthLabel(period), { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('plan')))
 })
 
@@ -1347,7 +1347,7 @@ plan.post('/panel/plan/review/bulk', async (c) => {
     kind: failed.length === 0 ? 'ok' : done === 0 ? 'bad' : 'warn',
     text: sayDecided(verb, done, already, failed) + tail,
   })
-  // ‏والاعتمادُ يهبط في التيّار (D-387)؛ والتأخيرُ والحذفُ يبقيان في الورشة
+  // ‏والاعتمادُ يهبط في جدول النشر (D-387)؛ والتأخيرُ والحذفُ يبقيان في الورشة
   if (act === 'approve' && f.get('back') === 'feed') return feedNext(f, '')
   f.delete('back')
   return toCard(f, false)
@@ -1622,7 +1622,7 @@ plan.get('/panel/plan/build.json', async (c) => {
 /**
  * **«الخطّة» غلافُ الورشة** (D-388، بعد D-289 · D-327): المسارُ يحوّل إلى المراجعة `/panel/plan/review` — وهي التي تردّ إلى
  * «خطّة جديدة» حين لا خطّة. وبناءٌ يجري يفتح شاشتَه (D-332) فلا تُرى خطّةٌ قديمةٌ والجديدةُ تُبنى. والخطّةُ ورشةٌ لا وجهةَ
- * رافدة: بابُها «ورشة الخطّة» في رأس التيّار و«افتح الخطّة» على ما يُكتب.
+ * رافدة: بابُها «ورشة الخطّة» في رأس جدول النشر و«افتح الخطّة» على ما يُكتب.
  */
 plan.get('/panel/plan', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
@@ -1654,7 +1654,7 @@ plan.get('/panel/plan/post/:id', async (c) => {
     id: row.id, platform: row.platform, text: row.text, scheduledAt: row.scheduled_at, rev: row.rev, edited: row.edited_in_sada === 1,
     stage: stageOf(row, new Date()), role: session.record.role ?? 'owner', history, media,
   }, zone ?? null) + (flash === null ? '' : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
-  return page((nonce) => soloPage('صدى — تعديل المنشور', { href: '/panel/feed#' + vtName(row.id), label: 'التيّار' }, injectCsrf(body, session.record.csrf), nonce,
+  return page((nonce) => soloPage('صدى — تعديل المنشور', { href: '/panel/feed#' + vtName(row.id), label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
     COUNT_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')))
 })
 

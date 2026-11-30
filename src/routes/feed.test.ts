@@ -1,5 +1,5 @@
 /**
- * **التيّار** (D-386): العرضُ بكلّ حال، وترتيبُ القسمين، والمنطقةُ (06:00Z تُقرأ 9:00 ص بالرياض)، والاعتمادُ من البطاقة يعود
+ * **جدول النشر** (D-386): العرضُ بكلّ حال، وترتيبُ القسمين، والمنطقةُ (06:00Z تُقرأ 9:00 ص بالرياض)، والاعتمادُ من البطاقة يعود
  * إليها بإشعاره والبطاقةُ مجدولة، والقارئُ يرى بلا أزرار، و«اعتمد كلّ ما ينتظر» يمضي بالخطّة ويعود.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -48,14 +48,14 @@ const form = (fields: Record<string, string>): FormData => {
   return f
 }
 
-describe('التيّار (D-386)', () => {
+describe('جدول النشر (D-386)', () => {
   it('بطاقةٌ لكلّ حال، و«ما سيُنشر» قبل «الآن» قبل «ما نُشر»، والمجدولُ 06:00Z يُقرأ 9:00 ص بالرياض', async () => {
     const { cookie } = await session()
     const res = await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('<h1>التيّار</h1>')
-    // ‏بابُ «منشور جديد» واحدٌ في التيّار: رأسُه يحمله، فلا يُكرَّر في رأس الصفحة (D-420)
+    expect(html).toContain('<h1>جدول النشر</h1>')
+    // ‏بابُ «منشور جديد» واحدٌ في جدول النشر: رأسُه يحمله، فلا يُكرَّر في رأس الصفحة (D-420)
     expect(html.match(/<summary[^>]*>[^]*?منشور جديد/g)?.length ?? 0).toBeLessThanOrEqual(1)
     expect(html).not.toContain('data-tb-new')
     expect(html).toContain('ينتظر اعتمادك')
@@ -83,7 +83,7 @@ describe('التيّار (D-386)', () => {
     // ‏وزرٌّ أوّليٌّ واحد في الرأس: كلُّ ما ينتظر من الخطّة فاعتمادُها
     expect(html).toContain('action="/panel/plan/approve-all"')
     expect(html).toContain('اعتمد كلّ ما ينتظر (1)')
-    // ‏والرافدةُ تعلّم التيّار
+    // ‏والرافدةُ تعلّم جدول النشر
     expect(html).toContain('href="/panel/feed" data-bar aria-current="page"')
     // ‏وبابُ «منشورات جديدة» ثانويٌّ بجوار الاعتماد (D-387)، و«ورشة الخطّة» رابطٌ صغير
     expect(html).toContain('href="/panel/new"')
@@ -91,7 +91,7 @@ describe('التيّار (D-386)', () => {
     expect(html).not.toContain('اعتمد فقط')
   })
 
-  it('«اعتمد» على بطاقةٍ تنتظر يجدولها في موعد بندها ويعود إلى بطاقتها في التيّار بإشعاره — فتصير مجدولة', async () => {
+  it('«اعتمد» على بطاقةٍ تنتظر يجدولها في موعد بندها ويعود إلى بطاقتها في جدول النشر بإشعاره — فتصير مجدولة', async () => {
     const { cookie, csrf } = await session()
     const res = await app.request('/panel/plan/review/approve', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', post: '0a1b2c3d-0001-4000-8000-000000000001', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(res.status).toBe(303)
@@ -107,7 +107,7 @@ describe('التيّار (D-386)', () => {
     expect(html).not.toContain('action="/panel/plan/approve-all"')
   })
 
-  it('«اعتمد كلّ ما ينتظر» من التيّار يعود إليه، و«اعتمد المحدّد» حين يخالط مسوّداتِ الخطّة غيرُها', async () => {
+  it('«اعتمد كلّ ما ينتظر» من جدول النشر يعود إليه، و«اعتمد المحدّد» حين يخالط مسوّداتِ الخطّة غيرُها', async () => {
     db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0005-4000-8000-000000000005', 'linkedin', 'text', '${TEXT} بنفسي', 'draft', 'k5', 'a1', '2026-01-02 10:00:00')`)
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
@@ -117,18 +117,31 @@ describe('التيّار (D-386)', () => {
     const one = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0005-4000-8000-000000000005', do: 'approve', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(one.headers.get('Location')).toBe('/panel/feed#f-0a1b2c3d-0005-4000-8000-000000000005')
     expect(db.raw.prepare("SELECT status FROM posts WHERE id = '0a1b2c3d-0005-4000-8000-000000000005'").get()).toEqual({ status: 'approved' })
+    // ‏‏ومن الرئيسيّة والبدءُ لم يكتمل (D-455): إلى بطاقة البدء، ولحظةُ أوّل اعتمادٍ مرسومةٌ هناك
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0006-4000-8000-000000000006', 'linkedin', 'text', '${TEXT} مرّة', 'draft', 'k6', 'a1', '2026-01-02 10:00:00')`)
+    const home = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0006-4000-8000-000000000006', do: 'approve', back: 'home' }), headers: { Cookie: cookie } }, env)
+    // ‏‏والخطّةُ موضوعةٌ فالاعتمادُ أتمّ البدءَ ولا بطاقةَ تُرسم (D-458): إلى بطاقة المنشور، لا مرساةٍ ميّتة
+    expect(home.headers.get('Location')).toBe('/panel#s-0a1b2c3d-0006-4000-8000-000000000006')
     const f = form({ _csrf: csrf, id: '0a1b2c3d-0001-4000-8000-000000000001', back: 'feed' })
     const all = await app.request('/panel/drafts/approve-many', { method: 'POST', body: f, headers: { Cookie: cookie } }, env)
     expect(all.headers.get('Location')).toBe('/panel/feed#feed')
     const res = await app.request('/panel/plan/approve-all', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(res.headers.get('Location')).toBe('/panel/feed')
+    // ‏وبلا خطّةٍ تبقى بطاقةُ البدء ولحظتُها، فإليها
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0007-4000-8000-000000000007', 'linkedin', 'text', '${TEXT} ثالثة', 'draft', 'k7', 'a1', '2026-01-02 10:00:00'), ('0a1b2c3d-0008-4000-8000-000000000008', 'linkedin', 'text', '${TEXT} رابعة', 'draft', 'k8', 'a1', '2026-01-02 10:00:00')`)
+    db.raw.exec(`UPDATE posts SET plan_id = NULL; DELETE FROM plans`)
+    const first = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0007-4000-8000-000000000007', do: 'approve', back: 'home' }), headers: { Cookie: cookie } }, env)
+    expect(first.headers.get('Location')).toBe('/panel#first-run')
+    // ‏والرفضُ من الرئيسيّة إلى بطاقة المسوّدة لا إلى بطاقة البدء
+    const no = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0008-4000-8000-000000000008', do: 'reject', back: 'home' }), headers: { Cookie: cookie } }, env)
+    expect(no.headers.get('Location')).toBe('/panel#d-0a1b2c3d-0008-4000-8000-000000000008')
   })
 
   it('بعد «اعتمد» يعود التحويلُ إلى البطاقة التالية التي تنتظر بحقل «next»، وما ليس بنمط vtName يُترك (D-417)', async () => {
     db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, created_at) VALUES ('0a1b2c3d-0005-4000-8000-000000000005', 'linkedin', 'text', '${TEXT} بنفسي', 'draft', 'k5', 'a1', '2026-01-02 10:00:00')`)
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
-    // ‏الزرُّ يقول ما يفعل، والتيّارُ يملأ «next» لكلّ بطاقةٍ تنتظر
+    // ‏الزرُّ يقول ما يفعل، وجدولُ النشر يملأ «next» لكلّ بطاقةٍ تنتظر
     expect(html).toContain('اعتمد وجدوِل')
     expect(html).toContain('data-busy="يُعتمَد…"')
     expect(html.match(/name="next" value="[0-9a-f-]+"/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
@@ -138,11 +151,11 @@ describe('التيّار (D-386)', () => {
     expect(bad.headers.get('Location')).toBe('/panel/feed#f-0a1b2c3d-0001-4000-8000-000000000001')
   })
 
-  it('القارئُ يرى التيّار بلا زرّ اعتماد، ومن لا جلسةَ له يُردّ إلى الدخول', async () => {
+  it('القارئُ يرى جدول النشر بلا زرّ اعتماد، ومن لا جلسةَ له يُردّ إلى الدخول', async () => {
     db.raw.prepare("INSERT INTO members (email, role, orgs, invited_by) VALUES ('v@example.com', 'viewer', '*', 'owner')").run()
     const { cookie } = await session('v@example.com')
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
-    expect(html).toContain('<h1>التيّار</h1>')
+    expect(html).toContain('<h1>جدول النشر</h1>')
     expect(html).not.toContain('action="/panel/plan/review/approve"')
     expect(html).not.toContain('action="/panel/plan/approve-all"')
     expect(html).not.toContain('action="/panel/drafts/requeue"')
@@ -168,10 +181,10 @@ describe('التيّار (D-386)', () => {
 })
 
 /**
- * ‏**رأسُ التيّار بابُ كلّ شيء** (D-388): أوّليٌّ واحدٌ بحاله، و«منشور جديد ▾» ثانويٌّ بجوار «منشورات جديدة»، و«ورشة الخطّة»
+ * ‏**رأسُ جدول النشر بابُ كلّ شيء** (D-388): أوّليٌّ واحدٌ بحاله، و«منشور جديد ▾» ثانويٌّ بجوار «منشورات جديدة»، و«ورشة الخطّة»
  * ‏و«تقويم الشهر» حين تكون خطّة؛ و«افتح» على ما ليس من خطّةٍ يفتح بطاقتَه في لوح المنشورات؛ والقارئُ بلا أبواب.
  */
-describe('رأس التيّار بحالاته (D-388)', () => {
+describe('رأس جدول النشر بحالاته (D-388)', () => {
   const head = (html: string): string => html.slice(html.indexOf('<div class="row gap-2 fd-entry">'), html.indexOf('<div class="fd">'))
 
   it('ينتظر شيء: «اعتمد كلّ ما ينتظر» أوّليٌّ وحدَه أوّلًا، ثمّ «+ جديد» و«المزيد» قائمتان ثانويّتان (D-446)', async () => {

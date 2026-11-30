@@ -697,12 +697,24 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .rv-share > summary{list-style:none}
 .rv-share > summary::-webkit-details-marker{display:none}
 .rv-share[open]{flex-basis:100%; order:9; padding:var(--s-3); border:var(--bd-soft); border-radius:var(--r-control)}
-/* ‏حالُ المصغَّرة نقطةٌ بلونها، واسمُها نصٌّ لقارئ الشاشة بجانبها — اللونُ لا يقول وحدَه */
-.rv-st{flex:none; margin-inline-start:auto; width:var(--s-2); height:var(--s-2); border-radius:var(--r-pill); background:var(--ink-3)}
-.rv-mini[data-st=wait] .rv-st{background:var(--warn)}
-.rv-mini[data-st=set] .rv-st{background:var(--ok)}
-.rv-mini[data-st=done] .rv-st{background:var(--accent)}
-.rv-mini[data-st=bad] .rv-st{background:var(--bad)}
+/* ‏حالُ المصغَّرة (D-456): نقطةٌ بلونها وكلمتُها ظاهرةً بجانبها — اللونُ لا يقول وحدَه، والكلمةُ بحبر النصّ فتباينُها تباينُه في الثيمين */
+.rv-cal .rv-mini .rv-st{flex:none; margin-inline-start:auto; display:inline-flex; align-items:center; gap:var(--s-1); color:var(--ink-2); font-weight:600}
+.rv-st::before{content:""; width:var(--s-2); height:var(--s-2); border-radius:var(--r-pill); background:var(--ink-3)}
+.rv-mini[data-st=wait] .rv-st::before{background:var(--warn)}
+.rv-mini[data-st=set] .rv-st::before{background:var(--ok)}
+.rv-mini[data-st=done] .rv-st::before{background:var(--accent)}
+.rv-mini[data-st=bad] .rv-st::before{background:var(--bad)}
+.rv-cal .rv-mini .rv-mini-t{color:var(--ink); font-weight:400; font-size:var(--t-small); line-height:var(--lh-small)}
+/* ‏منظارُ التقويم (D-456): رابطان بشكل المقطع — الشهرُ والأسبوع */
+.rv-calv{display:inline-flex; gap:var(--s-0); padding:var(--s-0); margin-top:var(--s-3); background:var(--surface-2); border-radius:var(--r-control)}
+.rv-calv a{display:inline-flex; align-items:center; min-height:var(--tap); padding:0 var(--s-4); border-radius:var(--r-control); color:var(--ink-2); text-decoration:none; font-weight:600}
+.rv-calv a[aria-current]{background:var(--surface); color:var(--ink); box-shadow:var(--sh-1)}
+/* ‏واليومُ الفارغُ «+» هادئ: يظهر بحبرٍ خافت، ويقوى عند المرور والتركيز */
+.rv-cd-add{display:flex; align-items:center; justify-content:center; align-self:flex-end; margin-top:auto; min-width:var(--tap); min-height:var(--tap);
+  border-radius:var(--r-inline); color:var(--ink-2); text-decoration:none; font-size:var(--t-body); opacity:.7}
+.rv-cd-add:focus-visible{opacity:1; color:var(--accent); background:var(--surface)}
+@media (hover:hover){.rv-cd-add:hover{opacity:1; color:var(--accent); background:var(--surface)}}
+.rv-cd-w{display:none}
 @media(hover:hover){.rv-mini:hover{border-color:var(--field); color:var(--ink)}}
 /* ── لوحُ البطاقة (D-330): «<dialog>» بجانب الشاشة على العريض، وورقةٌ من الأسفل على الهاتف ── */
 .rv-sheet{position:fixed; inset-block:0; inset-inline:auto 0; margin:0; width:min(100%,30rem); max-width:none; height:100%; max-height:none; padding:0;
@@ -738,6 +750,8 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
   .rv-cal.is-board{display:flex; flex-direction:column}
   .rv-cal.is-board .rv-wd,.rv-cal.is-board .rv-cd:not(.is-on){display:none}
   .rv-cal.is-board .rv-cd{padding:var(--s-2); gap:var(--s-1)}
+  /* ‏وفي قائمة الهاتف اسمُ اليوم بجانب رقمه (D-456): «8 أحد» لا «8» وحدَه */
+  .rv-cal.is-board .rv-cd-w{display:inline; flex:1; margin-inline-start:var(--s-2); color:var(--ink-2)}
   .rv-sheet{inset-block:auto 0; inset-inline:0; width:100%; height:auto; max-height:92%; border-inline-start:0; border-top:var(--bd); border-radius:var(--r-sheet) var(--r-sheet) 0 0}
   /* ‏والمعاينةُ داخل بطاقةٍ أضيقُ من عرض المنصّة عند 320: شريطُ أفعال LinkedIn يفيض بـ2px بالخطّ الأكبر — فتأخذ من حشوة البطاقة */
   .rv-pv{margin-inline:calc(-1 * var(--s-3))}
@@ -784,7 +798,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .ph-kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr)); gap:var(--s-4); width:min(100%,36rem); margin-top:var(--s-4)}
 .ph-kpi{display:flex; flex-direction:column; gap:var(--s-0); padding-inline-start:var(--s-3); border-inline-start:var(--stroke) solid var(--line)}
 .ph-kpi b{font-size:var(--t-h2); line-height:var(--lh-h2); font-weight:600; font-variant-numeric:tabular-nums}
-.ph-kpi b em{font-style:normal; font-weight:400; font-size:var(--t-small); color:var(--ink-2)}
+.ph-kpi b em{font-style:normal; font-weight:400; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .ph-kpi span{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .ph-acts{display:flex; flex-wrap:wrap; gap:var(--s-2); margin-top:var(--s-4)}
 .pd-sec h2{margin:0 0 var(--s-4); font-size:var(--t-h2); line-height:var(--lh-h2); font-weight:600}
@@ -860,20 +874,33 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-page{max-width:var(--measure); margin:0 auto; padding:var(--s-6) var(--s-4) var(--s-16)}
 .cr-list{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-6)}
 .cr-item{display:grid; gap:var(--s-4); scroll-margin-block-start:var(--s-6)}
-.cr-foot{margin-top:var(--s-8); text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.cr-foot{margin:var(--s-8) 0 0; text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .cr-item[data-verdict="approve"]{border-inline-start:var(--s-1) solid var(--ok)}
 .cr-item[data-verdict="changes"]{border-inline-start:var(--s-1) solid var(--warn)}
 .cr-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2)}
 .cr-said{margin-inline-start:auto; font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--ink-2)}
 .cr-form{display:grid; gap:var(--s-3)}
 .cr-note{display:grid; gap:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
-.cr-note textarea{width:100%; font:inherit; font-size:var(--t-ui); line-height:var(--lh-ui); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
+.cr-note textarea{width:100%; font:inherit; font-size:var(--t-body); line-height:var(--lh-body); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
 .cr-acts{display:flex; flex-wrap:wrap; gap:var(--s-2)}
+.cr-all{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3)}
 .cr-hero{gap:var(--s-3)}
 .cr-brand{display:flex; align-items:center; gap:var(--s-3); font-size:var(--t-ui); line-height:var(--lh-ui)}
-.cr-mark{display:inline-grid; place-items:center; inline-size:var(--s-10); block-size:var(--s-10); flex:none; border-radius:var(--r-control); background:var(--ink); color:var(--surface); font-weight:600; font-size:var(--t-ui); line-height:1}
+.cr-mark{display:inline-grid; place-items:center; inline-size:var(--s-10); block-size:var(--s-10); flex:none; border-radius:var(--r-control); background:var(--ink); color:var(--surface); font-weight:600; font-size:var(--t-ui); line-height:var(--lh-ui)}
 .cr-powered{margin:var(--s-2) 0 0; text-align:center; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .cr-saved{margin:0 0 var(--s-4); padding:var(--s-3) var(--s-4); border-radius:var(--r-control); background:var(--ok-wash); color:var(--ink); font-weight:600}
+/* ‏‏منشورٌ واحدٌ في المرّة (D-457): «السابق» و«التالي» رابطان بقامة اللمس، والموضعُ بينهما؛ وسطرُ «لا تنشر الآن» هادئ؛
+   و«شكرًا» كتلةٌ برسم الاحتفاء وملخّصِ ما قيل — تحت «[data-surface="onboard"]» على الصفحة */
+.cr-pager{display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); margin:0 0 var(--s-3)}
+.cr-pg{display:inline-flex; align-items:center; gap:var(--s-1); min-block-size:var(--tap); min-inline-size:var(--tap); padding:0 var(--s-2); font-weight:600}
+.cr-pg svg{width:var(--icon-sm); height:var(--icon-sm); flex:none}
+.cr-pg-gap{min-inline-size:var(--tap)}
+.cr-pos{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); font-weight:600}
+.cr-not-now{margin:0 0 var(--s-4); padding:var(--s-2) var(--s-3); border-inline-start:var(--s-1) solid var(--accent); background:var(--surface-2); color:var(--ink); font-size:var(--t-small); line-height:var(--lh-small); border-radius:var(--r-control)}
+.cr-thanks{display:grid; justify-items:center; gap:var(--s-3); text-align:center; border-color:var(--ok)}
+.cr-thanks .ob-art{width:calc(var(--s-16) + var(--s-16))}
+.cr-sum{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-1); text-align:start; justify-self:stretch}
+.cr-sum li{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .rv-client{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2)}
 .rv-client q{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 /* (rv-share: قاعدتُه الواحدة مع شريط الحال) */
@@ -935,7 +962,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .pk-foot{display:flex; justify-content:flex-end; padding-top:var(--s-3); border-top:var(--bd)}
 .pk-foot .btn-danger{background:transparent; background-image:none; border-color:transparent; box-shadow:none}
 .pk-prog progress{inline-size:100%; block-size:var(--s-2); accent-color:var(--link)}
-/* ‏التيّار (D-386): عمودٌ واحدٌ بعرض القراءة، وبطاقةٌ لكلّ منشور — رأسٌ وثلاثةُ أسطرٍ وصورةٌ وفعلٌ واحد. وخطُّ «الآن» يفصل ما سيُنشر عمّا نُشر */
+/* ‏جدول النشر (D-386): عمودٌ واحدٌ بعرض القراءة، وبطاقةٌ لكلّ منشور — رأسٌ وثلاثةُ أسطرٍ وصورةٌ وفعلٌ واحد. وخطُّ «الآن» يفصل ما سيُنشر عمّا نُشر */
 .fd{display:grid; gap:var(--s-5); max-inline-size:44rem; margin-inline:auto}
 .fd-sec{display:grid; gap:var(--s-3)}
 .fd-h{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3); font-weight:600}

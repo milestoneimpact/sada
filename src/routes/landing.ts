@@ -16,11 +16,14 @@ import { Hono } from 'hono'
 import type { Env } from '../env'
 import { htmlHeaders, publicPageHeaders } from '../lib/security/headers'
 import { loadSession } from '../lib/session'
-import { shell, GLYPH_SVG } from './ui/shell'
+import { shell, GLYPH_SVG, wordmark } from './ui/shell'
 import { html, raw, type Html } from './ui/html'
 import { LOGOS } from './ui/logos'
 import { cardClass } from './ui/components/card'
 import { operator } from './legal'
+import { button } from './ui/components/button'
+import { ART } from './ui/art'
+import { landingShot } from '../lib/ui/asset'
 
 export const landing = new Hono<{ Bindings: Env }>()
 
@@ -41,7 +44,7 @@ function header(lang: Lang): Html {
     html`<a class="tap" lang="${l === 'English' ? 'en' : l === 'العربيّة' ? 'ar' : lang}" href="${h}">${l}</a>`)
   const home = lang === 'ar' ? '/' : '/en'
   const enter = lang === 'ar' ? 'ادخل' : 'Sign in'
-  return html`<header class="site-head"><a class="site-brand" href="${home}"><span class="site-mark" aria-hidden="true">${raw(GLYPH_SVG)}</span><b>${lang === 'ar' ? 'صدى' : 'SADA'}</b></a>
+  return html`<header class="site-head"><a class="site-brand" href="${home}" aria-label="${lang === 'ar' ? 'صدى — الرئيسيّة' : 'SADA — home'}">${raw(wordmark(false))}<span class="glyph site-mark" aria-hidden="true">${raw(GLYPH_SVG)}</span></a>
 <nav class="site-nav" aria-label="${lang === 'ar' ? 'الموقع' : 'Site'}">${links}<a class="tap site-enter" href="/panel">${enter}</a></nav></header>`
 }
 
@@ -107,16 +110,56 @@ const FAQ_EN: readonly (readonly [string, string])[] = [
   ['Who is SADA for?', 'Social media teams and agencies managing their own accounts and their clients’ accounts, each client kept separate.'],
 ]
 
+/**
+ * ‏**الشاشةُ الأولى** (D-457): عنوانٌ بنمط العرض، وسطرٌ، وزرٌّ واحدٌ بارز «ابدأ» إلى الدخول — ثمّ لقطةُ اللوحة كما تُرسم
+ * ‏(`landingShot()`، صورةٌ من `/a/` ببصمتها لا CDN). سطحُ تهيئةٍ تحت `data-surface="onboard"` (D-454)، فنمطُ العرض والرسومُ
+ * ‏مقيّدةٌ به. و«ادخل» في الرأس رابطٌ ثانويٌّ لمن له حساب.
+ */
+function hero(lang: Lang): Html {
+  const ar = lang === 'ar'
+  const shot = landingShot()
+  return html`<section class="site-hero" data-surface="onboard" aria-labelledby="hero-t">
+<h1 id="hero-t" class="ob-hero">${ar ? 'صدى: انشر بثقة على كلّ منصّة' : 'SADA: publish with confidence, everywhere'}</h1>
+<p class="lede">${ar
+    ? html`تضع ملفّاتك، وصدى يكتب لكلّ منصّةٍ ويصمّم ويجدول — <b>ولا يُنشر شيءٌ قبل أن تعتمده</b>. لفرق التواصل الاجتماعيّ والوكالات.`
+    : html`You add your material; SADA drafts a post for each platform, designs its visuals and schedules it — <b>nothing is published until you approve it</b>. Built for social media teams and agencies.`}</p>
+<p class="site-cta">${raw(button({ label: ar ? 'ابدأ' : 'Get started', href: '/panel', variant: 'primary', size: 'lg' }))}
+<a class="tap" href="${ar ? '/features' : '/en#features'}">${ar ? 'تعرّف على المزايا' : 'See the features'}</a>${ar ? html` · <a class="tap" href="/en" lang="en">Read in English</a>` : html``}</p>
+<figure class="site-shot m-guide"><img src="${shot.path}" width="${String(shot.width)}" height="${String(shot.height)}" alt="${ar
+    ? 'لوحةُ صدى الرئيسيّة: منشوراتٌ بانتظار قرارك، ولكلٍّ منها «اعتمد» و«ارفض» و«عدّل»'
+    : 'The SADA dashboard: posts waiting for your decision, each with Approve, Reject and Edit'}" decoding="async" fetchpriority="high"></figure>
+</section>`
+}
+
+const HOW: Record<Lang, readonly (readonly [art: string, what: string, why: string])[]> = {
+  ar: [
+    [ART.link, 'اربط حساباتك', 'LinkedIn وX وYouTube وغيرها، كلٌّ بإذنك على صفحة المنصّة نفسها.'],
+    [ART.approve, 'اعتمد ما كتبه صدى', 'مسوّدةٌ لكلّ منصّة من ملفّاتك، تقرؤها وتعدّلها ثمّ تعتمدها بيدك.'],
+    [ART.plan, 'يُنشر في موعده', 'تقويمُ الشهر يحمل ما اعتمدتَه، وصدى ينشره في وقته ويقيس ما وصل.'],
+  ],
+  en: [
+    [ART.link, 'Connect your accounts', 'LinkedIn, X, YouTube and more, each with your consent on the platform’s own page.'],
+    [ART.approve, 'Approve what SADA drafts', 'A post per platform from your material; read it, edit it, then approve it yourself.'],
+    [ART.plan, 'It goes out on time', 'The month calendar holds what you approved; SADA publishes it on schedule and measures the results.'],
+  ],
+}
+
+/** ‏«كيف يعمل في ثلاث خطوات» (D-457): رسومُ البدء نفسُها (`art.ts`، D-455) — زخرفٌ (`alt=""`) والمعنى في النصّ. */
+function how(lang: Lang): Html {
+  const ar = lang === 'ar'
+  return html`<section data-surface="onboard" aria-labelledby="how-t"><h2 id="how-t">${ar ? 'كيف يعمل في ثلاث خطوات' : 'How it works, in three steps'}</h2>
+<ol class="ob-steps site-how">${HOW[lang].map(([src, what, why], i) => html`<li class="${cardClass()} ob-step"><img class="ob-art" src="${src}" alt="" width="160" height="120" loading="lazy">
+<span class="ob-body"><span class="ob-n"><span class="step-n" aria-hidden="true">${String(i + 1)}</span></span><b class="what">${what}</b><span class="why">${why}</span></span></li>`)}</ol></section>`
+}
+
 function faq(items: readonly (readonly [string, string])[]): Html[] {
   return items.map(([q, a]) => html`<details class="site-faq"><summary>${q}</summary><p>${a}</p></details>`)
 }
 
 function homeAr(contact: string | null): Html {
   return html`<main class="doc">${header('ar')}
-<section class="site-hero"><h1>صدى — إدارةُ المحتوى ونشرُه</h1>
-<p class="lede">تضع ملفّاتك، وصدى يكتب لكلّ منصّةٍ ويصمّم ويجدول — <b>ولا يُنشر شيءٌ قبل أن تعتمده</b>.
-أداةٌ لفرق التواصل الاجتماعيّ والوكالات التي تدير حساباتها وحسابات عملائها.</p>
-<p><a class="tap" href="/features">تعرّف على المزايا</a> · <a class="tap" href="/en" lang="en">Read in English</a></p></section>
+${hero('ar')}
+${how('ar')}
 <h2>لمن صدى</h2>
 <p>لفريق التواصل الذي ينشر كلّ يومٍ على أكثر من منصّة، وللوكالة التي تدير عملاءَ عدّة: لكلّ عميلٍ موجزُه ومصادرُه
 ومنشوراتُه وحساباتُه، معزولةً عن غيره، وللفريق أدوارٌ (مدير، ناشر، محرّر، قارئ).</p>
@@ -138,9 +181,8 @@ ${footer('ar')}</main>`
 
 function homeEn(contact: string | null): Html {
   return html`<main class="doc" lang="en" dir="ltr">${header('en')}
-<section class="site-hero"><h1>SADA — content management and publishing</h1>
-<p class="lede">You add your material; SADA drafts a post for each platform, designs its visuals and schedules it —
-<b>nothing is published until you approve it</b>. Built for social media teams and agencies.</p></section>
+${hero('en')}
+${how('en')}
 <h2>Who it is for</h2>
 <p>Social media teams that publish daily across several platforms, and agencies managing many clients: each client has its own
 brief, sources, posts and connected accounts, kept separate, and team members have roles (admin, publisher, editor, viewer).</p>

@@ -38,6 +38,9 @@ import { SCRIPT as PANEL_SCRIPT } from '../../routes/ui/panelScript'
 import { COMMAND_SCRIPT } from '../../routes/ui/command'
 import { CONFIRM_SCRIPT, COPY_SCRIPT, DENSITY_SCRIPT, IMG_SCRIPT, KIT_SCRIPT, THEME_SCRIPT, TZ_SCRIPT, ERRSUM_SCRIPT, SIZE_SCRIPT, SHORTCUTS_SCRIPT, SIGNOUT_SCRIPT, TIP_SCRIPT, MOTION_SCRIPT, RAIL_SCRIPT } from '../../routes/ui/scripts'
 import { WEB_VITALS_IIFE } from './vendor/webVitals'
+import { artAt } from '../../routes/ui/art'
+import { PLAN_REVIEW_SCRIPT } from '../../routes/ui/planReviewScript'
+import { LANDING_SHOT } from '../../routes/ui/landingShot'
 
 /**
  * بصمةٌ متزامنة — **مفتاحُ تخبئةٍ لا حارس**.
@@ -130,6 +133,7 @@ export interface ScriptAsset {
 
 let ui: ScriptAsset | null = null
 let panel: ScriptAsset | null = null
+let review: ScriptAsset | null = null
 
 /** ما تحمله كلُّ صفحة: الثيمُ والكثافةُ والنسخُ وسلوكُ العُدّة ولوحةُ الأوامر والوقت. */
 /**
@@ -183,11 +187,43 @@ export function panelScript(): ScriptAsset {
   return panel
 }
 
+/**
+ * ‏سكربتُ شاشة الخطّة (D-456): كان سطرًا بـ`nonce` (‏12.6KB مضغوطًا من سقف ‏16KB)، **وهو ثابتٌ حرفًا** لا يتبدّل بالطلب —
+ * ‏فصار أصلًا ببصمةٍ كسكربت اللوحة، ووزنُ الشاشة وسمُها وحدَه.
+ */
+export function reviewScript(): ScriptAsset {
+  if (review === null) {
+    const body = stripJs(PLAN_REVIEW_SCRIPT)
+    review = { path: `/a/r.${fingerprint(body)}.js`, body }
+  }
+  return review
+}
+
+let shot: { readonly path: string; readonly bytes: Uint8Array<ArrayBuffer> } | null = null
+
+/**
+ * ‏‏لقطةُ المنتَج في الهبوط (D-457): صورةٌ ثنائيّة (WebP) من رسمٍ حقيقيّ للّوحة (`scripts/landing_shot.mjs`)، ببصمتها
+ * ‏في اسمها كالورقة — تُخبَّأ سنةً فلا يدفعها الزائرُ مرّتين، ولا تُحسب في ميزانيّة الوثيقة.
+ */
+export function landingShot(): { readonly path: string; readonly width: number; readonly height: number } {
+  if (shot === null) {
+    const bin = atob(LANDING_SHOT.b64)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
+    shot = { path: `/a/shot.${fingerprint(LANDING_SHOT.b64)}.webp`, bytes }
+  }
+  return { path: shot.path, width: LANDING_SHOT.width, height: LANDING_SHOT.height }
+}
+
 /** ما يُخدَم من `/a/…` بمساره — أو لا شيء. */
-export function assetAt(path: string): { readonly body: string; readonly type: string } | null {
+export function assetAt(path: string): { readonly body: string | Uint8Array<ArrayBuffer>; readonly type: string } | null {
+  if (path === landingShot().path && shot !== null) return { body: shot.bytes, type: LANDING_SHOT.type }
   if (path === STYLE_PATH) return { body: STYLE_BODY, type: 'text/css; charset=utf-8' }
-  for (const a of [uiScript(), panelScript()]) {
+  for (const a of [uiScript(), panelScript(), reviewScript()]) {
     if (path === a.path) return { body: a.body, type: 'text/javascript; charset=utf-8' }
   }
+  // ‏‏ورسومُ البدء (D-455): ملفّاتٌ ببصمتها، فتصحّ لها «immutable» كالورقة
+  const art = artAt(path)
+  if (art !== null) return { body: art, type: 'image/svg+xml' }
   return null
 }
