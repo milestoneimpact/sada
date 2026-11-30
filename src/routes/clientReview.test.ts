@@ -119,3 +119,61 @@ describe('صفحةُ العميل بهويّته (D-428)', () => {
     expect(html).toContain('4:00 ص بتوقيت لندن')
   })
 })
+
+describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ» (D-453)', () => {
+  beforeEach(() => {
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, plan_id, source_id) VALUES
+      ('p2', 'linkedin', 'text', 'نصٌّ ثانٍ', 'draft', 'k2', 'pl1', 's1'), ('p3', 'linkedin', 'text', 'نصٌّ ثالث', 'draft', 'k3', 'pl1', 's1')`)
+    const items = ['2099-01-04', '2099-01-05', '2099-01-06'].map((day, i) => ({ sourceId: 's1', platform: 'linkedin', kind: 'text', angle: 'زاوية ' + String(i), day, time: '07:00', why: 'ل' }))
+    db.raw.prepare(`UPDATE plans SET plan_json = ? WHERE id = 'pl1'`).run(JSON.stringify({ rationale: 'ر', items }))
+  })
+
+  it('رابطُ العميل يُعرض مع «أرسل عبر واتساب» إلى wa.me برسالةٍ فيها الرابط، بلا سكربت', async () => {
+    const s = await owner()
+    await app.request('/panel/plan/share', { method: 'POST', headers: { Cookie: s.cookie }, body: form({ _csrf: s.csrf, id: 'pl1' }) }, env)
+    const page = await (await app.request('/panel/plan/review', { headers: { Cookie: s.cookie } }, env)).text()
+    const href = /href="(https:\/\/wa\.me\/\?text=[^"]+)"[^>]*>أرسل عبر واتساب/.exec(page)?.[1] ?? ''
+    expect(href).not.toBe('')
+    const text = decodeURIComponent(href.replace(/&amp;/g, '&').split('text=')[1]!)
+    expect(text).toMatch(/https:\/\/sada2\.basserh\.com\/r\/[A-Za-z0-9_-]{43}$/)
+  })
+
+  it('بطاقةُ Open Graph: اسمُ العلامة وعددٌ وصورةٌ من الخادم، ولا نصَّ منشور', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const html = await (await app.request('/r/' + token, {}, env)).text()
+    const head = html.slice(0, html.indexOf('</head>'))
+    expect(head).toContain('<meta property="og:title" content="')
+    expect(head).toContain('<meta property="og:image" content="https://sada2.basserh.com/icons/sada.png">')
+    expect(head).toContain('<meta property="og:url" content="https://sada2.basserh.com/r/' + token + '">')
+    expect(head).toMatch(/og:description" content="3 منشوراتٍ بانتظار رأيك/)
+    expect(head).not.toContain('نصُّ المنشور')
+    expect(head).not.toContain('sada.basserh.com/')
+  })
+
+  it('«اعتمد الكلّ» يوافق على ما لا رأيَ فيه وحده، ويُبقي «أطلب تعديلًا»، بلا سكربتٍ ولا جلسة', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const html = await (await app.request('/r/' + token, {}, env)).text()
+    expect(html).toContain('اعتمد الكلّ')
+    expect(html).toMatch(/<input type="hidden" name="all" value="1">/)
+    const keys = [...html.matchAll(/name="key" value="([^"]+)"/g)].map((m) => m[1]!)
+    expect(keys.length).toBe(3)
+    await app.request('/r/' + token, { method: 'POST', body: form({ key: keys[0]!, verdict: 'changes', note: 'لا' }) }, env)
+    const res = await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)
+    expect(res.status).toBe(303)
+    const rows = db.raw.prepare('SELECT item_key, verdict FROM review_verdicts ORDER BY item_key').all() as { item_key: string; verdict: string }[]
+    expect(rows.filter((r) => r.verdict === 'approve').map((r) => r.item_key).sort()).toEqual([keys[1], keys[2]].sort())
+    expect(rows.find((r) => r.item_key === keys[0])?.verdict).toBe('changes')
+    const after = await (await app.request('/r/' + token, {}, env)).text()
+    expect(after).not.toContain('name="all"')
+    expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'changes' }) }, env)).status).toBe(400)
+  })
+
+  it('«اعتمد الكلّ» برمزٍ ملغى أو غريبٍ لا يكتب شيئًا', async () => {
+    expect((await app.request('/r/' + 'B'.repeat(43), { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(404)
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const s = await owner()
+    await app.request('/panel/plan/share/revoke', { method: 'POST', headers: { Cookie: s.cookie }, body: form({ _csrf: s.csrf, id: 'pl1' }) }, env)
+    expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(404)
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM review_verdicts').get()).toEqual({ n: 0 })
+  })
+})

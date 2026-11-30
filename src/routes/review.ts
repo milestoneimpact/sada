@@ -20,6 +20,9 @@ import { shell } from './ui/shell'
 import { clientReviewGone, clientReviewScreen, type ClientCard } from './ui/clientReviewView'
 import { page } from './panel/shared'
 
+/** صورةُ المعاينة: أيقونةُ صدى من الخادم نفسِه (`/icons/sada.png`، D-151) — لا CDN ولا صورةَ منشور. */
+export const OG_IMAGE = '/icons/sada.png'
+
 export const review = new Hono<{ Bindings: Env }>()
 
 const TITLE = 'صدى — راجع منشوراتك'
@@ -61,7 +64,12 @@ review.get('/r/:token', async (c) => {
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
     expiresAt: link.expiresAt, saved: c.req.query('saved') === '1',
   })
-  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT))
+  // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
+  const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
+  const count = cards.filter((x) => x.card.post !== null).length
+  const og = { url: base + '/r/' + c.req.param('token'), image: base + OG_IMAGE }
+  const description = count === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.' : count + ' منشوراتٍ بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
+  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description }))
   // ‏الرمزُ في العنوان: لا يُرسَل إلى موقعٍ آخر في «Referer»، ولا تُخزَّن الصفحةُ في وسيط
   res.headers.set('Referrer-Policy', 'no-referrer')
   res.headers.set('Cache-Control', 'no-store')
@@ -79,10 +87,20 @@ review.post('/r/:token', async (c) => {
   try { form = await c.req.formData() } catch { form = new FormData() }
   const key = String(form.get('key') ?? '')
   const verdict = String(form.get('verdict') ?? '')
+  const all = form.get('all') === '1'
   const anchor = /^i\d{1,4}$/.test(String(form.get('at') ?? '')) ? '#' + String(form.get('at')) : ''
   if (verdict !== 'approve' && verdict !== 'changes') return c.text('قرارٌ غير معروف', 400)
   // ‏البندُ من هذه الخطّة وحدها — بصمةٌ لا تطابق بندًا قائمًا لا تُكتب
   const model = await reviewModel(c.env.DB, link.org, plan)
+  if (all) {
+    // ‏«اعتمد الكلّ» (D-453): الموافقةُ وحدها، وللبنود التي لا رأيَ فيها بعدُ وحدها — «أطلب تعديلًا» لا تُمحى بضغطةٍ جامعة
+    if (verdict !== 'approve') return c.text('قرارٌ غير معروف', 400)
+    const said = await verdictsFor(c.env.DB, link.org, plan.id)
+    const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key)).map((x) => x.key)
+    for (const k of keys) await recordVerdict(c.env.DB, link, k, 'approve', '', now)
+    await record(c.env.DB, { actor: 'client', action: 'review.approve_all', target: plan.id, detail: String(keys.length) }, c.req.raw)
+    return new Response(null, { status: 303, headers: { Location: '/r/' + token + '?saved=1', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+  }
   if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
   await recordVerdict(c.env.DB, link, key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)
   await record(c.env.DB, { actor: 'client', action: 'review.' + verdict, target: plan.id, detail: key }, c.req.raw)

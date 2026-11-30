@@ -87,6 +87,7 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
 export function clientReviewScreen(d: ClientReviewData): string {
   const shown = d.cards.filter((c) => c.card.post !== null)
   const done = shown.filter((c) => d.verdicts.has(c.card.key)).length
+  const pending = shown.length - done
   return html`<main class="cr-page">
     <header class="ph-hero cr-hero">
       <span class="cr-brand"><span class="cr-mark" aria-hidden="true">${d.initials}</span><b>${d.orgName}</b></span>
@@ -98,12 +99,25 @@ export function clientReviewScreen(d: ClientReviewData): string {
       </div>
     </header>
     ${d.saved ? html`<p class="cr-saved" role="status">حُفظ رأيك. شكرًا لك.</p>` : html``}
+    ${pending < 2 ? html`` : approveAll(d.token, pending)}
     ${shown.length === 0
       ? html`<div class="${cardClass()}"><h2 class="m-0">لا منشوراتَ مكتوبةً بعد</h2><p class="hint m-0">افتح الرابطَ نفسَه لاحقًا: تظهر هنا حين تُكتب.</p></div>`
       : html`<ol class="cr-list">${shown.map((c, n) => item(c, d, n))}</ol>`}
     <p class="cr-foot">صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها.</p>
     <p class="cr-powered">بإدارة صدى</p>
   </main>`.value
+}
+
+/**
+ * **«اعتمد الكلّ»** (D-453): نموذجٌ واحدٌ بلا سكربت يكتب «موافق» لكلّ بندٍ لم يقل فيه العميلُ رأيًا بعد — وما طلب تعديلَه
+ * يبقى كما هو. والقرارُ على بصمة كلّ بندٍ كما لو ضُغط «موافق» عليه، فحارسُ الجدولة (D-412/D-425) يقرؤه كما يقرأ الواحد.
+ */
+function approveAll(token: string, pending: number): Html {
+  return html`<form method="POST" action="${'/r/' + token}" class="${cardClass()} cr-all">
+    <input type="hidden" name="all" value="1"><input type="hidden" name="verdict" value="approve">
+    <p class="m-0"><b>${String(pending)} منشوراتٍ بانتظار رأيك.</b> إن رضيتَها كلَّها فاعتمدها بضغطةٍ واحدة — وما طلبتَ تعديلَه يبقى كما هو.</p>
+    ${raw(button({ label: 'اعتمد الكلّ', variant: 'primary', type: 'submit', icon: ICON.check }))}
+  </form>`
 }
 
 /** الرابطُ لا يفتح شيئًا — جوابٌ واحد لكلّ سبب: لا يوجد، انتهى، أُلغي، أو خطّةٌ أحدث. */

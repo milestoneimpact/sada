@@ -201,7 +201,13 @@ export function shareLinkBox(text: string, url: string): string {
     ${raw(field({ id: 'rv-link-u', label: 'رابطُ العميل', hint: 'يرى به العميلُ منشوراتِ هذه الخطّة ويقول رأيه، ولا ينشر ولا يعتمد.',
       control: '<input type="url" id="rv-link-u" class="mono" dir="ltr" readonly value="' + escapeHtml(url) + '">' }))}
     ${raw(button({ label: 'انسخ الرابط', variant: 'primary', size: 'sm', attrs: 'data-copy="rv-link-u"' }))}
-    ${raw(button({ label: 'شارك', size: 'sm', attrs: 'data-share="rv-link-u" hidden' }))}</div>`.value })
+    ${raw(button({ label: 'شارك', size: 'sm', attrs: 'data-share="rv-link-u" hidden' }))}
+    <a class="${shareBtn}" href="${whatsappHref(url)}" target="_blank" rel="noopener noreferrer">أرسل عبر واتساب</a></div>`.value })
+}
+
+/** «أرسل عبر واتساب» (D-453): رابطُ `wa.me` برسالةٍ قصيرةٍ ورابطِ المراجعة — يعمل بلا سكربت، ويختار المالكُ المحادثةَ هناك. */
+export function whatsappHref(url: string): string {
+  return 'https://wa.me/?text=' + encodeURIComponent('السلام عليكم، هذه منشوراتُ الخطّة للمراجعة — قل «موافق» أو «أطلب تعديلًا» على كلٍّ منها:\n' + url)
 }
 
 /** سكربتُ «شارك» — و«انسخ الرابط» بـ`COPY_SCRIPT` العامّ (الحافظةُ ثمّ التحديد). يُرسَل مع الصفحة التي فيها الرابطُ وحدَها، لا مع كلّ مراجعة. */
