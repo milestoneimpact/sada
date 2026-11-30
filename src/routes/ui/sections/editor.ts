@@ -28,6 +28,7 @@ import { momentLabel, presetAt } from '../../../lib/time/local'
 import { whyFailed } from '../../../lib/publish/reasons'
 import { taskHref } from '../../../lib/owner'
 import { escapeHtml } from '../escape'
+import { html, raw } from '../html'
 import { ICON } from '../icons'
 import { containsUrl } from '../../../lib/idempotency'
 import { button } from '../components/button'
@@ -36,6 +37,7 @@ import { statusBadge } from '../components/badge'
 import { menu, menuAction, menuItem } from '../components/menu'
 import { nativePost } from '../nativePost'
 import { whenField } from '../when'
+import { ASSIST_HOWS, ASSIST_LABEL, type AssistHow } from '../../../lib/draft/assist'
 import { fileName } from '../parts'
 import {
   deciderText, destinationsField, imagePane, lengthOf, platformMark, writerName, notesPane, readyLines, readyMimes, requeueForm, specOf, statusOf, threadCheckForm,
@@ -51,6 +53,12 @@ export interface EditorInput {
   readonly mediaReady: MediaReady
   readonly zone: string | null
   readonly now: Date
+  /** ‏أقربُ موعدٍ فارغ بإيقاع العميل (D-464) — أو لا شيء. */
+  readonly slot?: Date | null
+  /** ‏اقتراحُ المساعدة المعروض لهذا النصّ (D-464) — أو لا شيء. */
+  readonly assist?: { readonly how: AssistHow; readonly text: string } | null
+  /** ‏أتُعرض أزرارُ المساعدة؟ — حين يُوجَّه مزوّدٌ للكتابة. */
+  readonly assistOn?: boolean
 }
 
 
@@ -127,7 +135,7 @@ function scheduleAndBar(d: DraftRow, input: EditorInput): { readonly section: st
       button({ label, variant, type: 'submit', name: 'do', value, attrs: 'form="ed-form"' })
     return {
       forms,
-      section: sec('الموعد', canSchedule ? `${accountField('ed-form', fit)}${whenField('ed-form', input.zone, input.now, input.peaks)}` : blockLine),
+      section: sec('الموعد', canSchedule ? `${accountField('ed-form', fit)}${whenField('ed-form', input.zone, input.now, input.peaks, undefined, input.slot ?? null)}` : blockLine),
       bar: canSchedule
         ? `${submit('اعتمد وجدوِل', 'approve-schedule', 'primary')}${submit('اعتمد بلا موعد', 'approve', 'secondary')}<span class="grow"></span>${submit('احفظ', 'save', 'quiet')}`
         : `${submit('اعتمد', 'approve', 'primary')}<span class="grow"></span>${submit('احفظ', 'save', 'quiet')}`,
@@ -139,7 +147,7 @@ function scheduleAndBar(d: DraftRow, input: EditorInput): { readonly section: st
       <input type="hidden" name="id" value="${id}">${from}</form>`
     return {
       forms,
-      section: sec('الموعد', `${accountField('ed-sched', fit)}${whenField('ed-sched', input.zone, input.now, input.peaks)}`),
+      section: sec('الموعد', `${accountField('ed-sched', fit)}${whenField('ed-sched', input.zone, input.now, input.peaks, undefined, input.slot ?? null)}`),
       bar: button({ label: 'جدوِل', variant: 'primary', type: 'submit', attrs: 'form="ed-sched"' }),
     }
   }
@@ -153,7 +161,7 @@ function scheduleAndBar(d: DraftRow, input: EditorInput): { readonly section: st
       <input type="hidden" name="id" value="${id}">${from}</form>`
     return {
       forms,
-      section: sec('الموعد', `<p class="ed-on">مجدولة <b>${escapeHtml(at)}</b>${on}.</p>${whenField('ed-resched', input.zone, input.now, input.peaks)}`),
+      section: sec('الموعد', `<p class="ed-on">مجدولة <b>${escapeHtml(at)}</b>${on}.</p>${whenField('ed-resched', input.zone, input.now, input.peaks, undefined, input.slot ?? null)}`),
       bar: button({ label: 'غيّر الموعد', variant: 'primary', type: 'submit', attrs: 'form="ed-resched"' }),
     }
   }
@@ -230,6 +238,31 @@ export function stageTime(d: DraftRow, zone: string | null, now: Date): string {
   }
 }
 
+/**
+ * ‏**المساعدةُ** (D-464): ثلاثةُ أزرارٍ على النصّ المحفوظ، وكلُّ ضغطةٍ نداءٌ مدفوعٌ بحرّاس الكتابة كلِّها ويُسجَّل في الدفتر.
+ * ‏والجوابُ اقتراحٌ تحت الأزرار لا يُكتب في المسوّدة — «استعمل الاقتراح» يحفظه بفحص الحفظ نفسِه (`do=save`). بلا سكربت.
+ */
+function assistPane(d: DraftRow, input: EditorInput): string {
+  if (input.assistOn === false) return ''
+  const buttons = raw(ASSIST_HOWS.map((h) => button({ label: ASSIST_LABEL[h], variant: 'secondary', size: 'sm', type: 'submit', name: 'how', value: h })).join(''))
+  const shown = input.assist ?? null
+  const suggestion = shown === null ? html`` : html`<div class="stack" id="ed-suggest">
+      <p class="ed-note m-0">اقتراح «${ASSIST_LABEL[shown.how]}» — لم يُحفظ بعد:</p>
+      <div class="ed-read" dir="auto">${shown.text}</div>
+      <form class="inline" method="POST" action="/panel/drafts/decide" data-busy="يُحفظ…">
+        <input type="hidden" name="id" value="${d.id}"><input type="hidden" name="do" value="save"><input type="hidden" name="from" value="editor">
+        <input type="hidden" name="text" value="${shown.text}">
+        ${raw(button({ label: 'استعمل الاقتراح', variant: 'primary', size: 'sm', type: 'submit' }))}</form>
+    </div>`
+  return html`<section class="ed-sec" id="ed-assist" aria-labelledby="ed-assist-t">
+    <div class="ed-sec-head"><h3 id="ed-assist-t">مساعدة الكتابة</h3></div>
+    <form class="row gap-2" method="POST" action="/panel/drafts/assist" data-busy="يُكتب الاقتراح…">
+      <input type="hidden" name="id" value="${d.id}">${buttons}</form>
+    <p class="hint m-0">على النصّ المحفوظ. كلُّ ضغطةٍ نداءٌ مدفوعٌ يُسجَّل في الكلفة، وسقفُ الإنفاق يمنعه.</p>
+    ${suggestion}
+  </section>`.value
+}
+
 /** المحرّر — رأسٌ ونصٌّ وصورةٌ وموعدٌ وتفاصيل، وشريطُ الأفعال. */
 export function editorPane(input: EditorInput): string {
   const d = input.draft
@@ -298,6 +331,7 @@ export function editorPane(input: EditorInput): string {
         <div class="ed-view" data-view="edit">${text}</div>
         <div class="ed-view" data-view="preview" data-post-text>${preview}</div>
       </div>
+      ${editable ? assistPane(d, input) : ''}
       ${pic === '' ? '' : `<section class="ed-sec" id="ed-image" aria-labelledby="ed-image-t">
         <div class="ed-sec-head"><h3 id="ed-image-t">${d.platform === 'tiktok' || d.platform === 'youtube' ? 'المقطع' : 'الصورة'}</h3></div>
         ${pic}</section>`}

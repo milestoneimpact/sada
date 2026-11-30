@@ -33,6 +33,7 @@ import { monthlyReport, monthOf, reportText } from '../../lib/report/monthly'
 import { MONTHLY_SCRIPT, monthlyScreen } from '../ui/monthlyView'
 import { planProgress } from '../../lib/plan/schedule'
 import { readBrief, writeBrief } from '../../lib/brief'
+import { inferTone } from '../../lib/draft/assist'
 import { estimateMonth, unitCosts } from '../../lib/estimate'
 import { readFacts, whatWorks } from '../../lib/insights/whatWorks'
 import { injectCsrf, soloPage } from '../ui/shell'
@@ -271,10 +272,29 @@ client.post('/panel/client/brief', async (c) => {
 })
 
 /**
+ * ‏‏**«استنتج النبرة من آخر ٢٠ منشورًا»** (D-464): نداءٌ واحدٌ بحرّاس الكتابة والكلفةُ في الدفتر قبل القراءة، والوصفُ يُكتب في
+ * ‏حقل «بأيّ نبرة؟» من الموجز فيعدّله المالك كما يشاء.
+ */
+client.post('/panel/client/tone', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const out = await inferTone({
+    db: c.env.DB, encKey: c.env.TOKEN_ENC_KEY,
+    workerSecrets: c.env as unknown as Record<string, string | undefined>,
+  }, activeOrg(gate.session.record))
+  await record(c.env.DB, { actor: 'panel', action: 'brief.tone', detail: out.kind }, c.req.raw)
+  const paid = 'cost' in out && out.cost !== undefined ? ' · كلّف ' + money(out.cost) : ''
+  await setFlash(c.env, c.req.raw, out.kind === 'written'
+    ? { kind: 'ok', text: 'كُتبت النبرةُ من ' + String(out.from) + ' منشورًا في «بأيّ نبرة؟» — عدّلها كما تشاء' + paid + '.' }
+    : { kind: out.kind === 'blocked' ? 'warn' : 'bad', text: 'لم تُستنتَج النبرة: ' + out.reason + paid })
+  return c.redirect('/panel/client#brief', 303)
+})
+
+/**
  * ‏عنوانُ نموذجٍ يُفتح بـ GET (D-438) — من سجلّ المتصفّح أو رابطٍ منسوخ — **يصل قسمَه لا 404**: هذه مساراتُ POST،
  * وقراءتُها تحويلٌ إلى البطاقة التي ترسمها.
  */
-for (const [part, hash] of [['brief', 'brief'], ['limits', 'limits'], ['options', 'options'], ['link', 'client-link'], ['contact', 'client-link']] as const) {
+for (const [part, hash] of [['brief', 'brief'], ['tone', 'brief'], ['limits', 'limits'], ['options', 'options'], ['link', 'client-link'], ['contact', 'client-link']] as const) {
   client.get('/panel/client/' + part, (c) => c.redirect('/panel/client#' + hash, 303))
 }
 

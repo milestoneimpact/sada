@@ -4,6 +4,7 @@
  * العميلُ ← الموجز ← القنوات ← الخطّة ← المحتوى ← الكلفة ← التحليل. والموجزُ يُكتب هنا، والباقي يدلّ على موضعه:
  * شاشةٌ واحدةٌ تمشي العميلَ من «ماذا تريد؟» إلى «ما الذي نجح؟» بلا بحثٍ في الأقسام.
  */
+import { TONE_SAMPLE } from '../../lib/draft/assist'
 import { escapeHtml } from './escape'
 import { html, raw } from './html'
 import { pageHead } from './parts'
@@ -104,6 +105,17 @@ function briefForm(b: Brief): string {
       control: `<input type="number" name="per_week" min="0" max="28" step="1" value="${b.perWeek}">` })}
     <div class="row"><button class="btn btn-primary" type="submit">احفظ الموجز</button></div>
   </form>`
+}
+
+/**
+ * ‏‏**«استنتج النبرة»** (D-464): نموذجٌ وحدَه بعد الموجز (لا نموذجَ داخل نموذج) — يقرأ آخرَ ${TONE_SAMPLE} منشورًا معتمَدًا
+ * ‏ويكتب الوصفَ في «بأيّ نبرة؟» فيُعدَّل كسائر الموجز. والتأكيدُ يقول إنّه نداءٌ مدفوع.
+ */
+function toneForm(): string {
+  return html`<form class="row gap-2 mt-3" method="POST" action="/panel/client/tone" data-busy="تُستنتَج النبرة…"
+      data-confirm="نداءٌ واحدٌ مدفوعٌ يُسجَّل في الكلفة، ويُكتب الوصفُ مكانَ «بأيّ نبرة؟». أتابع؟">
+    ${raw(button({ label: 'استنتج النبرة من آخر ' + String(TONE_SAMPLE) + ' منشورًا', variant: 'secondary', size: 'sm', type: 'submit' }))}
+    <span class="hint">من المعتمَد والمجدوَل والمنشور، وتعدّلها بعده كما تشاء.</span></form>`.value
 }
 
 /**
@@ -262,6 +274,7 @@ export function clientScreen(d: ClientData): string {
   <div class="card mt-4" id="brief"><h2>الموجز</h2>
     <p class="hint">يقرؤه مخطِّطُ الخطّة وكاتبُ المسوّدات، <b>وصفًا يُراعى</b>: القيودُ قبله أعلى منه، فلا رقمَ يُخترَع ولا رابط.</p>
     ${briefForm(b)}
+    ${toneForm()}
   </div>
   ${d.clientLink === undefined ? '' : clientLinkCard(d.clientLink)}
   ${d.options === undefined ? '' : optionsCard(d.options)}

@@ -26,6 +26,7 @@ import { buildCommands, commandTrigger, SECTIONS, sectionLabel } from './ui/comm
 import type { Peaks } from '../lib/schedule/peak'
 import { approvalTip, draftsParts, type MediaView, type Target } from './ui/sections/drafts'
 import { editorPane } from './ui/sections/editor'
+import type { AssistHow } from '../lib/draft/assist'
 import { earliestLocal } from './ui/when'
 import { tabs } from './ui/components/tabs'
 import { familyTabs } from './ui/families'
@@ -424,6 +425,12 @@ export interface PanelData {
   readonly drafts: readonly DraftRow[]
   /** المنشورُ المفتوحُ في المحرّر المركّز (`?open=<id>`، D-198) — أو لا شيء. */
   readonly editing?: DraftRow | null
+  /** ‏أقربُ موعدٍ فارغ بإيقاع العميل للمنشور المفتوح (D-464). */
+  readonly slot?: Date | null
+  /** ‏اقتراحُ المساعدة المعروض للمنشور المفتوح (D-464). */
+  readonly assist?: { readonly how: AssistHow; readonly text: string } | null
+  /** ‏أيُكتب بمزوّدٍ موجَّه؟ — وإلّا فلا أزرارَ مساعدة. */
+  readonly assistOn?: boolean
   /**
    * ساعاتُ الذروة لكلّ منصّةٍ في المسوّدات (D-106) — **مقيسةٌ أو صامتة**.
    *
@@ -543,7 +550,7 @@ export type OverviewData = Pick<PanelData,
 
 /** «المنشورات»: المسوّداتُ ومحرّرُها، و«اكتب»، والخطّة. */
 export type PostsData = Pick<PanelData,
-  'editing' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
+  'editing' | 'slot' | 'assist' | 'assistOn' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
   | 'draftBlocker' | 'links' | 'ownScope' | 'plan' | 'planReady' | 'sources' | 'audit' | 'planForm' | 'planPending' | 'planCounts' | 'imageQuota'>
 
 /** «المكتبة»: المصادرُ والمقاطعُ والصور. */
@@ -858,6 +865,9 @@ function postsTabs(d: ShellData & PostsData, drafts: { readonly list: string; re
         mediaReady: d.mediaReady,
         zone: d.zone ?? null,
         now: d.now,
+        slot: d.slot ?? null,
+        assist: d.assist ?? null,
+        assistOn: d.assistOn ?? false,
       })}</div>`
   const waiting = d.drafts.filter((x) => x.status === 'draft').length
   const failed = d.drafts.filter((x) => x.status === 'failed').length

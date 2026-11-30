@@ -7,6 +7,8 @@ import { Hono, type Context } from 'hono'
 import type { Env } from '../../env'
 import { draftFromIdea, draftFromOwner, draftPost, ideaProblem, OWN_PLATFORMS, type DraftOutcome, type OwnPlatform } from '../../lib/draft/job'
 import { tweetsOf } from '../../lib/draft/thread'
+import { ASSIST_LABEL, assistDraft, isAssistHow } from '../../lib/draft/assist'
+import { sameAssist, writeAssist } from '../../lib/draft/assistStore'
 import { PLATFORMS, type Platform } from '../../lib/draft/prompt'
 import { approveMany, decide, listDrafts, saveText, undoApprove, undoReject } from '../../lib/draft/store'
 import { counted, NOUNS, money, parseSqliteUtc } from '../../lib/format'
@@ -375,6 +377,40 @@ function feedNext(form: FormData, id: string): Response {
   const next = String(form.get('next') ?? '')
   return toFeed(POST_ID.test(next) ? next : id)
 }
+
+/**
+ * ‏‏**أزرارُ المساعدة في المحرّر** (D-464): اختصر · بنبرة العميل · اقترح وسومًا. النداءُ بحرّاس الكتابة كلِّها والكلفةُ في الدفتر
+ * ‏قبل القراءة (`assistDraft` ← `writeOnce`)، والاقتراحُ في KV يُعرض تحت الأزرار ولا يُكتب في المسوّدة. وضغطةٌ ثانيةٌ بالزرّ نفسِه
+ * ‏على النصّ نفسِه لا تُنادي (`sameAssist`).
+ */
+drafts.post('/panel/drafts/assist', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const id = String(gate.form.get('id') ?? '')
+  const how = String(gate.form.get('how') ?? '')
+  const to = (): Response => new Response(null, { status: 303, headers: { Location: '/panel?open=' + id + '#ed-assist' } })
+  if (!POST_ID.test(id) || !isAssistHow(how)) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'طلبُ مساعدةٍ غير مفهوم' })
+    return back('posts')
+  }
+  const row = await c.env.DB.prepare('SELECT text FROM posts WHERE id = ? AND org_id = ?').bind(id, org).first<{ text: string }>()
+  if (row !== null && await sameAssist(c.env.KV, org, id, how, row.text)) {
+    await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'الاقتراحُ نفسُه معروضٌ تحت الأزرار — بلا نداءٍ جديد.' })
+    return to()
+  }
+  const out = await assistDraft({
+    db: c.env.DB, encKey: c.env.TOKEN_ENC_KEY,
+    workerSecrets: c.env as unknown as Record<string, string | undefined>,
+  }, org, id, how)
+  if (out.kind === 'suggested') await writeAssist(c.env.KV, org, id, { how, text: out.text, base: out.base })
+  await record(c.env.DB, { actor: 'panel', action: 'draft.assist', target: id, detail: how + ':' + out.kind }, c.req.raw)
+  const paid = 'cost' in out && out.cost !== undefined ? ' · كلّف ' + money(out.cost) : ''
+  await setFlash(c.env, c.req.raw, out.kind === 'suggested'
+    ? { kind: 'ok', text: 'اقتراح «' + ASSIST_LABEL[how] + '» تحت الأزرار، ولم يُحفظ بعد' + paid + '.' }
+    : { kind: out.kind === 'blocked' ? 'warn' : 'bad', text: 'لم يُكتب اقتراح: ' + out.reason + paid })
+  return to()
+})
 
 drafts.post('/panel/drafts/decide', async (c) => {
   const gate = await guardPost(c)

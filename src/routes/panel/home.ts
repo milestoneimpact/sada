@@ -74,6 +74,8 @@ import { SCAN_BEAT_SQL, SCAN_MANUAL_SQL, scanTime, stillInFolder } from '../../l
 
 import { localDay, monthJourney, nextPeriod } from '../../lib/plan/month'
 import { localParts } from '../../lib/time/zone'
+import { nextFreeSlot, takenSlots } from '../../lib/schedule/slot'
+import { readAssist } from '../../lib/draft/assistStore'
 
 export const home = new Hono<{ Bindings: Env }>()
 
@@ -722,7 +724,17 @@ async function postsData(load: Load): Promise<PostsData> {
   ])
   const { mediaReady } = readiness(load, p)
   const progress = plan === null ? null : await planProgress(c.env.DB, org, plan.id)
+  // ‏‏للمنشور المفتوح وحدَه (D-464): أقربُ موعدٍ فارغ بإيقاع العميل، واقتراحُ المساعدة إن بقي نصُّه كما كان
+  const peakHour = editing === null ? undefined : peakRows.find(([pl]) => pl === editing.platform)?.[1].hours[0]?.hour
+  const slot = editing === null ? null : nextFreeSlot({
+    now: load.now, zone: load.zone, perWeek: brief.perWeek, taken: await takenSlots(c.env.DB, org, load.now),
+    ...(peakHour === undefined ? {} : { hour: localParts(new Date(Date.UTC(load.now.getUTCFullYear(), load.now.getUTCMonth(), load.now.getUTCDate(), peakHour)), load.zone).hour }),
+  })
+  const assist = editing === null ? null : await readAssist(c.env.KV, org, editing.id, editing.text)
   return {
+    slot,
+    assist,
+    assistOn: taskReady(p, 'draft'),
     // ‏نموذجُ الخطّة (D-282): القنواتُ المربوطةُ بحسابٍ نشط، وقنواتُ الموجز وإيقاعُه، والمصادرُ المحلَّلة، ووسيطُ كلفة الصورة
     planForm: {
       linked: [...new Set(accounts.filter((a) => a.status === 'active').map((a) => a.platform as string))],
