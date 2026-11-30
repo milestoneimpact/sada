@@ -68,6 +68,7 @@ export const PAGES = `/* ══ شاشةُ المنصّة ═══════�
 /* ‏‏الشاشةُ الأولى (D-457): زرٌّ واحدٌ بارز ثمّ رابطان هادئان، ولقطةُ اللوحة بإطار البطاقة تملأ العرضَ ولا تفيض */
 .site-cta{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-3); margin:var(--s-4) 0 var(--s-6)}
 .doc .site-cta a.btn-primary{color:var(--on-brand); text-decoration:none}
+@media(forced-colors:active){.doc .site-cta a.btn-primary{background:Highlight; color:HighlightText}}
 .site-shot{margin:0; border:var(--bd); border-radius:var(--r-card); overflow:hidden; box-shadow:var(--sh-2)}
 .site-shot img{display:block; width:100%; height:auto}
 .doc .site-how{padding:0}
