@@ -39,6 +39,14 @@ function gone(): Response {
   return page((nonce) => shell(TITLE, clientReviewGone(), nonce), 404)
 }
 
+// ‏صيغةُ العدد بالعربيّة: مفردٌ ومثنّى وجمعٌ (٣–١٠) وتمييزٌ مفرد (١١ فما فوق)
+export function waitingPhrase(n: number): string {
+  if (n === 1) return 'منشورٌ واحد'
+  if (n === 2) return 'منشوران'
+  if (n % 100 >= 3 && n % 100 <= 10) return n + ' منشوراتٍ'
+  return n + ' منشورًا'
+}
+
 review.get('/r/:token', async (c) => {
   const now = new Date()
   const link = await findLink(c.env.DB, c.req.param('token'), now)
@@ -66,9 +74,13 @@ review.get('/r/:token', async (c) => {
   })
   // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
   const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
-  const count = cards.filter((x) => x.card.post !== null).length
+  // ‏العددُ للبنود التي لا رأيَ فيها بعدُ وحدها — كما يعدّها «اعتمد الكلّ»
+  const posted = cards.filter((x) => x.card.post !== null)
+  const waiting = posted.filter((x) => !verdicts.has(x.card.key)).length
   const og = { url: base + '/r/' + c.req.param('token'), image: base + OG_IMAGE }
-  const description = count === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.' : count + ' منشوراتٍ بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
+  const description = posted.length === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.'
+    : waiting === 0 ? 'قلتَ رأيك في كلّ المنشورات — شكرًا لك.'
+    : waitingPhrase(waiting) + ' بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
   const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description }))
   // ‏الرمزُ في العنوان: لا يُرسَل إلى موقعٍ آخر في «Referer»، ولا تُخزَّن الصفحةُ في وسيط
   res.headers.set('Referrer-Policy', 'no-referrer')
