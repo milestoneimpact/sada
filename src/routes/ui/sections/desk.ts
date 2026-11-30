@@ -23,6 +23,15 @@ export function deskText(text: string): string {
   return flat.length <= DESK_CHARS ? flat : flat.slice(0, DESK_CHARS).trimEnd() + '…'
 }
 
+/**
+ * ‏‏**عدّادُ «بانتظار قرارك» من مصدرٍ واحد** (D-452): الرافدةُ على «الرئيسيّة» وبطاقتُها والتحيّةُ تقرأ هذا الرقمَ نفسَه —
+ * ‏‏ما فشل، وما ينتظر الاعتماد، والمعتمَدةُ بلا موعد، وتغييراتُ الحزمة التي تنتظر القرار. وصفوفُ الصيانة لا تُعَدّ: تُرى صفوفًا.
+ */
+export function decisionCount(drafts: readonly DraftRow[], packageAwaiting = 0): number {
+  return drafts.filter((d) => d.status === 'failed' || d.status === 'draft'
+    || ((d.status === 'approved' || d.status === 'edited') && d.scheduledAt === null)).length + packageAwaiting
+}
+
 /** ‏كم بطاقةً تُرسَم — والباقي رابطٌ إلى اللوح بعدده. */
 export const DESK_MAX = 3
 

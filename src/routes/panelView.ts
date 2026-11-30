@@ -58,7 +58,7 @@ import { driveFileUrl } from '../lib/drive/sync'
 import { LOGOS } from './ui/logos'
 import { activityCard, homeTop, planCard, sevWord } from './ui/sections/home'
 import { newPostMenu } from './ui/newMenu'
-import { deskQueue } from './ui/sections/desk'
+import { decisionCount, deskQueue } from './ui/sections/desk'
 import { menu, menuItem } from './ui/components/menu'
 import { railHtml } from './ui/rail'
 import { panelHref, type PaneId } from '../lib/nav/panes'
@@ -1225,6 +1225,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
+    decisions: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
     tools: linkedChannels === 0 ? '' : SCAN_BTN + button({ label: 'مراجعة المصادر', size: 'sm', variant: 'secondary', href: '#sources' }),
   })}
   ${/*
@@ -1785,7 +1786,6 @@ function panesOf(view: PaneView): string {
 export function panelPage(view: PaneView): string {
   const d = view.data
   const only = view.only
-  const waitingDrafts = d.drafts.filter((x) => x.status === 'draft').length
 
   // منطقة الإعلان تُنشأ دائما وإن كانت فارغة: قارئ الشاشة لا يعلن ما ظهر
   // في منطقةٍ وُلدت معه — الحيّةُ يجب أن تسبق الرسالة لا أن تأتي بها
@@ -1867,7 +1867,7 @@ export function panelPage(view: PaneView): string {
   // ‏‏**وعدّادُ الانتباه واحد** (D-451): ما ينتظر قرارك من مسوّداتٍ وفاشلةٍ وتغييراتِ حزمةٍ يُعَدّ على «الرئيسيّة» وحدها، حيث
   // ‏‏بطاقةُ «بانتظار قرارك» — لا على «المنشورات» في «المزيد» ولا على «حزمة المحتوى»
   const counts: Readonly<Record<string, number>> = {
-    overview: waitingDrafts + d.drafts.filter((x) => x.status === 'failed').length + (d.packageNav?.awaiting ?? 0),
+    overview: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
     accounts: d.channels.filter((c) => channelHealth(c, d.now).kind === 'broken').length,
   }
   // ‏و«حزمة المحتوى» من الإعدادات ومن «من GitHub» (D-388)، لا من الرافدة

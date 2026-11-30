@@ -221,3 +221,19 @@ describe('«خطّةُ أسبوع» انقضى أسبوعُها (D-381 · SPEC-v
     expect(html).toContain('تابع الكتابة')
   })
 })
+
+describe('عدّادٌ واحدٌ لـ«بانتظار قرارك» (D-452)', () => {
+  const r = (id: string, status: string, scheduledAt: string | null = null) =>
+    ({ id, status, scheduledAt }) as unknown as import('../../../lib/draft/store').DraftRow
+  it('البطاقةُ والرافدةُ تقرآن `decisionCount` نفسَه، وصفوفُ الصيانة لا تُعَدّ', async () => {
+    const { decisionCount } = await import('./desk')
+    const { railHtml } = await import('../rail')
+    const n = decisionCount([r('a', 'draft'), r('b', 'failed'), r('c', 'approved'), r('d', 'approved', '2026-10-16 09:00:00'), r('e', 'published')], 1)
+    expect(n).toBe(4)
+    const maint = ['<li>أ</li>', '<li>ب</li>', '<li>ج</li>', '<li>د</li>']
+    const card = homeTop(facts({ sources: { total: 4, analyzed: 4 } }), NOW, '', '', '', { rows: maint.slice(0, 2).join(''), rest: maint.slice(2), tools: '', decisions: n })
+    expect(/id="hw-t">بانتظار قرارك<\/h2><div class="grow"><\/div><span class="count">(\d+)</.exec(card)?.[1]).toBe('4')
+    const rail = railHtml({ inPanel: true, counts: { overview: n } })
+    expect(rail).toMatch(/aria-label="[^"]*الرئيسيّة 4"/)
+  })
+})

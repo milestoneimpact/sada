@@ -248,6 +248,8 @@ export interface Waiting {
   readonly tools: string
   /** ‏صفوفُ الصيانة بعد الصفّين الأوّلين (D-431): تُطوى تحت «و N غيرُها» فلا تدفع القرارَ تحت الطيّة */
   readonly rest?: readonly string[]
+  /** ‏‏عددُ القرار (`decisionCount`, D-452): الرقمُ نفسُه على «الرئيسيّة» في الرافدة */
+  readonly decisions?: number
 }
 
 /** عددُ ما يُنشر في الأيّام السبعة من الآن — العددُ نفسُه الذي يقوله «هذا الأسبوع». */
@@ -279,7 +281,7 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   const idle = next.tone === 'ok' && next.text.startsWith('لا شيء ينتظرك')
   // ‏‏والعددُ عددُ ما في طابور القرار لا المسوّدات وحدها (مراجعة D-432): المعتمَدةُ بلا موعدٍ قرارٌ ينتظرك أيضًا
   const deskN = Number(/data-desk-n>(\d+)</.exec(kpis)?.[1] ?? 0)
-  const waitingN = Math.max(total(f.counts, 'draft'), deskN)
+  const waitingN = waiting.decisions ?? Math.max(total(f.counts, 'draft'), deskN)
   const status = html`<p class="hello-status m-0">${waitingN > 0 ? html`<a href="#desk"><b class="num">${String(waitingN)}</b> بانتظار قرارك</a>` : html`<b class="num">${String(waitingN)}</b> بانتظار قرارك`} · <b class="num">${String(weekCount(f.scheduled ?? [], now))}</b> مجدولة هذا الأسبوع</p>`
   const head = html`<div class="home-head"><div class="hello-t"><h1 class="hello m-0">${greeting(now, f.zone)}<span class="vh"> — الرئيسيّة</span></h1>${bare ? html`` : status}</div><span class="grow"></span>${raw(entry)}</div>`
   const nextRow = repeated || idle ? '' : html`<li class="todo-next" data-tone="${next.tone}"><span class="dot ${next.tone}" aria-hidden="true"></span>
@@ -289,7 +291,8 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   const rows = nextRow + waiting.rows
   // ‏‏**مكانٌ واحدٌ بعدّادٍ واحد** (D-451): كان ما يحتاج المالكَ في ثلاثة مداخل — «ما ينتظرك» و«ينتظر قرارك» و«ما عليك».
   // ‏‏فصار طابورُ القرار أوّلَ هذه البطاقة، وصفوفُ الصيانة تحته، والعدّادُ واحدٌ لهما
-  const attention = deskN + (rows.match(/<li\b/g) ?? []).length + rest.length
+  // ‏‏والعدّادُ عددُ القرار وحدَه (D-452): كان يضمّ صفوفَ الصيانة فتقول الرافدةُ ‏2 والبطاقةُ ‏6 للمكان نفسِه
+  const attention = waitingN
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
     <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${attention > 0 ? html`<span class="count">${String(attention)}</span>` : html``}</div>
     ${raw(kpis)}
