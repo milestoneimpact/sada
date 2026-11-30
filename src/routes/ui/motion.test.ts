@@ -70,4 +70,29 @@ describe('مفرداتُ الحركة (D-341)', () => {
   it('«fab» خارجُ طيّ «::details-content» (D-445)', () => {
     expect(css.rule('details:not(.more-sheet):not(.menu):not(.fab)::details-content')['height']).toBe('0')
   })
+
+  /*
+   * ‏**أسطحُ التهيئة (D-454)**: نمطا العرض وتدرّجُ العلامة والحركتان «celebrate» و«guide» لا تقع إلّا في محدّدٍ تحت
+   * ‏`[data-surface="onboard"]`، والحركتان داخل «no-preference» ويسكتهما «data-motion=reduced». والفحصُ نفسُه يُزرَع: القاعدةُ
+   * ‏خارج العلامة تسقط.
+   */
+  const ONB = '[data-surface="onboard"]'
+  const offSurface = (decls: ReturnType<typeof css.decls>) => decls.filter((d) =>
+    (/var\(--(?:t|lh)-hero(?:-xl)?\)|var\(--grad-brand\)/.test(d.value) || (d.prop === 'animation' && /^(celebrate|guide) /.test(d.value))) &&
+    d.selectors.some((x) => !x.includes(ONB)))
+  it('نمطا العرض والتدرّجُ والحركتان تحت علامة التهيئة وحدها (D-454)', () => {
+    expect(offSurface(css.decls())).toEqual([])
+    const anim = css.decls().filter((d) => d.prop === 'animation' && /^(celebrate|guide) /.test(d.value))
+    expect(anim.map((d) => d.value.split(' ')[0]).sort()).toEqual(['celebrate', 'guide'])
+    for (const d of anim) {
+      expect(d.value).toContain('var(--dur-4)')
+      expect(d.at).toContain('prefers-reduced-motion:no-preference')
+      expect(d.selectors.every((x) => x.includes(':root:not([data-motion=reduced])'))).toBe(true)
+    }
+  })
+
+  it('والزرعُ خارج العلامة يسقط (D-454)', () => {
+    const planted = sheet(`${STYLE}\n.card .ob-hero{font-size:var(--t-hero)} .rail{animation:guide var(--dur-4) var(--ease-rise)} .x{background:var(--grad-brand)}`)
+    expect(offSurface(planted.decls()).length).toBe(3)
+  })
 })

@@ -144,11 +144,23 @@ const GOLD_PROBE = () => {
   // ‏**واللحظةُ بجانب النموذج لا حولَه** (مراجعة D-196): نموذجٌ وحقلٌ وزرٌّ داخل «.moment» مرّت نظيفةً في المقاسات
   // ‏الخمسة — والنقشُ «inset:0» خلفها. ولحظةٌ خارج «.auth-split» لحظةٌ في غير قالبها
   const SURFACE = 'table, form, input, select, textarea, button, dialog, [role=alert], [role=status], .toast-note, .card-alert, .kv-v'
-  const crowded = [...document.querySelectorAll('.moment')].flatMap((m) =>
+  // ‏**وعلى أسطح التهيئة لحظةٌ تحمل نموذجًا** (D-454): تحت «[data-surface="onboard"]» وحدَه، وخارجَه القاعدتان كما كانتا
+  const ONB = '[data-surface="onboard"]'
+  const crowded = [...document.querySelectorAll('.moment')].filter((m) => m.closest(ONB) === null).flatMap((m) =>
     [...new Set([...m.querySelectorAll(SURFACE)].map(where))].map((w) => `سطحُ عملٍ داخل اللحظة: ${w}`))
-  const stray = [...document.querySelectorAll('.moment')].filter((m) => !m.parentElement?.classList.contains('auth-split'))
+  const stray = [...document.querySelectorAll('.moment')].filter((m) => !m.parentElement?.classList.contains('auth-split') && m.closest(ONB) === null)
     .map((m) => `لحظةٌ خارج «.auth-split»: ${m.parentElement ? where(m.parentElement) : 'body'}`)
   const moments = document.querySelectorAll('.moment').length
+  // ‏**وما يفتحه سطحُ التهيئة لا يخرج منه** (D-454): الرسمُ والتدرّجُ ونمطا العرض والحركتان أصنافٌ تحت العلامة وحدها،
+  // ‏والرسمُ ملفٌّ من «/a/» في «img» — لا «svg» مضمَّنٌ ولا «style» ولا «data:»
+  const OB = '.ob-art, .ob-grad, .ob-hero, .ob-hero-xl, .m-celebrate, .m-guide'
+  const offSurface = [...document.querySelectorAll(OB)].filter((e) => e.closest(ONB) === null)
+    .map((e) => `صنفُ التهيئة خارج «${ONB}»: ${where(e)}`)
+  for (const e of document.querySelectorAll('.ob-art')) {
+    if (e.tagName !== 'IMG' || !/^\/a\/[\w.-]+\.(svg|png)$/.test(e.getAttribute('src') ?? '') || e.hasAttribute('style')) {
+      offSurface.push(`رسمٌ ليس ملفًّا من «/a/»: ${where(e)} ${String(e.getAttribute('src') ?? '').slice(0, 30)}`)
+    }
+  }
   // ‏**والحارسُ الثالث: النقشُ يتنفّس** (BRAND §٩ · D-222): لا نقطةَ من مسارٍ ظاهرٍ في النقش، كلَّ ‏8px بـ`getPointAtLength`،
   // ‏على أقلَّ من ‏24px من مستطيل نصٍّ ظاهر. والنصُّ عقدُ نصٍّ لها صندوقٌ وليست مخفيّةً، وما في النقش نفسِه ليس نصًّا عليه
   const AIR = 24
@@ -196,7 +208,7 @@ const GOLD_PROBE = () => {
     }
     if (closest < AIR && by !== null) near.push(`نقشٌ على ${Math.round(closest)}px من نصّ «${by.textContent.trim().slice(0, 24)}» (${where(by)}) — والحدُّ ${AIR}px`)
   }
-  if (document.querySelector('.auth') !== null) return { exempt: true, screens: [], misplaced, moments, crowded, stray, near }
+  if (document.querySelector('.auth') !== null) return { exempt: true, screens: [], misplaced, moments, crowded, stray, near, offSurface }
   const panes = [...document.querySelectorAll('section[data-pane]')]
   const marked = panes.length > 0 ? panes : [...document.querySelectorAll('[data-screen]')]
   const screens = []
@@ -210,7 +222,7 @@ const GOLD_PROBE = () => {
     }
     marked.forEach((o, i) => { o.hidden = was[i] })
   }
-  return { exempt: false, screens, misplaced, moments, crowded, stray, near }
+  return { exempt: false, screens, misplaced, moments, crowded, stray, near, offSurface }
 }
 
 const selfTest = process.argv.includes('--self-test')
@@ -232,12 +244,23 @@ if (selfTest) {
   const ECHO = '<svg viewBox="0 0 10 10" fill="none" aria-hidden="true" data-echo="light"><path d="M0 5h10" stroke="currentColor"/></svg>'
   const MARK = '<span class="glyph glyph-sm"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h18" stroke="currentColor" stroke-width="2"/></svg></span>'
   const over = (g) => g.screens.some((x) => x.hits.length > MAX_GOLD)
-  const clean = (g) => !over(g) && g.misplaced.length === 0 && g.crowded.length === 0 && g.stray.length === 0 && g.near.length === 0
+  const clean = (g) => !over(g) && g.offSurface.length === 0 && g.misplaced.length === 0 && g.crowded.length === 0 && g.stray.length === 0 && g.near.length === 0
   const plants = [
     ['بلا زرع', '', clean],
     ['خمسُ علاماتٍ في «section.moment»', `<section class="moment">${MARK.repeat(5)}</section>`, (g) => over(g) && g.stray.length === 1],
     ['نموذجٌ وحقلٌ وزرٌّ داخل اللحظة', `<div class="auth-split"><div class="moment"><span class="echo">${ECHO}</span><form><input aria-label="س"><button class="btn btn-primary" type="button">دخول</button></form></div></div>`,
       (g) => g.crowded.some((c) => c.includes('form.')) && g.crowded.some((c) => c.includes('input.')) && g.stray.length === 0],
+    // ‏وأسطحُ التهيئة (D-454): الزرعُ نفسُه تحت العلامة نظيف، وخارجها يُمسَك (الزرعُ السابق)
+    ['لحظةٌ بنموذجٍ تحت «data-surface=onboard»', `<section data-surface="onboard"><div class="moment"><span class="echo">${ECHO}</span><form><input aria-label="س"><button class="btn btn-primary" type="button">ابدأ</button></form></div></section>`,
+      (g) => g.crowded.length === 0 && g.stray.length === 0],
+    ['لحظةٌ بنموذجٍ في «section» بلا علامة', `<section><div class="moment"><span class="echo">${ECHO}</span><form><input aria-label="س"></form></div></section>`,
+      (g) => g.crowded.some((c) => c.includes('form.')) && g.stray.length === 1],
+    ['رسمٌ من «/a/» وتدرّجٌ ونمطُ عرضٍ تحت العلامة', `<section data-surface="onboard"><img class="ob-art" src="/a/welcome.svg" alt=""><p class="ob-grad ob-hero m-guide">أهلًا</p></section>`,
+      (g) => g.offSurface.length === 0],
+    ['الأصنافُ نفسُها في سطح عمل', `<section><img class="ob-art" src="/a/welcome.svg" alt=""><p class="ob-grad ob-hero m-celebrate">أهلًا</p></section>`,
+      (g) => g.offSurface.length === 2],
+    ['رسمٌ مضمَّنٌ تحت العلامة', `<section data-surface="onboard"><svg class="ob-art" viewBox="0 0 4 4"><path d="M0 0h4"/></svg><img class="ob-art" src="data:image/svg+xml,x" alt=""></section>`,
+      (g) => g.offSurface.length === 2],
     ['نقشٌ في «.toast-note» بلا دور', `<div class="toast-note ok"><span class="echo">${ECHO}</span>تمّ</div>`, (g) => g.misplaced.includes('div.toast-note')],
     ['نقشٌ في «#flash[role=status]»', `<div id="flash" role="status"><span class="echo">${ECHO}</span>تمّ</div>`, (g) => g.misplaced.includes('div.')],
     ['نقشٌ في «.card-alert»', `<div class="card card-alert"><span class="echo">${ECHO}</span>تمّ النشر</div>`, (g) => g.misplaced.includes('div.card')],
@@ -255,7 +278,7 @@ if (selfTest) {
     const ok = caught(g)
     if (!ok) missed += 1
     const top = Math.max(0, ...g.screens.map((x) => x.hits.length))
-    console.log(`  ${ok ? '✓' : '✕'} ${name} — ذهب ${top} · ${[...g.misplaced, ...g.crowded, ...g.stray, ...g.near].join(' · ') || 'لا ملحوظة'}`)
+    console.log(`  ${ok ? '✓' : '✕'} ${name} — ذهب ${top} · ${[...g.misplaced, ...g.crowded, ...g.stray, ...g.near, ...g.offSurface].join(' · ') || 'لا ملحوظة'}`)
     await page.close()
   }
   await browser.close()
@@ -790,7 +813,7 @@ for (const f of findings) {
   const goldOver = (f.gold?.screens ?? []).filter((s) => s.hits.length > MAX_GOLD)
   const goldTop = Math.max(0, ...(f.gold?.screens ?? []).map((s) => s.hits.length))
   const momentOver = (f.gold?.moments ?? 0) > 1 ? 1 : 0
-  const momentPlace = [...(f.gold?.crowded ?? []), ...(f.gold?.stray ?? []), ...(f.gold?.near ?? [])]
+  const momentPlace = [...(f.gold?.crowded ?? []), ...(f.gold?.stray ?? []), ...(f.gold?.near ?? []), ...(f.gold?.offSurface ?? [])]
   const issues = goldOver.length + (f.gold?.misplaced ?? []).length + momentOver + momentPlace.length + f.small.length + f.long.length + f.faint.length +
     (f.torn ?? []).length + (f.labels ?? []).length + (f.ranks ?? []).length +
     (f.holes ?? []).length + (f.orphans ?? []).length + (f.tails ?? []).length + (f.hollow ?? []).length +

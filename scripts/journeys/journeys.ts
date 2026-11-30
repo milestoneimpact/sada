@@ -988,6 +988,31 @@ const R1first: Journey = {
 }
 
 /**
+ * ‏**O-1 · أسرةُ التهيئة** (D-454): أوّلُ نظرةٍ على رئيسيّةٍ خالية — «البدء في ثلاث خطوات» سطحُ تهيئةٍ معلَّم
+ * ‏(`data-surface="onboard"`)، وزرُّه الأوّليّ في الشاشة الأولى، وضغطةٌ واحدةٌ تُنزل إلى مساعد أوّل منصّة. عتبتُها في
+ * ‏`thresholds.onboard.json` لا في عتبات «R-*».
+ */
+const O1: Journey = {
+  id: 'O-1',
+  title: 'أوّلُ نظرة: «البدء في ثلاث خطوات» على الرئيسيّة الخالية ← مساعدُ أوّل منصّة',
+  plan: { target: '1 خطوة، والفعلُ في الشاشة الأولى هدفًا لا عتبةً بعد (D-454 · تقرير الانطباع الأوّل §٥ المرحلة ٢)' },
+  async prepare(stack) {
+    return zero(stack)
+  },
+  async run({ page, m }) {
+    const surface = page.locator('#first-run[data-surface="onboard"]')
+    if ((await surface.count()) === 0) return { success: false, verified: '«البدء في ثلاث خطوات» غائبةٌ أو بلا علامة التهيئة' }
+    m.note(`قائمة البدء في الرئيسيّة: ${await firstRunText(page)}`)
+    const go = visible(page.locator('.todo-next a.btn-primary, .empty-ok a.btn-primary')).first()
+    const goLabel = ((await go.textContent().catch(() => '')) ?? '').trim()
+    await m.tap(go, `«${goLabel || 'الزرّ الأوّليّ'}» في «خطوتك التالية»`, { key: true })
+    const at = new URL(page.url())
+    const ok = /^\/panel\/channels\/[a-z]+$/.test(at.pathname)
+    return { success: ok, verified: ok ? `نزل إلى ${at.pathname}` : `نزل إلى ${at.pathname}${at.hash} لا إلى مساعد منصّة` }
+  },
+}
+
+/**
  * ‏**ر-11·رمز** (D-326): المالكُ على جهازٍ لا يحمل مفتاحَ مروره — رمزُ البريد ثمّ الرقمُ من تطبيق المصادقة (العاملُ الثاني إلزاميٌّ منذ
  * ‏D-317، والرقمُ أحدُ بابيه). كانت ر-11 تقيس مفتاحَ المرور وحدَه، وهذا الطريقُ لا يُقاس. والرقمُ يُحسب بالدالّة التي يتحقّق بها
  * ‏الخادم (`codeAt`) من سرٍّ يُزرع بدالّة التسجيل نفسِها (`startTotp` ثمّ `confirmTotp`)، والبريدُ يُقرأ من «الصندوق».
@@ -1177,6 +1202,6 @@ const R20: Journey = {
   },
 }
 
-export const JOURNEYS: readonly Journey[] = [R0, R0undo, R1, R1setup, R1first, R2, R2stop, R3, R4, R5, R5md, R6, R6home, R7, R8, R9, R10, R11, R11code, R12, R13, R14, R15, R16, R17, R18, R20]
+export const JOURNEYS: readonly Journey[] = [R0, R0undo, R1, R1setup, R1first, R2, R2stop, R3, R4, R5, R5md, R6, R6home, R7, R8, R9, R10, R11, R11code, R12, R13, R14, R15, R16, R17, R18, R20, O1]
 
 export { Blocked }

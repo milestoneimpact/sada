@@ -233,7 +233,7 @@ export function loginPage(state: LoginState = {}, nonce = ''): string {
         </form>`
   return shell(
     'صدى — الدخول',
-    `<div class="auth-split">${brandMoment()}<div class="wrap"><main class="auth" aria-label="الدخول إلى صدى">
+    `<div class="auth-split" data-surface="onboard">${brandMoment()}<div class="wrap"><main class="auth" aria-label="الدخول إلى صدى">
       <h1>لوحة التحكّم</h1>
       <p class="lede"${state.blocked === true ? ' id="login-why"' : ''}>${state.blocked === true
         ? 'الدخول موقوف مؤقتًا لحماية اللوحة'

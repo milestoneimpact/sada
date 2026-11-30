@@ -239,7 +239,7 @@ function firstRunCard(run: FirstRun, f: HomeFacts, now: Date): string {
   // ‏وبدوالّ العُدّة (دمجُ D-326 مع سقّاطة D-325): البطاقةُ بـ`card()` وعنوانُها يسمّي المنطقةَ والشريط، والفعلُ بـ`button()`
   const body = html`<div class="hp-prog"><progress max="3" value="${done}" aria-labelledby="fr-t"></progress><span data-fr-count>الخطوة ${run.current + 1} من 3</span></div>
     <ol class="steps wiz mt-3">${rows}</ol>`.value
-  return html`<div class="mb-3">${raw(card({ id: 'first-run', title: 'البدء في ثلاث خطوات', titleId: 'fr-t', attrs: 'role="region" aria-labelledby="fr-t"', body }))}</div>`.value
+  return html`<div class="mb-3">${raw(card({ id: 'first-run', title: 'البدء في ثلاث خطوات', titleId: 'fr-t', attrs: 'role="region" aria-labelledby="fr-t" data-surface="onboard"', body }))}</div>`.value
 }
 
 /** ما يُمرَّر إلى «ما ينتظرك»: صفوفُها (`<li>`) وأدواتُها الثانويّة (المسح ومراجعة المصادر). */

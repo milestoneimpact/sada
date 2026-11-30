@@ -96,4 +96,19 @@ export const MOMENT = `/* ══ لحظةُ العلامة: الدخولُ وا�
 /* والسهمُ مرسومٌ بقياس رمز الرقاقة (D-167): ‏١٤px كـ«.st-ic svg» (D-185) */
 .delta .ar svg{width:var(--icon-xs); height:var(--icon-xs); display:block}
 
+
+/* ══ أسطحُ التهيئة (D-454): ما يُسمح تحت «[data-surface="onboard"]» وحدَه ═════════════════
+   نمطا عرضٍ ‏48/56 و‏64/72 بوزن ‏600، وتدرّجُ العلامة بحبر اللحظة العاجيّ، ورسمٌ ملفٌّ من «/a/» يملأ عرضَه،
+   وحركتا «celebrate» (تأكيدٌ بعد فعل) و«guide» (دليلٌ يدخل) بـ«--dur-4» — **تسكنان لمن طلب تقليلَ الحركة**.
+   وكلُّها مقيّدةٌ بالعلامة: الصنفُ نفسُه خارجها لا يحمل شيئًا */
+[data-surface="onboard"] .ob-hero{font-size:var(--t-hero); line-height:var(--lh-hero); font-weight:600}
+[data-surface="onboard"] .ob-hero-xl{font-size:var(--t-hero-xl); line-height:var(--lh-hero-xl); font-weight:600}
+[data-surface="onboard"] .ob-grad{background:var(--grad-brand); color:var(--on-grad)}
+[data-surface="onboard"] .ob-art{display:block; max-width:100%; height:auto}
+@keyframes celebrate{from{opacity:.92; transform:scale(.96)}}
+@keyframes guide{from{opacity:.92; transform:translateY(var(--s-2))}}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .m-celebrate{animation:celebrate var(--dur-4) var(--ease-out) backwards}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .m-guide{animation:guide var(--dur-4) var(--ease-rise) backwards}
+}
 `

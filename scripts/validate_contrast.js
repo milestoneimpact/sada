@@ -28,7 +28,7 @@
  *
  * ولا اعتماديّةَ: الصيغُ الثلاث مكتوبةٌ هنا من مراجعها.
  */
-import { MARK, MOMENT, PRINT, THEME, TOKENS } from '../src/routes/ui/tokens.ts'
+import { MARK, MOMENT, ONBOARD, PRINT, THEME, TOKENS } from '../src/routes/ui/tokens.ts'
 
 /** قيمةُ الرمز بعد حلّ `var(--x)` في الوضع نفسِه — `--link` نهارًا هو `--brand`. */
 function value(tokens, name, depth = 0) {
@@ -444,6 +444,20 @@ for (const [fg, bg, min, lcMin, label] of MOMENT_PAIRS) {
 }
 for (const [label, c] of [['الصدى', MOMENT.echo], ['الشريط', MOMENT.ribbon], ['الوجهُ المضاء', MOMENT.lit]]) {
   console.log(`  · ${ratio(rgb(c), rgb(MOMENT.ground)).toFixed(2)}:1  زينة: ${label} على العمق  ${c}`)
+}
+
+/*
+ * ‏**وتدرّجُ العلامة على أسطح التهيئة** (D-454): ثابتٌ في الثيمين كاللحظة، فالحبرُ عليه يُفحَص على طرفيه كليهما — وما بينهما
+ * ‏مزجٌ في OKLab بينهما، فطرفان يجتازان ‏4.5:1 يحصران ما بينهما. **وخارج العلامة لا تدرّج** (audit_design: «.ob-grad»).
+ */
+console.log('\n── تدرّجُ العلامة على أسطح التهيئة (ثابتٌ في الثيمين) ──')
+for (const [end, hex] of [['أوّلُه', ONBOARD.gradient.from], ['آخرُه', ONBOARD.gradient.to]]) {
+  const v = ratio(rgb(ONBOARD.gradient.ink), rgb(hex))
+  const lc = Math.abs(apca(rgb(ONBOARD.gradient.ink), rgb(hex)))
+  const pass = v >= 4.5
+  gated += 1
+  if (!pass) failures += 1
+  console.log(`  ${pass ? '✓' : '✕'} ${v.toFixed(2)}:1 (≥4.5) · Lc ${lc.toFixed(1)}  حبرُ اللحظة على ${end}  ${ONBOARD.gradient.ink} / ${hex}`)
 }
 
 /*

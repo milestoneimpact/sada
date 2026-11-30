@@ -74,9 +74,31 @@ export interface Judgement {
 }
 
 export const THRESHOLDS_PATH = join(fileURLToPath(new URL('.', import.meta.url)), 'thresholds.json')
+/**
+ * ‏**أسرةُ التهيئة بعتباتها** (D-454): رحلاتُ «O-*» (أوّلُ ما يلقاه المالكُ والعميل) عتباتُها في ملفٍّ مستقلّ، فلا تُكتب في
+ * ‏thresholds.json ولا تمسّ «R-*». و`familyNotes` تُسقط رحلةً في غير أسرتها: «R-*» في ملفّ التهيئة إرخاءٌ من بابٍ جانبيّ،
+ * ‏و«O-*» في الملفّ الأوّل خلطٌ للأسرتين. والحكمُ واحد: ‏`judge` يقرأ الملفَّين مدموجين.
+ */
+export const ONBOARD_PATH = join(fileURLToPath(new URL('.', import.meta.url)), 'thresholds.onboard.json')
+export const ONBOARD_PREFIX = 'O-'
 
-export function readThresholds(path: string = THRESHOLDS_PATH): ThresholdFile {
-  return JSON.parse(readFileSync(path, 'utf8')) as ThresholdFile
+export function familyNotes(main: ThresholdFile, onboard: ThresholdFile): string[] {
+  const notes: string[] = []
+  for (const id of Object.keys(onboard.journeys)) if (!id.startsWith(ONBOARD_PREFIX)) notes.push(`${id}: رحلةٌ في ملفّ التهيئة وليست من أسرتها «${ONBOARD_PREFIX}*»`)
+  for (const id of Object.keys(main.journeys)) if (id.startsWith(ONBOARD_PREFIX)) notes.push(`${id}: رحلةُ تهيئةٍ في thresholds.json — مكانُها thresholds.onboard.json`)
+  return notes
+}
+
+export function mergeFamilies(main: ThresholdFile, onboard: ThresholdFile): ThresholdFile {
+  const notes = familyNotes(main, onboard)
+  if (notes.length > 0) throw new Error(`عتباتُ الرحلات: ${notes.join(' · ')}`)
+  return { ...main, journeys: { ...main.journeys, ...onboard.journeys } }
+}
+
+export function readThresholds(path: string = THRESHOLDS_PATH, onboardPath: string = ONBOARD_PATH): ThresholdFile {
+  const main = JSON.parse(readFileSync(path, 'utf8')) as ThresholdFile
+  const onboard = JSON.parse(readFileSync(onboardPath, 'utf8')) as ThresholdFile
+  return mergeFamilies(main, onboard)
 }
 
 export function vpOf(viewport: string): VpName | null {
@@ -220,8 +242,12 @@ export function workflowPaths(yml: string): string[] {
   return [...block.matchAll(/- '([^']+)'/g)].map((m) => m[1]!)
 }
 
-export function writeThresholds(file: ThresholdFile, path: string = THRESHOLDS_PATH): void {
-  writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`)
+export function writeThresholds(file: ThresholdFile, path: string = THRESHOLDS_PATH, onboardPath: string = ONBOARD_PATH): void {
+  const pick = (onb: boolean) => Object.fromEntries(Object.entries(file.journeys).filter(([id]) => id.startsWith(ONBOARD_PREFIX) === onb))
+  const main = JSON.parse(readFileSync(path, 'utf8')) as ThresholdFile
+  const onboard = JSON.parse(readFileSync(onboardPath, 'utf8')) as ThresholdFile
+  writeFileSync(path, `${JSON.stringify({ ...main, journeys: pick(false) }, null, 2)}\n`)
+  writeFileSync(onboardPath, `${JSON.stringify({ ...onboard, journeys: pick(true) }, null, 2)}\n`)
 }
 
 /**
@@ -304,12 +330,20 @@ function selfTest(): void {
     console.log('  ✕ مطابقةُ مرشّح المسارات لا تقع كما يطابق GitHub')
     missed += 1
   }
-  const extra = 5
+  // ‏وأسرةُ التهيئة في ملفّها وحدَه (D-454): «R-*» هناك إرخاءٌ جانبيّ، و«O-*» هنا خلط
+  const fam = (j: Record<string, ThresholdEntry>): ThresholdFile => ({ about: 'زرع', journeys: j })
+  const e: ThresholdEntry = { why: 'زرع', phone: { success: true, steps: 1, loads: 0 } }
+  if (familyNotes(fam({ 'R-0': e }), fam({ 'O-1': e })).length !== 0 || familyNotes(fam({}), fam({ 'R-0': e })).length !== 1
+    || familyNotes(fam({ 'O-1': e }), fam({})).length !== 1) {
+    console.log('  ✕ أسرةُ التهيئة تختلط بالرحلات أو تُرخي «R-*» من ملفّها')
+    missed += 1
+  }
+  const extra = 6
   if (missed > 0) {
     console.log(`✕ self-test: ${missed} من ${cases.length + extra} لم يقع كما يجب`)
     process.exit(1)
   }
-  console.log(`  ✓ الفحصُ الذاتيّ: العللُ المزروعة الـ${cases.length - 2} أُمسكت، والسليمُ يمرّ، و«--only» لا يتّهم ما لم يُشغَّل، والتضييقُ لا يُرخي ولا يُسقط الشاشةَ الأولى، ولكلّ رحلةٍ مجلّدُها، والمرشّحُ يطابق كـ GitHub`)
+  console.log(`  ✓ الفحصُ الذاتيّ: العللُ المزروعة الـ${cases.length - 2} أُمسكت، والسليمُ يمرّ، و«--only» لا يتّهم ما لم يُشغَّل، والتضييقُ لا يُرخي ولا يُسقط الشاشةَ الأولى، ولكلّ رحلةٍ مجلّدُها، والمرشّحُ يطابق كـ GitHub، وأسرةُ التهيئة في ملفّها وحدَه`)
 }
 
 async function checkRepo(): Promise<void> {

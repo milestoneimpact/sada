@@ -12,6 +12,13 @@
  * **ويُقاس المجرَّدُ (`.bare.html`) لا المدقَّق**: المدقَّقُ يضمّن الخطوطَ ليُقاس النصّ (نحو ‏157KB)، والخادمُ يرسلها أصولًا
  * منفصلةً مخزّنةً سنة، فلا يدفعها المالكُ مع كلّ صفحة.
  *
+ * ## ورسومُ التهيئة أصولٌ لا وسم (D-454)
+ *
+ * ‏رسمُ سطح التهيئة (`.ob-art`) ملفٌّ من `/a/` (svg أو png) يُطلَب بـ`<img src>` ويُخزَّن سنةً كالخطّ والورقة — **فلا يدخل وزنَ
+ * ‏الصفحة المجرَّدة**، ويُقاس الوسمُ وحدَه كما كان. والسقفُ لا يتغيّر. **وما يلتفّ على ذلك يسقط**: رسمٌ بـ`data:` أو `<svg>`
+ * ‏مضمَّنٌ بصنف `.ob-art` يحمل بايتاتِه في الصفحة، فيُعَدّ هنا خطأً لا وزنًا. وهذا الملفُّ نفسُه يُشغَّل في `npm run audit`
+ * ‏(بوّابةُ ui.yml)، فالمحلّيُّ والآليُّ يقيسان قاعدةً واحدة.
+ *
  *     node scripts/audit_size.mjs /tmp/panel.html /tmp/screen-x.html …
  *     node scripts/audit_size.mjs --self-test
  */
@@ -41,6 +48,18 @@ export function measure(html) {
   return { raw: Buffer.byteLength(html), gz: gzipSync(html, { level: 9 }).length }
 }
 
+/** ‏رسومُ التهيئة في الصفحة: ما يُطلَب من «/a/» (خارجَ الوزن)، وما ضُمِّن فيها (يسقط). */
+export function illustrations(html) {
+  const external = []
+  const inlined = []
+  for (const m of html.matchAll(/<(img|svg)\b[^>]*\bclass="[^"]*\bob-art\b[^"]*"[^>]*>/g)) {
+    const src = /\bsrc="([^"]*)"/.exec(m[0])?.[1] ?? ''
+    if (m[1] === 'img' && /^\/a\/[\w.-]+\.(?:svg|png)$/.test(src)) external.push(src)
+    else inlined.push(m[1] === 'svg' ? '<svg class="ob-art">' : src.slice(0, 40))
+  }
+  return { external, inlined }
+}
+
 function selfTest() {
   const small = measure('<p>صدى</p>'.repeat(10))
   // ‏نصٌّ عشوائيٌّ لا ينضغط: يتجاوز السقفَ مضغوطًا
@@ -52,7 +71,13 @@ function selfTest() {
     console.error('✕ self-test: الحارسُ لا يميّز الخفيفَ من الثقيل')
     process.exit(1)
   }
-  console.log('✓ self-test: الخفيفُ يمرّ والثقيلُ يُمسَك')
+  // ‏ورسمُ التهيئة من «/a/» خارجَ الوزن، والمضمَّنُ يُمسَك (D-454)
+  const art = illustrations('<img class="ob-art" src="/a/welcome.svg" alt=""><img class="ob-art" src="data:image/svg+xml,x" alt=""><svg class="ob-art"></svg>')
+  if (art.external.length !== 1 || art.inlined.length !== 2) {
+    console.error('✕ self-test: رسمُ التهيئة المضمَّنُ لا يُميَّز من الملفّ')
+    process.exit(1)
+  }
+  console.log('✓ self-test: الخفيفُ يمرّ والثقيلُ يُمسَك، ورسمُ «/a/» خارجَ الوزن والمضمَّنُ يُمسَك')
 }
 
 const args = process.argv.slice(2)
@@ -64,9 +89,12 @@ if (args.length > 0) {
   console.log('\n═══ الوزنُ مضغوطًا ═══\n')
   let over = 0
   for (const file of args) {
-    const { raw, gz } = measure(readFileSync(file, 'utf8'))
+    const html = readFileSync(file, 'utf8')
+    const { raw, gz } = measure(html)
     const cap = budgetOf(file)
-    const ok = gz <= cap
+    const art = illustrations(html)
+    for (const a of art.inlined) console.log(`  ✕ ${basename(file)}  رسمُ تهيئةٍ مضمَّن (${a}) — يُطلَب من «/a/» (D-454)`)
+    const ok = gz <= cap && art.inlined.length === 0
     if (!ok) over++
     console.log(`  ${ok ? '✓' : '✕'} ${basename(file)}  ${(gz / KB).toFixed(1)}KB من ${cap / KB}KB  (خامًا ${(raw / KB).toFixed(0)}KB)`)
   }
