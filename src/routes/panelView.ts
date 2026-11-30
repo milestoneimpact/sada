@@ -11,7 +11,7 @@
  * - النصّ يلبس ألوان النصّ لا لون العلامة بجانبه
  */
 import { rulesLink } from './ui/checksView'
-import { allows } from '../lib/access'
+import { allows, ownerViewing } from '../lib/access'
 import { html, raw, type Html } from './ui/html'
 import { agoTag } from './ui/time'
 import { filterBar } from './ui/components/filterbar'
@@ -1776,7 +1776,7 @@ ${ownerView ? `<div data-sub id="security-all">
   <div class="mt-3">${addCard}</div>
 </div>
 <div id="orgs" class="mt-5">
-  <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
+  <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${ownerViewing() ? button({ label: 'الوكالة', size: 'sm', href: '/panel/agency' }) : ''}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
   ${orgsPane(d)}
 </div>
 <details class="setup mt-5" id="dev"><summary>للمطوّر</summary>${devPane(d)}</details>

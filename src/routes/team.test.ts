@@ -127,3 +127,21 @@ describe('المسارُ المرمَّز لا يتخطّى الحارس (D-315)
     }
   })
 })
+
+/** ‏نظرةُ الوكالة (D-463) للمالك وحده: المدعوُّ — ولو قارئًا لشركته — يُردّ إلى اللوحة، والمالكُ يرى بطاقةً لكلّ عميل. */
+describe('نظرةُ الوكالة للمالك وحده (D-463)', () => {
+  it('المالكُ يراها بزرّ فتحٍ لكلّ عميل، والمدعوُّ لا', async () => {
+    const owner = cookieOf(await emailLogin(app, env))
+    const res = await app.request('/panel/agency', { headers: { Cookie: owner } }, env)
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    for (const id of ['org_a', 'org_b']) expect(html).toContain(`data-agency="${id}"`)
+    expect(html).toContain('ينتظر العميل')
+    expect(html).toContain('name="org" value="org_a"')
+    await post('/panel/team/invite', owner, { _csrf: await csrfOf(owner, '/panel/team'), email: 'v@example.com', role: 'editor', all: '1' })
+    const admin = cookieOf(await memberLogin('v@example.com'))
+    const denied = await app.request('/panel/agency', { headers: { Cookie: admin } }, env)
+    expect(denied.status).toBe(303)
+    expect(denied.headers.get('Location')).toBe('/panel')
+  })
+})

@@ -166,7 +166,8 @@ export function requiredRole(method: string, path: string, action?: string | nul
   if (OPEN.test(path)) return null
   if (path.startsWith('/oauth/')) return 'admin'
   if (method === 'GET' || method === 'HEAD') {
-    if (/^\/panel\/team(\/|$)/.test(path) || /^\/panel\/orgs\/export(ed)?$/.test(path)) return 'owner'
+    // ‏ونظرةُ الوكالة (D-463) للمالك: أرقامُ كلّ العملاء معًا
+    if (/^\/panel\/(team|agency)(\/|$)/.test(path) || /^\/panel\/orgs\/export(ed)?$/.test(path)) return 'owner'
     // ‏و«بوّابات المراحل» بدور «مهامّك» نفسِه: كانت طيّةً فيها، وخرجت إلى صفحتها لوزنها (دمجُ D-318 مع D-324)
     if (/^\/panel\/(settings|tasks|gates)(\/|$)/.test(path)) return 'admin'
     return 'viewer'

@@ -14,8 +14,9 @@ import { OWNER_EMAIL } from '../../lib/ownerEmail'
 import { inviteMember, listMembers, revokeMember, ROLE_LABEL, type MemberRole } from '../../lib/team'
 import { TEAM_SCRIPT, teamScreen } from '../ui/teamView'
 import { PERIODS, portfolio, previousWindow, type Period } from '../../lib/portfolio'
-import { clientsCalendar, portfolioScreen } from '../ui/portfolioView'
+import { agencyScreen, clientsCalendar, portfolioScreen } from '../ui/portfolioView'
 import { portfolioCalendar } from '../../lib/portfolioCalendar'
+import { agencyOverview } from '../../lib/agency'
 import { sendText } from '../../lib/mail/send'
 import { inviteMail } from '../../lib/mail/invite'
 import { clearSetting, isOrgKey, ORG_KEYS, readSettings, readSettingsBoth, writeSetting } from '../../lib/settings'
@@ -342,6 +343,18 @@ client.get('/panel/portfolio', async (c) => {
   const body = portfolioScreen(rows, orgs, filter, activeOrg(session.record), before, clientsCalendar(cal, orgs, now, zone ?? null))
   return page((nonce) =>
     soloPage('صدى — المحفظة', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('overview')),
+  )
+})
+
+/** **نظرةُ الوكالة** (D-463): للمالك وحده (`requiredRole`) — صفٌّ لكلّ عميلٍ بأرقامه الأربعة، من استعلامٍ واحد. */
+client.get('/panel/agency', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const rows = await agencyOverview(c.env.DB, new Date()).catch(() => [])
+  const body = agencyScreen(rows, activeOrg(session.record))
+  return page((nonce) =>
+    soloPage('صدى — الوكالة', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
       buildCommands({ onPanel: false }), soloNav('overview')),
   )
 })
