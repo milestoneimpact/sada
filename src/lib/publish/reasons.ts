@@ -35,6 +35,8 @@ export const REASONS: Readonly<Record<string, FailReason>> = {
   no_media_bucket: { text: 'مخزن الوسائط غير موصول بالعامل — عطل في الضبط لا في المنشور', action: 'none' },
   not_approved: { text: 'لم يُعتمَد قبل موعده — اعتمده ثمّ جدوِله', action: 'open' },
   post_not_found: { text: 'حُذف المنشور قبل موعده', action: 'none' },
+  // ‏العميلُ التجريبيّ (D-462): لا يُنشر منه أبدًا
+  demo_org: { text: 'منشورُ عميلٍ تجريبيّ — لا يُنشر', action: 'none' },
   unexpected_error: { text: 'عطل لم يُتوقَّع عندنا قبل الإرسال — وسببُه في سجلّ العامل', action: 'requeue' },
   // ‏سلسلةُ X (D-324): ما نُشر منها لا يُعاد، فالسببان يقولان ما يُفعَل باليد لا «أعده»
   thread_changed: { text: 'تغيّر نصّ السلسلة بعد أن نُشر أوّلُها على X — أعد نصَّها كما نُشر، أو احذف المنشورَ هناك واكتبها منشورًا جديدًا', action: 'open' },

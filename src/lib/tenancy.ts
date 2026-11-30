@@ -29,6 +29,8 @@ export interface OrgRow {
   readonly name: string
   readonly kind: OrgKind
   readonly brands: number
+  /** ‏العميلُ التجريبيّ (D-462): يُعلَّم «تجريبي» حيث يُذكر. */
+  readonly demo?: boolean
 }
 
 /** المنظّمةُ النشطة في جلسة — وجلسةٌ بلا منظّمةٍ تعمل في منظّمة المالك. */
@@ -41,14 +43,14 @@ const asKind = (v: unknown): OrgKind => (ORG_KINDS as readonly unknown[]).includ
 /** المنظّماتُ بترتيب إنشائها — **كلُّها للمالك، وشركاتُ المدعوّ وحدَها له** (D-272). */
 export async function listOrgs(db: Db): Promise<OrgRow[]> {
   const { results } = await db
-    .prepare(`SELECT o.id, o.name, o.kind,
+    .prepare(`SELECT o.id, o.name, o.kind, o.is_demo,
                 (SELECT COUNT(*) FROM brands b WHERE b.org_id = o.id) AS brands
               FROM orgs o ORDER BY o.created_at, o.id`)
-    .all<{ id: string; name: string; kind: string; brands: number }>()
+    .all<{ id: string; name: string; kind: string; brands: number; is_demo: number }>()
   const who = whoNow()
   return results
     .filter((r) => who === undefined || orgAllowed(who, r.id))
-    .map((r) => ({ id: r.id, name: r.name, kind: asKind(r.kind), brands: Number(r.brands) }))
+    .map((r) => ({ id: r.id, name: r.name, kind: asKind(r.kind), brands: Number(r.brands), ...(r.is_demo === 1 ? { demo: true } : {}) }))
 }
 
 export async function orgExists(db: Db, id: string): Promise<boolean> {

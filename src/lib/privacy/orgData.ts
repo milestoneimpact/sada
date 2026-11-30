@@ -186,6 +186,16 @@ async function countRows(db: Db, org: string): Promise<number> {
 }
 
 /**
+ * ‏جملُ حذف صفوف المنظّمة كلِّها ثمّ صفِّها — معاملةٌ واحدةٌ يمرّرها النادي. يناديها `deleteOrg` وإزالةُ العميل التجريبيّ (D-462).
+ */
+export function orgDeleteStatements(db: Db, org: string): DbStatement[] {
+  // ‏روابطُ الدخول بالبريد (D-460) بلا `org_id`: تُحذف برابطها الدائم قبله، ولا يُتّكل على CASCADE وحده
+  return [db.prepare('DELETE FROM client_entries WHERE link_id IN (SELECT id FROM client_links WHERE org_id = ?)').bind(org),
+    ...OWNED.map((t) => db.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(org)),
+    db.prepare('DELETE FROM orgs WHERE id = ?').bind(org)]
+}
+
+/**
  * يحذف المنظّمة كلَّها — **بعد `deleteBlocker`** في المسار نفسِه. والصفوفُ معاملةٌ واحدة: إن سقطت جملةٌ لم يُحذف شيء.
  * وما بعدها (الأعضاء، والجلسات، وقيدُ الملفّات) لا يُسقط ما وقع: يُقال في السجلّ ويُصلَح من مكانه.
  */
@@ -195,11 +205,7 @@ export async function deleteOrg(deps: { readonly db: Db; readonly kv: SessionSto
   if (blocked !== null) return { ok: false, reason: blocked }
   const name = (await db.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>())?.name ?? org
   const rows = await countRows(db, org)
-  // ‏روابطُ الدخول بالبريد (D-460) بلا `org_id`: تُحذف برابطها الدائم قبله، ولا يُتّكل على CASCADE وحده
-  const statements: DbStatement[] = [db.prepare('DELETE FROM client_entries WHERE link_id IN (SELECT id FROM client_links WHERE org_id = ?)').bind(org),
-    ...OWNED.map((t) => db.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(org))]
-  statements.push(db.prepare('DELETE FROM orgs WHERE id = ?').bind(org))
-  await atomically(db, statements)
+  await atomically(db, orgDeleteStatements(db, org))
 
   // ‏الدعواتُ تُرفع منها المنظّمة، ومن لم يبقَ له غيرُها أُلغي دخولُه — كما يُلغي المالكُ عضوًا (علامةٌ لا حذف)
   let members = 0

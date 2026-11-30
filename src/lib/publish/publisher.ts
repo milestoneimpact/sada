@@ -36,6 +36,7 @@ import { mediaUrl, signMediaToken } from '../media/link'
 import { publishTikTok, tiktokNote } from './tiktok'
 import { publishYouTube } from './youtube'
 import { readSettings } from '../settings'
+import { isDemoPost } from '../demoFlag'
 
 // ‏منصّاتُ المقاطع من جدول المطلوب (D-096 · D-172): الناشرُ والشاشةُ يقرآنها من موضعٍ واحد
 
@@ -152,6 +153,9 @@ export async function publishPost(
   // ‏مهلةٌ على كلّ نداء (D-269): المقاطعُ تُرفَع قطعا فتُعطى أطول، والباقي دقيقة
   const fetchImpl = withTimeout(deps.fetchImpl ?? fetch, CLIP_TIMEOUT_MS)
   const now = deps.now ?? (() => new Date())
+
+  // ‏٠ — **العميلُ التجريبيّ لا يُنشر منه** (D-462): يُردّ قبل أيّ قراءةٍ أخرى أو كتابةٍ أو نداء — لا محاولةَ ولا سطرَ في الدفتر، ولا إعادة
+  if (await isDemoPost(db, message.postId)) return { kind: 'failed', reason: 'demo_org', retryable: false }
 
   // ١ — المنشور وحسابه
   const post = await db

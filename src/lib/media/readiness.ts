@@ -91,6 +91,8 @@ function blockerNote(b: Blocker, label: string): string {
       return `${label} معطَّل بقرارك`
     case 'video_cap':
       return b.cap === 0 ? 'سقف المقاطع صفر بقرارك' : 'بلغ سقف المقاطع اليوميّ'
+    case 'demo':
+      return 'عميلٌ تجريبيّ بلا إنفاق'
   }
 }
 

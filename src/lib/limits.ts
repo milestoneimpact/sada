@@ -21,6 +21,7 @@ import { money } from './format'
 import { getProvider } from './providers'
 import { readSettingsBoth, type OrgKey, type Settings } from './settings'
 import { OWNER_ORG } from './tenancy'
+import { DEMO_SAY, isDemoOrg } from './demoFlag'
 import type { Db } from './tokens'
 
 /** `org`: سقفُ هذا العميل بعينه لا السقفُ العامّ (D-295) — يُقال في السبب. */
@@ -36,6 +37,8 @@ export type Blocker =
   | { readonly kind: 'provider_disabled'; readonly provider: string }
   /** سقفُ المقاطع اليوميّ بالعدد (D-168) — يحجب التحريكَ وحده لا غيرَه. */
   | { readonly kind: 'video_cap'; readonly used: number; readonly cap: number; readonly scope?: CapScope }
+  /** ‏العميلُ التجريبيّ (D-462): لا نداءَ مدفوعًا ولا نشرَ له أبدًا. */
+  | { readonly kind: 'demo' }
 
 export interface Allowance {
   readonly allowed: boolean
@@ -264,7 +267,8 @@ export async function checkAllowance(db: Db, duty: Duty, org: string = OWNER_ORG
   const both = await readSettingsBoth(db, org)
   const usage = await usageTodayBoth(db, org)
   const settings = both.global
-  let blocker = blockerFor(duty, settings, usage.all)
+  let blocker: Blocker | null = blockerFor(duty, settings, usage.all)
+  if (org !== OWNER_ORG && await isDemoOrg(db, org)) blocker = { kind: 'demo' }
   if (org === OWNER_ORG) return { allowed: blocker === null, blocker, settings, usage: usage.all, videoMonth: usage.videoMonth }
   const mine = { settings: both.effective, usage: usage.mine, overridden: both.overridden }
   if (blocker === null && both.overridden.size > 0) blocker = blockerFor(duty, mine.settings, mine.usage, 'org')
@@ -276,6 +280,8 @@ export function blockerReason(blocker: Blocker): string {
   switch (blocker.kind) {
     case 'paused':
       return 'النظام موقوف مؤقتا بقرار المالك — لا نداء مدفوع ولا نشر'
+    case 'demo':
+      return DEMO_SAY
     case 'analysis_cap':
       return `بلغ ${blocker.scope === 'org' ? 'سقف هذا العميل من التحليل' : 'سقف التحليل اليوميّ'}: ${blocker.used} من ${blocker.cap}`
     case 'spend_cap':
