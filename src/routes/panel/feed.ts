@@ -16,7 +16,9 @@ import { notice, toastRegion } from '../ui/components/toast'
 import { escapeHtml } from '../ui/escape'
 import { injectCsrf, soloPage } from '../ui/shell'
 import { soloNav } from '../ui/rail'
-import { fabNew } from '../panelView'
+import { channelBanners, fabNew } from '../panelView'
+import { bannerStack } from '../ui/components/banner'
+import { listAccounts, viewChannels } from '../../lib/channels'
 import { buildCommands } from '../ui/command'
 import { loginResponse, page, takeFlash } from './shared'
 
@@ -29,9 +31,11 @@ feed.get('/panel/feed', async (c) => {
   const now = new Date()
   const q = c.req.query('before') ?? ''
   const before = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : null
-  const [zone, flash] = await Promise.all([ownerZone(c.env.DB, c.req.header('Cookie') ?? null), takeFlash(c.env, c.req.raw)])
+  const [zone, flash, accounts] = await Promise.all([ownerZone(c.env.DB, c.req.header('Cookie') ?? null), takeFlash(c.env, c.req.raw), listAccounts(c.env.DB, org)])
   const model = await feedModel(c.env.DB, org, zone, now, before)
-  const body = feedScreen({ model, zone, now, role: session.record.role ?? 'owner', filter: parseFeedFilter(c.req.query('s')) }) +
+  // ‏‏رصّةُ اللوحة نفسُها في مجرى الصفحة (D-481): المنقطعةُ والمقتربةُ وحدهما، والأسرارُ لا تغيّر حكمَهما فلا تُقرأ هنا
+  const banners = bannerStack(channelBanners(viewChannels(accounts, () => true), now))
+  const body = banners + feedScreen({ model, zone, now, role: session.record.role ?? 'owner', filter: parseFeedFilter(c.req.query('s')) }) +
     // ‏الزرُّ العائم بابُ الكتابة على الهاتف (D-480)، فيخفى «+ جديد» من الرأس هناك؛ وعلى العريض لا يُرسم
     fabNew(session.record.role) +
     (flash === null ? '' : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
