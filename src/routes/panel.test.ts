@@ -1739,7 +1739,7 @@ describe('القنوات — سجلّ صادق لا وعد بما لا يقع', 
     expect(banner).toMatch(/data-banner-close[^>]*hidden/)
   })
 
-  it('**تنبيهان: الأشدُّ كاملًا والآخرُ «‏+1»**، ولا حبّةَ «النشر متوقّف» مع شريطه (D-468)', async () => {
+  it('**تنبيهان: الأشدُّ كاملًا والآخرُ «‏+1»**، والحبّةُ لتوقّف الآلة لا للحساب (D-469)', async () => {
     await seedAccount('x', 'needs_reauth')
     const li = crypto.randomUUID()
     db.raw.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES (?, 'linkedin', 'member', ?, 'عمر', 'active')`).run(li, li)
@@ -1752,11 +1752,12 @@ describe('القنوات — سجلّ صادق لا وعد بما لا يقع', 
                 VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now'), datetime('now'))`).bind(id, `k-${id}`).run()
     const html = await (await app.request('/panel', withSession(await login()), env)).text()
     expect(html.match(/class="banners"/g)).toHaveLength(1)
-    expect(html.match(/class="sys-banner /g)).toHaveLength(1)
     expect(html).toContain('class="sys-banner bad"')
-    expect(html).toContain('<a class="banner-more tap" href="/panel/notices">+1 تنبيه آخر</a>')
-    // ‏‏والحبّةُ والشريطُ لا يجتمعان
-    expect(html).not.toContain('class="pill bad"')
+    // ‏‏والمطويُّ في الصفحة نفسِها (D-469): «/panel/notices» لا ترى إذنًا يقترب بعد ثلاثة أيّام
+    expect(html).toContain('<details class="banner-more"><summary class="tap">+1 تنبيه آخر</summary>')
+    expect(html.slice(html.indexOf('<details class="banner-more">'))).toContain('class="sys-banner warn"')
+    // ‏‏والحبّةُ تقول توقّفَ الآلة وإن قال الشريطُ X، وتدلّ على الآلة لا على إعادة الربط (D-469)
+    expect(html).toMatch(/<a class="pill bad" href="\/panel[^"]*#machine"/)
   })
 
   it('اسم يحمل HTML يُهرَّب ولا يُحقَن', async () => {

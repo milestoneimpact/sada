@@ -50,7 +50,7 @@ import { field } from './ui/components/field'
 import { card } from './ui/components/card'
 import { button } from './ui/components/button'
 import { DEMO_LABEL } from '../lib/demoFlag'
-import { bannerStack, hasStopBanner, type BannerInput } from './ui/components/banner'
+import { bannerStack, type BannerInput } from './ui/components/banner'
 import type { Pulse } from '../lib/ops/heartbeat'
 import { areaChart, barChart } from './ui/chart'
 import type { SpendRow } from '../lib/ai/spend'
@@ -1258,6 +1258,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
     decisions: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
+    packageAwaiting: d.packageNav?.awaiting ?? 0,
     // ‏و«مسح Drive الآن» و«مراجعة المصادر» خرجا إلى المصادر (D-468): بطاقةُ القرار للمنشورات وحدها
     tools: '',
   })}
@@ -1891,11 +1892,9 @@ export function panelPage(view: PaneView): string {
   const pill = systemPill(d.paused, d.pulses)
   // ‏‏وتُرسَم مرّةً في الرأس لا في الرافدة أيضًا (D-449): كانت تُقال مرّتين، حمراءَ، ولقارئ الشاشة مرّتين. وتصمت حيث تصمت تنبيهاتُ
   // ‏التشغيل — إلّا الإيقافَ بقرار المالك
-  // ‏‏**وحبّةُ «النشر متوقّف» لا تجاور شريطَه** (D-468): إن قاله الشريطُ أعلى المحتوى صمتت، وإن رُسمت دلّت على إعادة الربط
-  const stopShown = hasStopBanner(banners)
-  const relinkTo = broken.length === 1 && broken[0]?.v.state === 'needs_reauth' ? relinkHref(broken[0].v.spec.id) : broken.length > 0 ? '#channels' : null
-  const pillHref = pill.tone === 'bad' && relinkTo !== null ? relinkTo : panelHref('machine')
-  const state = (!d.paused && !opsLive(d)) || (pill.tone === 'bad' && stopShown) ? '' : `<a class="pill ${pill.tone}" href="${pillHref}"
+  // ‏‏**والحبّةُ تقول الآلةَ لا الحساب** (D-469، يصحّح D-468/ج): «النشر متوقّف» نبضُ الإرسال (`stalledDispatch`)، والشريطُ
+  // ‏‏منقطعةٌ أو إذنٌ يقترب — عطلان مختلفان. فكان شريطُ X يُخفي توقّفَ الآلة، والحبّةُ تدلّ على إعادة الربط وهي لا تُصلحه
+  const state = !d.paused && !opsLive(d) ? '' : `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
     aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل النشر يعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
 
   /*

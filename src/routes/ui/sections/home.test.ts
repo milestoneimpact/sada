@@ -251,9 +251,10 @@ describe('عدّادٌ واحدٌ لـ«بانتظار قرارك» (D-452)', ()
     const n = decisionCount([r('a', 'draft'), r('b', 'failed'), r('c', 'approved'), r('d', 'approved', '2026-10-16 09:00:00'), r('e', 'published')], 1)
     expect(n).toBe(4)
     const maint = ['<li>أ</li>', '<li>ب</li>', '<li>ج</li>', '<li>د</li>']
-    // ‏‏وعدّادُ البطاقة عددُ منشوراتها (D-468)، والرافدةُ تقرأ `decisionCount`
-    const card = homeTop(facts({ sources: { total: 4, analyzed: 4 } }), NOW, '<div class="desk" id="desk"><span hidden data-desk-n>3</span></div>', '', '', { rows: maint.slice(0, 2).join(''), rest: maint.slice(2), tools: '', decisions: n })
-    expect(/id="hw-t">بانتظار قرارك<\/h2><div class="grow"><\/div><span class="count" data-decide-n>(\d+)</.exec(card)?.[1]).toBe('3')
+    // ‏‏وعدّادُ البطاقة هو `decisionCount` نفسُه (D-469)، وما ليس في الطابور يُسمّى تحته
+    const card = homeTop(facts({ sources: { total: 4, analyzed: 4 } }), NOW, '<div class="desk" id="desk"><span hidden data-desk-n>3</span></div>', '', '', { rows: maint.slice(0, 2).join(''), rest: maint.slice(2), tools: '', decisions: n, packageAwaiting: 1 })
+    expect(/id="hw-t">بانتظار قرارك<\/h2><div class="grow"><\/div><span class="count" data-decide-n>(\d+)</.exec(card)?.[1]).toBe('4')
+    expect(card).toContain('<a href="/panel/package"><b class="num">1</b> في حزمة المحتوى</a>')
     const rail = railHtml({ inPanel: true, counts: { overview: n } })
     expect(rail).toMatch(/aria-label="[^"]*الرئيسيّة 4"/)
   })
@@ -263,7 +264,7 @@ describe('بطاقتا القرار والإعداد (D-468)', () => {
   const desk = (n: number) => `<div class="desk" id="desk"><span hidden data-desk-n>${n}</span><ul class="desk-list">${'<li>p</li>'.repeat(n)}</ul></div>`
   const setupRows = '<li><span class="dot warn"></span><span>اربط Drive</span></li><li><span class="dot warn"></span><span>أضف صورة</span></li>'
   it('عدّادُ «بانتظار قرارك» عددُ المنشورات فيها لا الصيانة، والصيانةُ في «إعداد ناقص»', () => {
-    const html = homeTop(facts(), NOW, desk(3), '', '', { rows: setupRows, tools: '', decisions: 7 })
+    const html = homeTop(facts(), NOW, desk(3), '', '', { rows: setupRows, tools: '', decisions: 3 })
     const card = html.slice(html.indexOf('class="card home-waiting"'), html.indexOf('class="card home-setup"'))
     expect(card).toContain('<span class="count" data-decide-n>3</span>')
     expect(card).not.toContain('اربط Drive')

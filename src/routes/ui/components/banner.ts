@@ -29,17 +29,16 @@ const SEVERITY = { bad: 0, warn: 1, ok: 2 } as const
 
 /**
  * ‏**رصّةُ التنبيهات** (D-468): وعاءٌ واحدٌ في مجرى الصفحة (‏`flex` عموديّ بلا تموضعٍ مطلق)، والأشدُّ وحدَه كاملًا
- * ‏(bad ثمّ warn ثمّ ok)، وما بقي رابطٌ واحد «‏+N تنبيه آخر» إلى صفحة الإشعارات — فلا تتراكم أشرطةٌ فوق أوّل قرار.
+ * ‏(bad ثمّ warn ثمّ ok)، وما بقي مطويٌّ تحت «‏+N تنبيه آخر».
+ *
+ * ‏**والمطويُّ في الصفحة نفسِها لا في غيرها** (D-469): كان رابطًا إلى `/panel/notices`، وتلك تشتقّ من `token_alerts` في
+ * ‏يومين فلا ترى إذنًا يقترب بعد ثلاثة أيّام — فيُعَدّ تنبيهٌ لا يوجد حيث يُدَلّ عليه. فصار `<details>` يُفتح بلا سكربت،
+ * ‏وحين يُغلَق الأعلى يرفع السكربتُ ما تحته (`RAIL_SCRIPT`) ويُخفي الوعاءَ إن فرغ.
  */
 export function bannerStack(banners: readonly BannerInput[]): string {
   if (banners.length === 0) return ''
   const sorted = [...banners].sort((a, b) => SEVERITY[a.tone] - SEVERITY[b.tone])
   const top = sorted[0] as BannerInput
-  const more = sorted.length - 1
-  return html`<div class="banners">${raw(systemBanner(top))}${more === 0 ? '' : html`<a class="banner-more tap" href="/panel/notices">+${String(more)} تنبيه آخر</a>`}</div>`.value
-}
-
-/** ‏أفي الرصّة تنبيهُ «توقّف النشر» (‏`bad`)؟ — فلا تُرسَم حبّةُ «النشر متوقّف» معه (D-468). */
-export function hasStopBanner(banners: readonly BannerInput[]): boolean {
-  return banners.some((b) => b.tone === 'bad')
+  const rest = sorted.slice(1)
+  return html`<div class="banners">${raw(systemBanner(top))}${rest.length === 0 ? '' : html`<details class="banner-more"><summary class="tap">+${String(rest.length)} تنبيه آخر</summary><div class="banner-rest">${raw(rest.map(systemBanner).join(''))}</div></details>`}</div>`.value
 }

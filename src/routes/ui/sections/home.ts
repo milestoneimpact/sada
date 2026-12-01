@@ -8,6 +8,7 @@
  * والحكمُ كلُّه في `lib/home.ts` نقيًّا مختبَرًا؛ وهنا رسمٌ وتهريبٌ فحسب.
  */
 import { escapeHtml } from '../escape'
+import { panelHref } from '../../../lib/nav/panes'
 import {
   firstRun, firstWin, journeySteps, nextAction,
   type FirstRun, type FirstWin, type HomeFacts, type JourneyStep,
@@ -299,6 +300,8 @@ export interface Waiting {
   readonly rest?: readonly string[]
   /** ‏‏عددُ القرار (`decisionCount`, D-452): الرقمُ نفسُه على «الرئيسيّة» في الرافدة */
   readonly decisions?: number
+  /** ‏‏ومنه تغييراتُ الحزمة المنتظِرة (D-469): تُسمّى في البطاقة كي يقول عدّادُها ما تقوله الرافدة */
+  readonly packageAwaiting?: number
 }
 
 /** عددُ ما يُنشر في الأيّام السبعة من الآن — العددُ نفسُه الذي يقوله «هذا الأسبوع». */
@@ -347,10 +350,16 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   // ‏‏**بطاقتان لا خليط** (D-468): «بانتظار قرارك» للمنشورات وحدها، وعدّادُها عددُ ما فيها؛ و«إعداد ناقص» لصفوف
   // ‏‏الصيانة سطورًا مضغوطةً بنقطة تحذير — كان العدّادُ يقول ‏2 والصفوفُ أربعةٌ فلا يُعرف ما يُعَدّ
   const posts = kpis === '' ? 0 : deskN
+  // ‏‏**وعدّادُ البطاقة هو عدّادُ الرافدة** (D-469): كان ‏3 هنا و‏5 على «الرئيسيّة» للمكان نفسِه. فالعددُ `decisionCount`،
+  // ‏‏وما لا يُرسَم في الطابور (تغييراتُ الحزمة، وما بعد السقف) يُسمّى تحته برابطه فلا يكون رقمٌ بلا مصدر
+  const decideN = waiting.decisions ?? posts
+  const pkgN = Math.min(waiting.packageAwaiting ?? 0, Math.max(0, decideN - posts))
+  const restN = Math.max(0, decideN - posts - pkgN)
+  const elsewhere = decideN > posts && kpis !== '' ? html`<p class="hint m-0 mt-2">${pkgN > 0 ? html`<a href="/panel/package"><b class="num">${String(pkgN)}</b> في حزمة المحتوى</a>` : html``}${pkgN > 0 && restN > 0 ? ' · ' : ''}${restN > 0 ? html`<a href="${panelHref('posts')}"><b class="num">${String(restN)}</b> في المنشورات</a>` : html``}</p>` : html``
   const empty = html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
-    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${posts > 0 ? html`<span class="count" data-decide-n>${String(posts)}</span>` : html``}</div>
-    ${kpis === '' ? empty : raw(kpis)}
+    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${kpis !== '' && decideN > 0 ? html`<span class="count" data-decide-n>${String(decideN)}</span>` : html``}</div>
+    ${kpis === '' ? empty : raw(kpis)}${elsewhere}
   </div>`
   const setupN = (rows === '' ? 0 : (rows.match(/<li[\s>]/g) ?? []).length) + rest.length
   const setup = rows === '' && rest.length === 0 && waiting.tools === '' ? html`` : raw(card({ classes: 'home-setup', attrs: 'role="region" aria-labelledby="hs-t"', body: html`<div class="card-head"><h2 id="hs-t">إعداد ناقص</h2><div class="grow"></div>${setupN > 0 ? html`<span class="count">${String(setupN)}</span>` : html``}</div>

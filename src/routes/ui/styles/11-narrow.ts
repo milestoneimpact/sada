@@ -313,7 +313,9 @@ html[data-rail=mini] .rail-fold::before{transform:rotate(135deg)}
 /* ‏رصّةُ التنبيهات في مجرى الصفحة (D-468): لا تموضعَ مطلقًا، والهامشُ للوعاء لا لكلّ شريط */
 .banners{display:flex; flex-direction:column; gap:var(--s-3); margin-bottom:var(--s-4)}
 .banners > .sys-banner{margin-bottom:0}
-.banner-more{align-self:flex-start; font-size:var(--t-small); line-height:var(--lh-small)}
+.banner-more > summary{width:fit-content; cursor:pointer; font-size:var(--t-small); line-height:var(--lh-small)}
+.banner-rest{display:flex; flex-direction:column; gap:var(--s-3); margin-top:var(--s-3)}
+.banner-rest > .sys-banner{margin-bottom:0}
 .sys-banner.warn{background:var(--warn-wash); border-color:var(--warn)}
 .sys-banner .toast-t{min-width:0; flex:1 1 16rem}
 .sys-banner[hidden]{display:none}
