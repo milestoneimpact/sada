@@ -15,8 +15,13 @@ let db: FakeDb
 function net(status: number): typeof fetch {
   return (async () => new Response('{"data":[]}', { status, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch
 }
+/**
+ * ‏‏يبدأ من الساعة الحقيقيّة مقرَّبةً إلى الدقيقة لا من تاريخٍ مكتوب: التنظيفُ يحذف ما قبل `KEEP_DAYS`
+ * ‏‏بساعة SQL، فصفٌّ بتاريخٍ ثابتٍ يُمحى بعد مرور أيّامه وترسب الحالة.
+ */
+const startMinute = (): number => Math.floor(Date.now() / 60_000) * 60_000
 function clock(step: number): () => number {
-  let t = Date.parse('2026-11-14T03:03:00Z')
+  let t = startMinute()
   return () => (t += step)
 }
 
@@ -74,7 +79,7 @@ describe('dailyChecks', () => {
 describe('الإشعار والتنبيه', () => {
   it('فشلٌ يُنشئ إشعارًا وتنبيهًا بمرجعٍ ثابت، ونجاحٌ يمحوهما', async () => {
     const p = await provider('deepseek')
-    let t = Date.parse('2026-11-14T03:00:00Z')
+    let t = startMinute()
     const at = () => (t += 60_000)
     const first = await testProviderKey(db, p, 'sk', 'daily', net(401), at)
     await testProviderKey(db, p, 'sk', 'daily', net(401), at)

@@ -13,6 +13,7 @@ import { runWeekly } from '../lib/report/job'
 import { fakeDb, fakeKv, type FakeDb } from '../test/fakes'
 import { app } from '../index'
 import { successCard } from './ui/reportView'
+import { monthStart } from '../lib/time/zone'
 
 const TOKEN = 'Yk3pQ9vX2mLsA7nR4tWfZ8cB6dH1jG0e'
 const KEY = toBase64(crypto.getRandomValues(new Uint8Array(32)))
@@ -281,8 +282,9 @@ describe('مقاييس النجاح (D-324)', () => {
   })
 
   it('وبأرقام الشهر: نسبةٌ بمقامها، وكلفةٌ بما نُشر', async () => {
-    const now = new Date()
-    const day = (h: number): string => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), Math.max(2, Math.min(now.getUTCDate(), 27)), h)).toISOString().slice(0, 19).replace('T', ' ')
+    // ‏‏من أوّل الشهر **بتوقيت الرياض** كما تحسبه الصفحة، لا من يوم UTC: فجرَ الأوّل بالرياض كان يومُ UTC آخرَ الشهر الماضي
+    const start = monthStart(new Date(), null).getTime()
+    const day = (h: number): string => new Date(start + (2 * 24 + h) * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
     db.raw.exec(`INSERT INTO posts (id, account_id, platform, type, text, status, idempotency_key, model, approved_by, approved_at, scheduled_at, cost_usd, created_at)
       VALUES ('s1', 'a-x', 'x', 'text', 'نصّ', 'published', 'k-s1', 'claude-opus-5', 'omar', '${day(8)}', '${day(9)}', 0.02, '${day(7)}'),
              ('s2', 'a-x', 'x', 'text', 'نصّ', 'rejected', 'k-s2', 'claude-opus-5', 'omar', NULL, NULL, 0.02, '${day(7)}')`)

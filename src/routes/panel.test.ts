@@ -2,7 +2,7 @@
  * اللوحة تُختبَر من طرفها إلى طرفها: القاعدة حقيقيّة و KV حقيقيّ،
  * والصفحة تُقرأ كنصٍّ كما يراها المتصفّح.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { codeFrom, emailLogin, fakeMailer, requestCode } from '../test/emailLogin'
 import { CODE_SENT_NOTE } from './panelView'
 import { everyPane, PANEL_PAGES } from '../test/panelPages'
@@ -4776,6 +4776,9 @@ describe('خطّتُك من ملفّ: اقرأ، عاين، اعتمد وجدو�
   it('المعاينة على الهاتف: لكلّ خليّة لصيقتُها، والمنصّة باسمها، والموعد كما فُهم، والاعتماد ملتصق بالأسفل (ر-5)', async () => {
     await db.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES ('acc-li', 'linkedin', 'member', 'sub', 'عمر', 'active')`).run()
     const cookie = await login()
+    // ‏‏ساعةُ JS قبل سنة الموعد: السنةُ تُكتب حين تخالف سنةَ اليوم بالرياض، فكانت تسقط من «ليلة رأس 2027» فصاعدًا
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T12:00:00Z') })
+    onTestFinished(() => { vi.useRealTimers() })
     const csv = 'التاريخ,الوقت,المنصة,النص\n10/9/2027,9:30 AM,linkedin,أوّل\n10/13/2027,9:30,لينكدإن,ثان\n'
     const body = new FormData()
     body.set('file', new Blob([csv], { type: 'text/csv' }), 'plan.csv')

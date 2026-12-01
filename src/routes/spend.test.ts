@@ -5,7 +5,7 @@
  * كانت الرئيسيّةُ بلا رقمٍ لـ«هذا الشهر»، و«أين يذهب المال» بلا كلفة X والمجموعُ
  * فوقه يحسبها، و«النتائج» بلا رابطٍ واحد.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { recordCost } from '../lib/cost'
@@ -50,24 +50,37 @@ function tile(html: string, label: string): { value: string; note: string } | nu
   return m === null ? null : { value: m[1]!.trim(), note: m[2]!.trim() }
 }
 
+/**
+ * ‏**ساعةٌ ثابتةٌ في منتصف الشهر** وصفوفٌ بأوقاتٍ مكتوبة: «هذا الشهر» يُحسَب من ساعة JS
+ * ‏والصفوفُ كانت من ساعة SQL حولها، فإذا وقع التشغيلُ في الساعات الثلاث الأخيرة من شهر UTC
+ * ‏صار شهرُ الرياض الشهرَ التالي، وخرج منه صفُّ «قبل أوّل شهر UTC بساعة» فرسبت الحالة.
+ */
+const NOW = new Date('2026-09-15T12:00:00Z')
+
 /** ما أُنفق هذا الشهر: نداءُ ذكاءٍ ونشرٌ على X وقراءةُ مقاييسه — وصفٌّ من الشهر الماضي. */
-async function seedLedger(): Promise<void> {
+async function seedLedger(pinned = false): Promise<void> {
   await recordCost(db, { provider: 'anthropic', operation: 'analyze', units: 1, unitCost: 0.8 })
   await recordCost(db, { provider: 'x', operation: 'post', units: 1, unitCost: 0.015 })
   await recordCost(db, { provider: 'x', operation: 'metrics', units: 12, unitCost: 0.001 })
+  // ‏‏وفي حالتَي «هذا الشهر» تُثبَّت الأوقات على ساعة NOW؛ وما سواهما يقرأ نافذةً متحرّكة من ساعة SQL
+  if (pinned) db.raw.exec(`UPDATE cost_ledger SET at = '2026-09-15 11:00:00'`)
+  // ‏‏قبل أوّل شهر UTC بساعة = الثانيةُ فجرًا من أوّل الشهر بالرياض
   db.raw.exec(
     `INSERT INTO cost_ledger (id, provider, operation, units, unit_cost, total, at)
-     VALUES ('old', 'anthropic', 'analyze', 1, 0.44, 0.44, datetime('now', 'start of month', '-1 hours'))`,
+     VALUES ('old', 'anthropic', 'analyze', 1, 0.44, 0.44, ${pinned ? "'2026-08-31 23:00:00'" : "datetime('now', 'start of month', '-1 hours')"})`,
   )
 }
 
 describe('«هذا الشهر» في الرئيسيّة (ر-10)', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOW }) })
+  afterEach(() => { vi.useRealTimers() })
+
   /**
    * **الشهرُ من أوّله لا ثلاثون يومًا متحرّكة.** كانت «إنفاق 30 يوما» وحدَها،
    * ووصفُها «المجموعُ الشهريّ»، فيدخل فيها صفُّ الشهر الماضي.
    */
   it('رابع البطاقات الافتراضيّة، ولا يجمع الشهر الماضي', async () => {
-    await seedLedger()
+    await seedLedger(true)
     const cookie = await login()
     const html = await home(`${cookie}; sada_tz=UTC`)
     const month = tile(html, 'إنفاق هذا الشهر')
@@ -82,7 +95,7 @@ describe('«هذا الشهر» في الرئيسيّة (ر-10)', () => {
    * فالصفُّ الذي قبل منتصف ليل UTC بساعة هو الثانيةُ فجرًا من أوّل الشهر بالرياض: داخلٌ فيه.
    */
   it('وبلا منطقة من المتصفّح يحسب بتوقيت الرياض ويقوله', async () => {
-    await seedLedger()
+    await seedLedger(true)
     const month = tile(await home(await login()), 'إنفاق هذا الشهر')
     expect(month!.value).toBe('⁦1.27$⁩')
     expect(month!.note).toBe('منذ أوّل الشهر بتوقيت الرياض')
