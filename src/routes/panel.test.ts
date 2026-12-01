@@ -4402,15 +4402,23 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     expect(why).toContain('href="#c2"')
   })
 
-  it('ورأس «المنشورات» باب واحد يفتح البدايات الأربع إلى بطاقاتها (D-232)', async () => {
+  it('الرئيسيّة: قائمةُ «منشور جديد ▾» مرّةً واحدة — زرُّ الترويسة، ولا نسخةَ في سطر التحيّة (D-476)', async () => {
+    const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(html.match(/data-(?:tb|home|head)-new/g) ?? []).toHaveLength(1)
+    expect(html).toMatch(/<details[^>]*data-tb-new/)
+    expect(html).not.toContain('data-home-new')
+  })
+
+  it('وبابُ الكتابة الواحدُ في الترويسة يفتح البدايات إلى بطاقاتها — ولا نسخةَ في رأس «المنشورات» (D-232 ← D-476)', async () => {
     const cookie = await login()
     const html = await (await everyPane((p) => app.request(p, withSession(cookie), env)))
-    const at = html.indexOf('<section data-pane="posts"')
-    const head = html.slice(at, html.indexOf('</details>', html.indexOf('data-head-new', at)))
+    expect(html).not.toContain('data-head-new')
+    const at = html.indexOf('data-tb-new')
+    const head = html.slice(at, html.indexOf('</details>', at))
     expect(head.match(/class="btn btn-primary/g) ?? []).toHaveLength(1)
     for (const [anchor, label] of [['idea', 'من فكرة'], ['write', 'من مصدر'], ['videos', 'فيديو']] as const) {
       // ‏و«فيديو» إلى «المكتبة» بمسارها (D-211)، والبقيّةُ مراسٍ في «/panel»
-      expect(head).toContain(`href="${anchor === 'videos' ? '/panel/library#videos' : `#${anchor}`}"`)
+      expect(head).toContain(`href="${anchor === 'videos' ? '/panel/library#videos' : `/panel#${anchor}`}"`)
       expect(head).toContain(`<b>${label}</b>`)
       expect(html).toContain(`id="${anchor}"`)
     }
@@ -5067,8 +5075,9 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       await db.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES ('acc-li', 'linkedin', 'member', 'sub', 'عمر', 'active')`).run()
       env['ANTHROPIC_API_KEY'] = 'sk-ant-test-0001'
       const html = await (await app.request('/panel', withSession(await login()), env)).text()
-      const head = html.slice(html.indexOf('<section data-pane="posts"'), html.indexOf('</div>', html.indexOf('<div class="aside">', html.indexOf('<section data-pane="posts"'))))
-      expect(head).toContain('href="#idea"')
+      // ‏‏والبابُ زرُّ الترويسة الواحد (D-476)
+      const head = html.slice(html.indexOf('data-tb-new'), html.indexOf('</details>', html.indexOf('data-tb-new')))
+      expect(head).toContain('href="/panel#idea"')
       const card = html.slice(html.indexOf('id="idea"'), html.indexOf('id="write"'))
       expect(html).toContain('<h2>منشور جديد</h2>')
       expect(card).toContain('<label for="di-text">فكرتك</label>')

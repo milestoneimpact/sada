@@ -158,7 +158,7 @@ function action(c: FeedCard, v: FeedView): Html {
   // ‏مجدولٌ أو معتمَدٌ بلا موعد: منشورُ الخطّة إلى شاشة التعديل والسجلّ (D-383 المرحلة ٧)، وما سواه إلى بطاقته في لوح
   // ‏المنشورات (D-388): فيها «انقلها إلى» بضغطةٍ (D-200) والمحرّرُ — واللوحُ خرج من الرافدة، وهذا بابُه
   const open = raw(button({ label: 'افتح', variant: c.status === 'queued' ? 'secondary' : 'primary', size: 'sm', href: c.planId !== null ? '/panel/plan/post/' + encodeURIComponent(c.id) : '/panel#d-' + encodeURIComponent(c.id) }))
-  return c.status === 'queued' && mayDo(role, 'approve', 'draft').ok ? html`${quickMove(c.id)}${open}` : open
+  return c.status === 'queued' && mayDo(role, 'approve', 'draft').ok ? html`${open}${laterMenu(c.id)}` : open
 }
 
 /**
@@ -170,6 +170,14 @@ function quickMove(id: string): Html {
   return html`<form class="inline" method="POST" action="/panel/drafts/reschedule" data-busy="جار…">
     <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="feed">
     <span role="group" aria-label="انقل الموعد إلى">${raw(PRESETS.map((p) => button({ label: p.label, variant: 'secondary', size: 'sm', type: 'submit', name: 'preset', value: p.kind })).join(''))}</span></form>`
+}
+
+/**
+ * ‏**«أجّل ▾» إفصاحًا واحدًا** (D-476): أزرارُ `PRESETS` الأربعة كانت سطرًا من الحبوب تحت كلّ بطاقةٍ مجدولة فتضاعف طولَها على
+ * ‏الهاتف. فصارت النماذجُ نفسُها داخل `<details>` يعمل بلا سكربت، ويبقى «افتح» الفعلَ الظاهر.
+ */
+function laterMenu(id: string): Html {
+  return raw(menu({ label: 'أجّل', variant: 'secondary', size: 'sm', caret: ICON.chevron, attrs: 'data-fd-later', items: [quickMove(id).value] }))
 }
 
 /**
@@ -213,7 +221,7 @@ function card(c: FeedCard, v: FeedView): Html {
   const id = c.kind === 'item' ? 'f-item-' + c.id.slice(5).replace(/[^\w-]+/g, '_') : vtName(c.id)
   // ‏والصنفُ من `cardClass` (D-325): البطاقةُ عنصرُ قائمةٍ لا `div`، فلا يرسمها `card()`
   // ‏و«id» البطاقة هو اسمُ انتقالها المشترك (D-401): رأسُ صفحة المنشور يحمله، و«view-transition-name:auto» يقرؤه — لا «style» (CSP)
-  return html`<li class="${cardClass()} fd-card" id="${id}" data-status="${c.status}">
+  return html`<li class="${cardClass()} fd-card${c.status === 'failed' ? ' fd-failed' : ''}" id="${id}" data-status="${c.status}">
     <div class="fd-head">
       <span class="pf-logo rv-pf" data-pf="${c.platform}" aria-hidden="true">${raw(LOGOS[c.platform] ?? '')}</span>
       <span class="fd-who"><b>${platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></span>
@@ -276,9 +284,16 @@ function chips(v: FeedView): string {
   return html`<nav class="fd-chips" aria-label="حالات جدول النشر"><ul class="plain">${items}${all}</ul></nav>`.value
 }
 
+/** ‏‏ما فشل في رأس «ما سيُنشر» بترتيبه، ثمّ الباقي بترتيبه. */
+export function failedFirst(cards: readonly FeedCard[]): FeedCard[] {
+  return [...cards.filter((c) => c.status === 'failed'), ...cards.filter((c) => c.status !== 'failed')]
+}
+
 export function feedScreen(v: FeedView): string {
   const f = v.filter ?? null
-  const m = f === null ? v.model : { ...v.model, upcoming: v.model.upcoming.filter((c) => keep(c, f)), past: v.model.past.filter((c) => keep(c, f)) }
+  const base = f === null ? v.model : { ...v.model, upcoming: v.model.upcoming.filter((c) => keep(c, f)), past: v.model.past.filter((c) => keep(c, f)) }
+  // ‏‏**ما فشل أوّلًا** (D-476): بطاقةُ الفشل تطلب يدَك قبل كلّ موعد، والباقي بترتيبه (الفرزُ مستقرّ)
+  const m = { ...base, upcoming: failedFirst(base.upcoming) }
   const today = dayKey(v.now, v.zone)
   const head = pageHead(monthName(today), 'جدول النشر', '', entry(v, approveAll(v).value).value) + chips(v)
   const upcoming = m.upcoming.length === 0

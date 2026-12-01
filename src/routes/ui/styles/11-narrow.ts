@@ -139,7 +139,7 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   body:has(details.fab) .content > footer{margin-bottom:var(--s-16)}
   /* ‏ولا في «المنشورات»: رأسُها يحمل الأبوابَ الأربعة، والزرُّ فوق «اكتب المسوّدات» ابتلع ضغطتَها في ر-2·stop —
      الحقل يفقد التركيز عند اللمس فيعود الزرّ تحت الإصبع. فيختفي ما دام في نموذج تركيز، لا في الحقل وحدَه */
-  body[data-pane]:not([data-pane=library]) details.fab,
+  body[data-pane]:not([data-pane=library]):not([data-pane=overview]):not([data-pane=posts]) details.fab,
   body:has(#ed) details.fab,body:has(form:focus-within) details.fab{display:none}
   /* **والمحتوى لا يختفي تحت الشريط**: حشوٌ بقدره وقدرِ شريط الجهاز.
      والشريط ‏٥٢px (هدف ‏٤٤ وحشو ‏٨)، **فـ«--s-16» تتركه ‏١٢ فوقه** — وكان
@@ -147,6 +147,11 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   .content{padding-bottom:calc(var(--s-16) + var(--safe-b))}
   /* ‏‏والصفحةُ المستقلّةُ بشريطها كذلك (D-440): آخرُ إشعارٍ في «الإشعارات» وفعلُه «أعد الربط» كانا تحت الشريط على الهاتف */
   .main > .wrap{padding-bottom:calc(var(--s-16) + var(--safe-b))}
+  /* ‏‏و«main» نفسُه (D-476): حيث الشريطُ السفليّ لا يختفي آخرُ فعلٍ تحته، ‏64px وشريطُ الجهاز */
+  body:has(nav.tabs) main{padding-bottom:calc(var(--s-16) + var(--safe-b))}
+  /* ‏‏وشرائحُ جدول النشر شبكةٌ من عمودين على الهاتف، والتسميةُ ‏13px */
+  .fd-chips ul{display:grid; grid-template-columns:repeat(2,1fr); gap:var(--s-2)}
+  .fd-chip span{font-size:var(--t-caption); line-height:var(--lh-caption)}
 
   /*
    * ── قرارٌ واحدٌ في المرّة — **وصفُّ البتّ يلاصق الإبهام** ─────────
@@ -210,8 +215,6 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
 @media${below('md')}{details[data-tb-new]{display:none}}
 /* ‏وبابُ الكتابة في سطر التحيّة للهاتف وحدَه (D-326): على العريض زرُّ الترويسة نفسُه ظاهر */
 @media${atLeast('md')}{details[data-home-new]{display:none}}
-/* ‏وبابُ «المنشورات» الواحدُ على الضيّق وحدَه: على العريض يكفي زرُّ الترويسة (D-232) */
-@media${atLeast('md')}{details[data-head-new]{display:none}}
 @media${below('sm')}{
   /* ‏زرُّ المُنشئ بعرض السطر على الهاتف (D-308): تحت الحقول حيث ينتهي الإبهام، لا في زاويةٍ بعيدة */
   .cmp-act .btn{width:100%}

@@ -1067,27 +1067,13 @@ function topNew(role: Role | undefined): string {
  * ‏ثانويًّا: البطاقةُ تحمل أوّليَّها («خطوتك التالية»)، ولا زرّان أوّليّان في منطقة. وعلى الحاسوب لا يُرسم: زرُّ الترويسة ظاهر،
  * ‏فلا زرّان بالاسم نفسِه في شاشة. والعائمُ يبقى في «المكتبة» ويخرج من الرئيسيّة لهذا.
  */
-function homeNew(): string {
-  return newPostMenu('data-home-new')
-}
+// ‏‏و`homeNew` زال (D-476): بابُ الكتابة في الرئيسيّة مرّةً واحدة — زرُّ الترويسة على العريض، والعائمُ على الهاتف.
 
 /**
  * ‏**بابٌ واحدٌ للإنشاء** (D-232، من مقارنة Buffer وCanva): كان رأسُ «المنشورات» أربعةَ أزرارٍ متساوية، فيقرأ
  * ‏المالكُ أربعةَ خيارات قبل أن يعرف ماذا يريد. فصار زرًّا واحدًا يسأل «من أين تبدأ؟». وعلى العريض لا يُرسم:
  * ‏زرُّ الترويسة (`topNew`) نفسُه ظاهرٌ هناك، فلا زرّان بالاسم نفسِه في شاشةٍ واحدة.
  */
-function headNew(): string {
-  return menu({
-    label: 'منشور جديد', variant: 'primary', size: 'sm', icon: ICON.add, attrs: 'data-head-new',
-    items: [
-      menuItem({ label: 'من فكرة', note: 'جملة أو كلمات', href: '#idea' }),
-      menuItem({ label: 'من مصدر', note: 'ملفّ محلَّل من Drive', href: '#write' }),
-      menuItem({ label: 'بنفسي', note: 'نصّك كما تكتبه', href: '#own' }),
-      menuItem({ label: 'فيديو', note: 'يُرفع ثمّ يُكتب نصُّه', href: panelHref('videos') }),
-      menuItem({ label: 'خطّة من ملفّ', note: 'CSV لأسابيع', href: '#plan-import' }),
-    ],
-  })
-}
 
 function fabNew(): string {
   const items = [
@@ -1253,7 +1239,7 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
   ${/* ‏و`back=home` قبل أوّل اعتمادٍ وحدَه (D-458): بعده يعود الاعتمادُ تبديلًا في مكانه بتراجُعه (D-431) ولو بقيت الخطّة */''}
-  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
+  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), '', {
     // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
@@ -1419,7 +1405,7 @@ function postsPane(d: ShellData & PostsData): string {
     * ‏وظنّ أنّه كتب (ر-2). والثلاثةُ مراسٍ تنزل إلى بطاقاتها في اللوح نفسِه.
     */''}
   ${/* ‏بلا فقرةٍ (D-274، المرحلة د): جملةُ القيد في «؟» بجانب الفرز، لا سطرٌ فوق كلّ فتحة */''}
-  ${pageHead('التحرير', sectionLabel('posts'), '', headNew(), approvalTip())}
+  ${/* ‏‏ولا «منشور جديد» ثانٍ هنا (D-476): زرُّ الترويسة على العريض والعائمُ على الهاتف */''}${pageHead('التحرير', sectionLabel('posts'), '', '', approvalTip())}
   ${quotaCard(d.imageQuota)}
   ${postsTabs(d, draftsParts({
     drafts: d.drafts,
