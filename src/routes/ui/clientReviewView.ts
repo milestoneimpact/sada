@@ -301,8 +301,8 @@ function approveAll(action: string, left: readonly ClientCard[], last: boolean):
   const label = 'وافقتُ على الكلّ (' + String(left.length) + ')'
   if (!last) {
     return html`<div class="${cardClass()} cr-all" data-approve-all="locked">
-      <p class="m-0 hint">بلغ آخرَ منشورٍ لتوافق عليها كلِّها مرّةً واحدة.</p>
-      ${raw(button({ label, variant: 'secondary', type: 'button', icon: ICON.check, attrs: 'disabled' }))}
+      <p class="m-0 hint" id="cr-all-why">بلغ آخرَ منشورٍ لتوافق عليها كلِّها مرّةً واحدة.</p>
+      ${raw(button({ label, variant: 'secondary', type: 'button', icon: ICON.check, attrs: 'disabled aria-describedby="cr-all-why"' }))}
     </div>`
   }
   return html`<form method="POST" action="${action}" class="${cardClass()} cr-all" data-approve-all="open">
