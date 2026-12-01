@@ -318,12 +318,13 @@ export function defaultTarget(d: DraftRow, targets: readonly Target[]): Target |
  * ‏و`back="home"` (D-455): من الرئيسيّة والبدءُ لم يكتمل — **تحميلٌ كاملٌ لا تبديل** (بلا `data-swap`)، فيعود الاعتمادُ إلى
  * ‏`#first-run` ولحظةُ أوّل اعتمادٍ مرسومةٌ على الخادم، بسكربتٍ وبلاه سواءً.
  */
-export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[], back: 'feed' | 'home' = 'feed'): string {
+export function decideForm(d: DraftRow, targets: readonly Target[], media: readonly MediaView[], back: 'feed' | 'home' = 'feed', edit?: string): string {
   const id = escapeHtml(d.id)
   const to = defaultTarget(d, targets)
   const fit = to === null ? [] : [to]
   const several = targets.filter((t) => t.platform === d.platform).length > 1
   const oneStep = fit.length === 1 && missingMedia(d.platform, readyMimes(d, media)) === null
+  if (edit !== undefined) return decideStack(d, back, oneStep ? fit[0]! : null, edit, several)
   // ‏و«اعتمد فقط» زال من هنا (D-387): الاعتمادُ بلا موعدٍ في شاشة التعديل وحدَها. وبلا سكربتٍ يعود الفعلُ إلى بطاقته في جدول النشر
   return `<form class="inline" method="POST" action="/panel/drafts/decide" data-busy="جار…"${back === 'feed' ? ' data-swap' : ''}>
              <input type="hidden" name="id" value="${id}"><input type="hidden" name="back" value="${back}">${oneStep
@@ -333,6 +334,28 @@ export function decideForm(d: DraftRow, targets: readonly Target[], media: reado
                data-tip="على ${escapeHtml(fit[0]!.label)}">اعتمد · ${escapeHtml(APPROVE_AT.label)}</button>${several ? ` <span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}`
     : '<button class="btn btn-primary btn-sm" type="submit" name="do" value="approve" data-optimistic="اعتُمدت">اعتمد</button>'}
              <button class="btn btn-danger btn-sm" type="submit" name="do" value="reject" data-optimistic="رُفضت">ارفض</button></form>`
+}
+
+/**
+ * ‏‏**صفُّ البتّ في «بانتظار قرارك»** (D-476): «اعتمد» أوّليٌّ بعرض البطاقة وموعدُه سطرٌ تحته، ثمّ «عدّل» و«ارفض» في صفٍّ
+ * ‏‏ثانويّ. واسمُ المنصّة مرّةً في رأس الصفّ، فلا «على …» بجوار الزرّ؛ والحسابُ في `data-tip`. والفاصلُ « · » مخفيٌّ للعين
+ * ‏‏باقٍ في الاسم، فيُقرأ «اعتمد · غدًا …» كما كان (D-431).
+ */
+function decideStack(d: DraftRow, back: 'feed' | 'home', to: Target | null, edit: string, several: boolean): string {
+  const who = to === null ? '' : to.label.replace(/ · [^·]+$/, '')
+  const at = 'at-' + d.id
+  const ok = to === null
+    ? raw(button({ label: 'اعتمد', variant: 'primary', type: 'submit', name: 'do', value: 'approve', attrs: 'data-optimistic="اعتُمدت"' }))
+    : html`<input type="hidden" name="account" value="${to.id}"><input type="hidden" name="preset" value="${APPROVE_AT.kind}">${
+      raw(button({ label: 'اعتمد', variant: 'primary', type: 'submit', name: 'do', value: 'approve-schedule',
+        attrs: html`data-optimistic="اعتُمدت وجُدولت" data-tip="على ${who}" aria-describedby="${at}"`.value }))}
+      <small class="desk-at" id="${at}">${APPROVE_AT.label}${
+        // ‏‏والوجهةُ ظاهرةٌ حين تتعدّد (D-440) — باسم الحساب بلا اسم المنصّة: رأسُ الصفّ يحمله
+        several ? html` · على <bdi>${who}</bdi>` : ''}</small>`
+  return html`<form class="desk-decide" method="POST" action="/panel/drafts/decide" data-busy="جار…"${back === 'feed' ? raw(' data-swap') : ''}>
+    <input type="hidden" name="id" value="${d.id}"><input type="hidden" name="back" value="${back}">${ok}
+    <div class="desk-more">${raw(button({ label: 'عدّل', size: 'sm', href: edit }))}${
+      raw(button({ label: 'ارفض', variant: 'danger', size: 'sm', type: 'submit', name: 'do', value: 'reject', attrs: 'data-optimistic="رُفضت"' }))}</div></form>`.value
 }
 
 /**

@@ -84,8 +84,15 @@ describe('الباب', () => {
       const denied = await app.request(path, { headers: { Cookie: publisher } }, env)
       expect(denied.status, path).toBe(303)
       expect(denied.headers.get('Location'), path).toBe('/panel')
-      expect((await app.request(path, { headers: { Cookie: admin } }, env)).status, path).toBe(200)
+      const opened = await app.request(path, { headers: { Cookie: admin } }, env)
+      // ‏والبوّاباتُ لغةُ المطوّر (D-472): مديرُ الوكالة يعود منها إلى «مهامّك»
+      if (path === '/panel/gates') expect(opened.headers.get('Location'), path).toBe('/panel/tasks')
+      else expect(opened.status, path).toBe(200)
     }
+    // ‏ومديرُ الوكالة يرى ما يفعله هو: «اربط حساب …» بلا رمز مهمّة ولا أمر wrangler ولا اسم بيئة (D-472)
+    const mine = await (await app.request('/panel/tasks', { headers: { Cookie: admin } }, env)).text()
+    expect(mine).toContain('اربط حساب LinkedIn')
+    expect(mine).not.toMatch(/\bM-\d\d\b|wrangler|staging/)
   })
 })
 

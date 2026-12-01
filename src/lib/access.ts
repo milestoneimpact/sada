@@ -8,7 +8,7 @@
  *   بلا تمريرٍ عبر مئات النداءات.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { Role } from './ownerEmail'
+import { isOwnerEmail, type Role } from './ownerEmail'
 import type { Who } from './team'
 
 export const ROLE_RANK: Readonly<Record<Role, number>> = { viewer: 1, editor: 2, publisher: 3, admin: 4, owner: 5 }
@@ -209,4 +209,12 @@ export function maySpend(): boolean {
 export function ownerViewing(): boolean {
   const who = store.getStore()
   return who === undefined || who.role === 'owner'
+}
+
+/**
+ * ‏**مَن يرى الداخل** (D-472): مشغّلُ النسخة — كلمةُ الإدارة (`admin_token`) أو بريدُ مالك المنصّة المكتوبُ في الشيفرة (D-245)
+ * ‏— يرى رموزَ المهامّ والبوّاباتِ وأوامرَ `wrangler`. وصاحبُ الوكالة وفريقُه، بأيّ دورٍ، يرون ما يفعلونه هم وحده.
+ */
+export function seesInternals(record: { readonly via: string; readonly email?: string }): boolean {
+  return record.via === 'admin_token' || (record.email !== undefined && isOwnerEmail(record.email))
 }

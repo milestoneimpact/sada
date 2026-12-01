@@ -418,7 +418,7 @@ client.post('/panel/team/invite', async (c) => {
   await record(c.env.DB, { actor: 'panel', action: 'team.invite', target: result.email, detail: `${String(f.get('role'))}${sent.sent ? '' : ` · لم تُرسَل: ${sent.reason}`}` }, c.req.raw)
   await setFlash(c.env, c.req.raw, sent.sent
     ? { kind: 'ok', text: `دُعي ${result.email} ووصلته رسالةُ الدعوة.` }
-    : { kind: 'warn', text: `دُعي ${result.email}، ولم تُرسَل الرسالة: ${sent.reason}. يدخل متى تحقّق من بريده عند Cloudflare (M-33).` })
+    : { kind: 'warn', text: `دُعي ${result.email}، ولم تُرسَل الرسالة: ${sent.reason}. يدخل متى تحقّق من بريده عند Cloudflare.` })
   return c.redirect('/panel/team', 303)
 })
 

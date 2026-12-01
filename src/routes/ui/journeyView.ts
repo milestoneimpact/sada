@@ -20,6 +20,7 @@ import { ICON } from './icons'
 import { platformLabel } from '../../lib/oauth/providers'
 import type { Journey, Station } from '../../lib/journey'
 import { emptyState } from './components/empty'
+import { html, join } from './html'
 
 /**
  * رمزُ المحطّة — **من المصدر الواحد** (D-103).
@@ -77,14 +78,19 @@ function stationRow(s: Station, now: Date, platform: string): string {
     ? ''
     : `<span class="chip mono" tabindex="0" data-tip="ما دُفع في هذه المحطّة">${escapeHtml(money(s.cost))}</span>`
 
+  // ‏**ما يخصّ المطوّر مطويٌّ** (D-472): معرّفُ النموذج ودرجةُ الاستحقاق لا يقرؤهما المالك، فهما في «تفاصيل تقنيّة» مغلقةً
+  const technical = s.kind === 'analysis'
+  const tech = [
+    ...(technical && s.detail !== '' ? [html`${s.detail}`] : []),
+    ...(s.model === null ? [] : [html`<bdi class="mono" dir="ltr">${s.model}</bdi>`]),
+  ]
   return `<li class="stop ${s.state}">
     <span class="stop-mark" aria-hidden="true">${MARK[s.kind]}</span>
     <div class="stop-body">
       <b class="stop-t">${escapeHtml(s.title)}</b>
-      <p class="stop-d">${escapeHtml(s.detail)}</p>
-      <div class="stop-meta">${when}${cost}${
-        s.model === null ? '' : `<span class="chip mono">${escapeHtml(s.model)}</span>`
-      }<a class="btn btn-secondary btn-sm stop-go" href="${escapeHtml(go.href)}">${escapeHtml(go.label)}${ICON.go}</a></div>
+      ${technical ? '' : `<p class="stop-d">${escapeHtml(s.detail)}</p>`}
+      ${tech.length === 0 ? '' : html`<details class="fold"><summary>تفاصيل تقنيّة</summary><p class="stop-d">${join(tech, html` · `)}</p></details>`.value}
+      <div class="stop-meta">${when}${cost}<a class="btn btn-secondary btn-sm stop-go" href="${escapeHtml(go.href)}">${escapeHtml(go.label)}${ICON.go}</a></div>
     </div>
   </li>`
 }
@@ -103,8 +109,7 @@ export function journeyBody(j: Journey, now: Date): string {
     <div class="txt">
       <div class="eyebrow"><span class="ln"></span>رحلة منشور</div>
       <h1>من الملفّ إلى الأثر</h1>
-      <p class="lede">كلّ محطّة هنا <b>مشتقّة من صفّ في القاعدة</b> — ولا
-        محطّة تُخترَع لتكتمل الصورة. وما لم يقع لا يُرسَم له مكان فارغ.</p>
+      <p class="lede">كلّ ما مرّ به المنشور، خطوةً بخطوة. وما لم يقع لا يُرسَم.</p>
     </div>
     <div class="aside">
       <span class="pill"><i class="led"></i>${escapeHtml(platformLabel(j.platform))}</span>
@@ -119,13 +124,13 @@ export function journeyBody(j: Journey, now: Date): string {
 
   <h3 class="sec">المحطّات</h3>
   ${j.stations.length === 0
-    ? emptyState({ title: 'لا محطّات بعد', html: 'لم يُسجَّل لهذا المنشور شيء في القاعدة.' })
+    ? emptyState({ title: 'لا محطّات بعد', html: 'لم يُسجَّل لهذا المنشور شيء بعد.' })
     : `<ol class="journey">${stops}</ol>`}
 
   <div class="split mt-5">
-    <p><b>ومجموع الدفتر ${escapeHtml(money(j.spent))}</b> — من
+    <p><b>المجموع ${escapeHtml(money(j.spent))}</b>، وقد يزيد على جمع المحطّات بما دُفع لمحاولةٍ لم تنجح.</p>
+    <details class="fold"><summary>تفاصيل تقنيّة</summary><p class="hint">المجموع من
       <span class="mono">cost_ledger</span> لا من جمع المحطّات. والدفتر يُكتَب
-      <b>قبل</b> أن يُعدّ النداء ناجحا، فنداء دُفع ثمنُه ثمّ فشل يبقى
-      فيه ولا محطّة له. <b>والفرق بين الرقمين هو ما دُفع بلا أثر.</b></p>
+      قبل أن يُعدّ النداء ناجحا، فنداء دُفع ثمنُه ثمّ فشل يبقى فيه ولا محطّة له.</p></details>
   </div>`
 }

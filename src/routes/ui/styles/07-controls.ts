@@ -204,6 +204,8 @@ footer{margin-top:var(--s-6); padding-top:var(--s-4); border-top:var(--bd-soft);
   text-decoration:underline; text-underline-offset:var(--ul-off); text-decoration-thickness:var(--ul)}
 /* ‏وفي «ما ينتظرك» بالرئيسيّة أزرارٌ حقًّا لا روابطُ نصّيّة (SPEC-v1 §2.3 · D-381): ثانويّةٌ، والخطوةُ التالية وحدَها أوّليّة */
 .todo-act>li{padding-block:var(--s-2)}
+/* ‏«إعداد ناقص» سطورٌ مضغوطة (D-468): أدنى من صفوف القرار */
+.todo-compact>li{padding-block:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small)}
 .todo-act>li>span:not(.dot,.todo-go){flex:1; min-width:0}
 /* ‏والزرُّ في غلافه، فلا يلبس قاعدةَ الزرّ الهادئ أعلاه («.todo>li>a.btn») — ويبقى ثانويًّا أو أوّليًّا كما رُسم */
 .todo-go{flex:none; margin-inline-start:auto; display:inline-flex}

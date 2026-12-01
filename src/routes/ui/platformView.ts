@@ -342,7 +342,7 @@ export function readinessLadder(r: Readiness): string {
       <span class="st idle">${done} من ${r.rungs.length}</span>
     </summary>
     <p class="verdict ${r.verdict.kind}">${escapeHtml(r.verdict.text)}</p>
-    <p class="hint">كلّ درجة تُحسَب من صفّ في القاعدة لا من كلمة: الإذن من موعد انتهائه، والتجديد من آخر مرّة وقع، والنشر من آخر محاولة.</p>
+    <p class="hint">كلّ درجة تُحسَب ممّا وقع فعلًا: الإذن من موعد انتهائه، والتجديد من آخر مرّة وقع، والنشر من آخر محاولة.</p>
     <ol class="steps wiz">${rows}</ol>
   </details>`
 }
@@ -922,7 +922,7 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
           ${a.status === 'needs_reauth'
             ? statusBadge('bad', '▲', 'جدّد الإذن')
             : missing === 0
-              ? statusBadge('ok', '●', 'كلّ النطاقات ممنوحة')
+              ? statusBadge('ok', '●', 'الأذونات تامّة')
               : statusBadge('warn', '!', `ينقص ${counted(missing, NOUNS.scope)}`)}
         </div>
         <details${missing > 0 || granted === '' ? ' open' : ''}><summary>ما يستطيعه هذا الحساب</summary>
@@ -976,8 +976,9 @@ export function pageConnectCard(ready: boolean, base: string, accounts: readonly
         <div class="row mt-3">${raw(button({ label: 'اربط صفحة LinkedIn', variant: 'primary', href: '/oauth/linkedin-page/start' }))}</div>`
       : client
         ? html`<p class="hint">${CONNECT_SAY.pagePending}</p>`
-      : html`<p class="hint"><b>${PAGE_SAY.pending}.</b> وحتّى تصل الموافقة يبقى النشرُ من حسابك الشخصيّ كما هو. وبعدها: سرّا LINKEDIN_ORG_CLIENT_ID وLINKEDIN_ORG_CLIENT_SECRET في أسرار Worker، ثمّ «اربط صفحة LinkedIn» هنا.</p>
-        <div class="row mt-3">${raw(button({ label: 'مهامّك (M-03)', href: taskHref('M-03') }))}</div>`}
+      : html`<p class="hint"><b>${PAGE_SAY.pending}.</b> وحتّى تصل الموافقة يبقى النشرُ من حسابك الشخصيّ كما هو، ثمّ «اربط صفحة LinkedIn» هنا.</p>
+        <details class="setup mt-2"><summary>تفاصيل تقنيّة</summary><p class="hint">سرّا LINKEDIN_ORG_CLIENT_ID وLINKEDIN_ORG_CLIENT_SECRET في أسرار Worker.</p></details>
+        <div class="row mt-3">${raw(button({ label: 'مهامّك', href: taskHref('M-03') }))}</div>`}
     ${client ? '' : html`<details class="setup mt-2"><summary>عنوانُ العودة للتطبيق الثاني</summary>
       <p class="hint"><span class="mono" dir="ltr">${callback}</span></p></details>`}`.value
   return card({

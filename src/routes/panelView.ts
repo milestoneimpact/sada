@@ -50,7 +50,7 @@ import { field } from './ui/components/field'
 import { card } from './ui/components/card'
 import { button } from './ui/components/button'
 import { DEMO_LABEL } from '../lib/demoFlag'
-import { systemBanner } from './ui/components/banner'
+import { bannerStack, type BannerInput } from './ui/components/banner'
 import type { Pulse } from '../lib/ops/heartbeat'
 import { areaChart, barChart } from './ui/chart'
 import type { SpendRow } from '../lib/ai/spend'
@@ -1067,29 +1067,17 @@ function topNew(role: Role | undefined): string {
  * ‏ثانويًّا: البطاقةُ تحمل أوّليَّها («خطوتك التالية»)، ولا زرّان أوّليّان في منطقة. وعلى الحاسوب لا يُرسم: زرُّ الترويسة ظاهر،
  * ‏فلا زرّان بالاسم نفسِه في شاشة. والعائمُ يبقى في «المكتبة» ويخرج من الرئيسيّة لهذا.
  */
-function homeNew(): string {
-  return newPostMenu('data-home-new')
-}
+// ‏‏و`homeNew` زال (D-476): بابُ الكتابة في الرئيسيّة مرّةً واحدة — زرُّ الترويسة على العريض، والعائمُ على الهاتف.
 
 /**
  * ‏**بابٌ واحدٌ للإنشاء** (D-232، من مقارنة Buffer وCanva): كان رأسُ «المنشورات» أربعةَ أزرارٍ متساوية، فيقرأ
  * ‏المالكُ أربعةَ خيارات قبل أن يعرف ماذا يريد. فصار زرًّا واحدًا يسأل «من أين تبدأ؟». وعلى العريض لا يُرسم:
  * ‏زرُّ الترويسة (`topNew`) نفسُه ظاهرٌ هناك، فلا زرّان بالاسم نفسِه في شاشةٍ واحدة.
  */
-function headNew(): string {
-  return menu({
-    label: 'منشور جديد', variant: 'primary', size: 'sm', icon: ICON.add, attrs: 'data-head-new',
-    items: [
-      menuItem({ label: 'من فكرة', note: 'جملة أو كلمات', href: '#idea' }),
-      menuItem({ label: 'من مصدر', note: 'ملفّ محلَّل من Drive', href: '#write' }),
-      menuItem({ label: 'بنفسي', note: 'نصّك كما تكتبه', href: '#own' }),
-      menuItem({ label: 'فيديو', note: 'يُرفع ثمّ يُكتب نصُّه', href: panelHref('videos') }),
-      menuItem({ label: 'خطّة من ملفّ', note: 'CSV لأسابيع', href: '#plan-import' }),
-    ],
-  })
-}
 
-function fabNew(): string {
+export function fabNew(role: Role | undefined): string {
+  // ‏D-477: العائمُ بابُ الكتابة الوحيد على الهاتف، فيُحرَس بما يُحرَس به زرُّ الترويسة (D-420)
+  if (!allows(role ?? 'owner', 'editor')) return ''
   const items = [
     // ‏بمسار «/panel» لا بمرساةٍ وحدها: الزرُّ في كلّ صفحة، و«#idea» في «المكتبة» لا هدفَ لها (EASE-PLAN أ-1)
     ['/panel#idea', 'من فكرة'], ['/panel#write', 'من مصدر'], ['/panel#own', 'بنفسي'], [panelHref('videos'), 'ارفع فيديو'], ['/panel#plan-import', 'خطّة من ملفّ'],
@@ -1253,12 +1241,14 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
   ${/* ‏**الخطّةُ أوّلًا** (D-289): محورُ المنصّة أوّلُ ما يُرى — وتُحمَّل مع «المنشورات» على `/panel`، فلا جملةَ جديدة */''}
   ${/* ‏**«ما ينتظرك» بعد التحيّة بعرض اللوح** (SPEC-v1 §6.1 · D-381): يرسمها `homeTop`، وصفوفُها من هنا وأدواتُها ثانويّة */''}
   ${/* ‏و`back=home` قبل أوّل اعتمادٍ وحدَه (D-458): بعده يعود الاعتمادُ تبديلًا في مكانه بتراجُعه (D-431) ولو بقيت الخطّة */''}
-  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), homeNew(), {
+  ${homeTop(facts, d.now, deskQueue(d.drafts, d.now, d.targets, d.media, firstRun(facts)?.steps[1]?.done === false ? 'home' : 'feed'), d.plan === undefined ? '' : planCard(d.plan, d.planCounts, d.now, d.zone ?? null), '', {
     // ‏صفّان ثمّ «و N غيرُها» (D-431)، و«افتح جدول النشر» زال من هنا: الشريطُ السفليُّ يحمله
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
     decisions: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
-    tools: linkedChannels === 0 ? '' : SCAN_BTN + button({ label: 'مراجعة المصادر', size: 'sm', variant: 'secondary', href: '#sources' }),
+    packageAwaiting: d.packageNav?.awaiting ?? 0,
+    // ‏و«مسح Drive الآن» و«مراجعة المصادر» خرجا إلى المصادر (D-468): بطاقةُ القرار للمنشورات وحدها
+    tools: '',
   })}
   ${/*
    * **عمودان يُملآن لا يُمدّان** (D-136): ما عليك وما وقع في العمود الأوّل،
@@ -1417,7 +1407,7 @@ function postsPane(d: ShellData & PostsData): string {
     * ‏وظنّ أنّه كتب (ر-2). والثلاثةُ مراسٍ تنزل إلى بطاقاتها في اللوح نفسِه.
     */''}
   ${/* ‏بلا فقرةٍ (D-274، المرحلة د): جملةُ القيد في «؟» بجانب الفرز، لا سطرٌ فوق كلّ فتحة */''}
-  ${pageHead('التحرير', sectionLabel('posts'), '', headNew(), approvalTip())}
+  ${/* ‏‏ولا «منشور جديد» ثانٍ هنا (D-476): زرُّ الترويسة على العريض والعائمُ على الهاتف */''}${pageHead('التحرير', sectionLabel('posts'), '', '', approvalTip())}
   ${quotaCard(d.imageQuota)}
   ${postsTabs(d, draftsParts({
     drafts: d.drafts,
@@ -1465,7 +1455,7 @@ const allowsRules = (role: Role | undefined): boolean => allows(role ?? 'owner',
 function sourcesRulesCard(): string {
   const rows = [
     ['/panel/package', 'حزمة المحتوى', 'وسائطُك وخطّتُك ونصوصُك من GitHub، وما تغيّر فيها'],
-    ['/panel/plan/imports', 'الاستيرادات', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
+    ['/panel/plan/imports', 'خطط مستوردة', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
     ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «جدول النشر» و«تقويم الشهر»'],
     ['/panel/plan/month-template?f=md', 'نزّل قالب الشهر القادم', 'plans/YYYY-MM.md بأيّام الشهر وأوقاتٍ مقترحة، يُدفع إلى المستودع (وCSV وREADME من الحزمة)'],
   ] as const
@@ -1838,23 +1828,31 @@ export function panelPage(view: PaneView): string {
   // ‏ولا شريطَ في «الحسابات» نفسِها (D-311): «افتح الحسابات» وأنت فيها تكرارٌ، وبطاقاتُها تقول الحالَ بزرّها
   // ‏**تنبيهُ النظام الواحد** (D-381، §4.4): بفعلٍ واحد — «جدّد إذن YouTube» إلى صفحة المنصّة حين تكون واحدة،
   // ‏و«افتح الحسابات» حين تكثر. و«ما ينتظرك» لا يعيد ما قاله (`overviewPane` يُسقط بندَه)
-  const one = needy.length === 1 ? needy[0] : undefined
-  const expiring = needy.length === 0 || only === 'accounts' ? '' : systemBanner({
-    tone: needy.some(({ h }) => h.kind === 'broken') ? 'bad' : 'warn',
-    key: needy.map(({ v }) => v.spec.id).join(','),
-    // ‏**والشريطُ يحيل ولا يعيد الحال** (D-235): «منقطعة» تقولها البلاطةُ والبطاقةُ مرّةً، والشريطُ يسمّي ويدلّ
-    // ‏ومنصّةٌ واحدةٌ انتهى إذنُها يُقال سببُها هنا: «ما ينتظرك» لم يعد يقوله (D-381)
-    html: one !== undefined && one.v.state === 'needs_reauth'
-      ? escapeHtml(expiredText(one.v.spec.label))
-      : `${needy.slice(0, 3)
-      .map(({ v }) => `<b><bdi>${escapeHtml(v.spec.label)}</bdi></b>`)
-      .join(' و')}${needy.length > 3 ? ` <b>و${needy.length - 3} غيرُها</b>` : ''} ${needy.length === 1 ? 'تحتاج' : 'تحتاج كلّ منها'} يدَك.`,
-    action: one === undefined
-      ? { label: 'افتح الحسابات', href: '#channels' }
-      : one.v.state === 'needs_reauth'
-        ? { label: RELINK, href: relinkHref(one.v.spec.id) }
-        : { label: 'جدّد إذن ' + one.v.spec.label, href: '/panel/channels/' + one.v.spec.id },
-  })
+  // ‏‏**تنبيهان لا خليط** (D-468): المنقطعةُ توقف النشر (‏`bad`) والمقتربةُ تنذر (‏`warn`)، والرصّةُ تُظهر الأشدَّ كاملًا
+  // ‏‏وتطوي الباقيَ في «‏+N تنبيه آخر»
+  const groupBanner = (group: typeof needy, tone: 'bad' | 'warn'): BannerInput | null => {
+    if (group.length === 0) return null
+    const one = group.length === 1 ? group[0] : undefined
+    return {
+      tone,
+      key: group.map(({ v }) => v.spec.id).join(','),
+      // ‏**والشريطُ يحيل ولا يعيد الحال** (D-235): «منقطعة» تقولها البلاطةُ والبطاقةُ مرّةً، والشريطُ يسمّي ويدلّ
+      html: one !== undefined && one.v.state === 'needs_reauth'
+        ? escapeHtml(expiredText(one.v.spec.label))
+        : `${group.slice(0, 3)
+        .map(({ v }) => `<b><bdi>${escapeHtml(v.spec.label)}</bdi></b>`)
+        .join(' و')}${group.length > 3 ? ` <b>و${group.length - 3} غيرُها</b>` : ''} ${group.length === 1 ? 'تحتاج' : 'تحتاج كلّ منها'} يدَك.`,
+      action: one === undefined
+        ? { label: 'افتح الحسابات', href: '#channels' }
+        : one.v.state === 'needs_reauth'
+          ? { label: RELINK, href: relinkHref(one.v.spec.id) }
+          : { label: 'جدّد إذن ' + one.v.spec.label, href: '/panel/channels/' + one.v.spec.id },
+    }
+  }
+  const broken = needy.filter(({ h }) => h.kind === 'broken')
+  const banners = only === 'accounts' ? [] : [groupBanner(broken, 'bad'), groupBanner(needy.filter(({ h }) => h.kind !== 'broken'), 'warn')]
+    .filter((x): x is BannerInput => x !== null)
+  const expiring = bannerStack(banners)
 
   // ‏الإشعارُ مكوّنُه (D-189): «تراجَع» فعلُه في طرفه، والسكربتُ يُطفيه ويقرّر أيذهب وحدَه
   const flash = `${expiring}${toastRegion(
@@ -1882,6 +1880,8 @@ export function panelPage(view: PaneView): string {
   const pill = systemPill(d.paused, d.pulses)
   // ‏‏وتُرسَم مرّةً في الرأس لا في الرافدة أيضًا (D-449): كانت تُقال مرّتين، حمراءَ، ولقارئ الشاشة مرّتين. وتصمت حيث تصمت تنبيهاتُ
   // ‏التشغيل — إلّا الإيقافَ بقرار المالك
+  // ‏‏**والحبّةُ تقول الآلةَ لا الحساب** (D-469، يصحّح D-468/ج): «النشر متوقّف» نبضُ الإرسال (`stalledDispatch`)، والشريطُ
+  // ‏‏منقطعةٌ أو إذنٌ يقترب — عطلان مختلفان. فكان شريطُ X يُخفي توقّفَ الآلة، والحبّةُ تدلّ على إعادة الربط وهي لا تُصلحه
   const state = !d.paused && !opsLive(d) ? '' : `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
     aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل النشر يعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
 
@@ -1934,7 +1934,7 @@ ${railHtml({ inPanel: only === null, counts, env: d.env, scope, ...(only === nul
 ${flash}
 ${panesOf(view)}
 
-${fabNew()}
+${fabNew(d.role)}
 ${/* ‏والذيل اسم وساعة (D-215): «كلّ زرّ هنا يحرسه قيد مُختبَر في الخادم» جملة للمطوّر لا للمالك */''}
 <footer class="page-foot">صدى · <bdi class="num" dir="ltr">${escapeHtml(stamp(d.now, d.zone ?? null).replace(/ بتوقيت.*$/, ''))}</bdi>${escapeHtml(zoneNote(d.zone ?? null))}</footer>
 </main>

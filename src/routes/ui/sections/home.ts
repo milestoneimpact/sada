@@ -8,6 +8,7 @@
  * والحكمُ كلُّه في `lib/home.ts` نقيًّا مختبَرًا؛ وهنا رسمٌ وتهريبٌ فحسب.
  */
 import { escapeHtml } from '../escape'
+import { panelHref } from '../../../lib/nav/panes'
 import {
   firstRun, firstWin, journeySteps, nextAction,
   type FirstRun, type FirstWin, type HomeFacts, type JourneyStep,
@@ -299,6 +300,8 @@ export interface Waiting {
   readonly rest?: readonly string[]
   /** ‏‏عددُ القرار (`decisionCount`, D-452): الرقمُ نفسُه على «الرئيسيّة» في الرافدة */
   readonly decisions?: number
+  /** ‏‏ومنه تغييراتُ الحزمة المنتظِرة (D-469): تُسمّى في البطاقة كي يقول عدّادُها ما تقوله الرافدة */
+  readonly packageAwaiting?: number
 }
 
 /** عددُ ما يُنشر في الأيّام السبعة من الآن — العددُ نفسُه الذي يقوله «هذا الأسبوع». */
@@ -344,22 +347,33 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   // ‏‏**مكانٌ واحدٌ بعدّادٍ واحد** (D-451): كان ما يحتاج المالكَ في ثلاثة مداخل — «ما ينتظرك» و«ينتظر قرارك» و«ما عليك».
   // ‏‏فصار طابورُ القرار أوّلَ هذه البطاقة، وصفوفُ الصيانة تحته، والعدّادُ واحدٌ لهما
   // ‏‏والعدّادُ عددُ القرار وحدَه (D-452): كان يضمّ صفوفَ الصيانة فتقول الرافدةُ ‏2 والبطاقةُ ‏6 للمكان نفسِه
-  const attention = waitingN
+  // ‏‏**بطاقتان لا خليط** (D-468): «بانتظار قرارك» للمنشورات وحدها، وعدّادُها عددُ ما فيها؛ و«إعداد ناقص» لصفوف
+  // ‏‏الصيانة سطورًا مضغوطةً بنقطة تحذير — كان العدّادُ يقول ‏2 والصفوفُ أربعةٌ فلا يُعرف ما يُعَدّ
+  const posts = kpis === '' ? 0 : deskN
+  // ‏‏**وعدّادُ البطاقة هو عدّادُ الرافدة** (D-469): كان ‏3 هنا و‏5 على «الرئيسيّة» للمكان نفسِه. فالعددُ `decisionCount`،
+  // ‏‏وما لا يُرسَم في الطابور (تغييراتُ الحزمة، وما بعد السقف) يُسمّى تحته برابطه فلا يكون رقمٌ بلا مصدر
+  const decideN = waiting.decisions ?? posts
+  const pkgN = Math.min(waiting.packageAwaiting ?? 0, Math.max(0, decideN - posts))
+  const restN = Math.max(0, decideN - posts - pkgN)
+  const elsewhere = decideN > posts && kpis !== '' ? html`<p class="hint m-0 mt-2">${pkgN > 0 ? html`<a class="tap" href="/panel/package"><b class="num">${String(pkgN)}</b> في حزمة المحتوى</a>` : html``}${pkgN > 0 && restN > 0 ? ' · ' : ''}${restN > 0 ? html`<a class="tap" href="${panelHref('posts')}"><b class="num">${String(restN)}</b> في المنشورات</a>` : html``}</p>` : html``
+  const empty = html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
-    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${attention > 0 ? html`<span class="count">${String(attention)}</span>` : html``}</div>
-    ${raw(kpis)}
-    ${rows === '' && kpis !== '' ? html`` : rows === ''
-      ? html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
-      : html`<ul class="todo todo-act">${raw(rows)}</ul>`}
-    ${rest.length === 0 ? html`` : html`<details class="fold"><summary><span>و${String(rest.length)} غيرُها</span></summary><ul class="todo todo-act">${raw(rest.join(''))}</ul></details>`}
-    ${waiting.tools === '' ? html`` : html`<div class="row gap-2 mt-3">${raw(waiting.tools)}</div>`}
+    <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${kpis !== '' && decideN > 0 ? html`<span class="count" data-decide-n>${String(decideN)}</span>` : html``}</div>
+    ${kpis === '' ? empty : raw(kpis)}${elsewhere}
   </div>`
+  const setupN = (rows === '' ? 0 : (rows.match(/<li[\s>]/g) ?? []).length) + rest.length
+  const setup = rows === '' && rest.length === 0 && waiting.tools === '' ? html`` : raw(card({ classes: 'home-setup', attrs: 'role="region" aria-labelledby="hs-t"', body: html`<div class="card-head"><h2 id="hs-t">إعداد ناقص</h2><div class="grow"></div>${setupN > 0 ? html`<span class="count">${String(setupN)}</span>` : html``}</div>
+    ${rows === '' ? html`` : html`<ul class="todo todo-act todo-compact">${raw(rows)}</ul>`}
+    ${rest.length === 0 ? html`` : html`<details class="fold"><summary><span>و${String(rest.length)} غيرُها</span></summary><ul class="todo todo-act todo-compact">${raw(rest.join(''))}</ul></details>`}
+    ${waiting.tools === '' ? html`` : html`<div class="row gap-2 mt-3">${raw(waiting.tools)}</div>`}
+  `.value }))
   // ‏‏**القرارُ قبل الصيانة** (D-431): ما ينتظر قرارك أوّلًا حين يكون، فـ«اعتمد · غدًا» في الشاشة الأولى على الهاتف
     // ‏‏**والبدءُ أوّلُ بطاقة** ما دام لم يكتمل (D-449): كان ثانيًا تحت حدّ الشاشة، والشريطُ السفليُّ يغطّيه على الهاتف
   return `${head.value}
   ${run === null ? '' : firstRunCard(run, f, now, nextRow !== '')}
   ${/* ‏‏وصندوقٌ فارغٌ تحت البدء لا يُرسم (D-455): «لا شيء ينتظرك» بجوار ثلاث خطواتٍ تنتظر تناقض */''}
-  ${guided && rows === '' && kpis === '' && rest.length === 0 && waiting.tools === '' ? '' : box.value}
+  ${(guided && rows === '' && kpis === '' && rest.length === 0 && waiting.tools === '') || (kpis === '' && setup.value !== '') ? '' : box.value}
+  ${setup.value}
   ${bare ? '' : stats(f)}
   ${/* ‏وطابورُ القرار بعد الأرقام (§6.1): بطاقةٌ بمنشورين كاملين كانت تدفع الأرقامَ تحت الطيّة، والخطوةُ الأولى في «ما ينتظرك» أصلًا */''}
   ${bare ? '' : html`<div class="home-grid">

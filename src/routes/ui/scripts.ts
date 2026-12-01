@@ -801,8 +801,24 @@ export const RAIL_SCRIPT = `
     try{if(sessionStorage.getItem(k)==='1'){b.hidden=true;return;}}catch(e){}
     if(!x)return;
     x.hidden=false;
-    x.addEventListener('click',function(){b.hidden=true;try{sessionStorage.setItem(k,'1');}catch(e){}});
+    x.addEventListener('click',function(){b.hidden=true;try{sessionStorage.setItem(k,'1');}catch(e){}lift();});
   });
+  // ‏‏والرصّةُ تُرقّي ما تحت المُغلَق (D-469): لا يبقى «‏+N» وحدَه في وعاءٍ فارغ
+  function lift(){
+    document.querySelectorAll('.banners').forEach(function(s){
+      var shown=function(){return Array.prototype.filter.call(s.querySelectorAll('.sys-banner'),function(b){return !b.hidden;});};
+      var more=s.querySelector('details.banner-more'), first=null;
+      Array.prototype.forEach.call(s.children,function(c){if(!first&&c.classList.contains('sys-banner')&&!c.hidden)first=c;});
+      if(!first&&more){
+        var left=shown();
+        if(left.length>0){s.insertBefore(left[0],more);}
+        var n=shown().length-1, sm=more.querySelector('summary');
+        if(n<=0)more.remove(); else if(sm)sm.textContent='+'+n+' تنبيه آخر';
+      }
+      s.hidden=shown().length===0;
+    });
+  }
+  lift();
 })();
 `
 

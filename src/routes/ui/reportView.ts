@@ -175,7 +175,7 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
         }</p>`
 
   const notes = r.notes
-    .map((n) => `<div class="outcome warn"><span class="kv-k">يُقال</span>
+    .map((n) => `<div class="outcome warn"><span class="kv-k">ملاحظة</span>
       <span class="kv-v">${escapeHtml(n)}</span></div>`)
     .join('')
 
@@ -218,8 +218,7 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
   ${notes === '' ? '' : `<div class="card"><h2>ما لا يقوله الرقم وحده</h2>${notes}</div>`}
 
   <p class="hint m-0 mt-4">
-    هذا التقرير <b>كُتب مرّةً ولا يُعاد حسابُه</b>: المقاييس تتراكم بعد الأسبوع،
-    وإعادة الحساب تبدّل رقمَه بأثر رجعيّ — فلا يُعرَف أنَما الحصاد أم أُعيد الحساب.
+    كُتب هذا التقرير مرّة ولا تتغيّر أرقامه بعدها.
     ${
       r.version === 1 ? '' : `<b>نسخة البنية ${r.version}.</b>`
     }

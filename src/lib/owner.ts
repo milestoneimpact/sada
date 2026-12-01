@@ -67,6 +67,11 @@ export interface OwnerTask {
   readonly go?: string | ((facts: OwnerFacts) => string)
   /** اسمُ الباب على الزرّ — **فزرّان باسمٍ واحدٍ إلى بابين يكذبان** (D-122). */
   readonly goLabel?: string | ((facts: OwnerFacts) => string)
+  /**
+   * ‏**ما يفعله صاحبُ الحساب نفسُه** (D-472): ربطُ حسابِ منصّة. وما سواه (أسرارٌ وبوّاباتٌ وأوامرُ) للمطوّر وحده، فلا يُرسَم
+   * ‏للمالك إلّا ما فيه `customer`، بزرٍّ واحد «اربط حساب …».
+   */
+  readonly customer?: { readonly platform: string; readonly label: string }
 }
 
 /**
@@ -87,9 +92,10 @@ export function taskDoc(code: string): string {
  * ‏كانت M-14 وM-15 وM-24 «عليك» بلا زرّ، وM-24 تقول «ينتظر سرّيك» بعد حفظهما. فالبابُ
  * ‏حقلُ المعرّف قبل السرّين، و«اربط» بعدهما — كما على بطاقة القناة.
  */
-function linkTask(platform: string, label: string): Pick<OwnerTask, 'go' | 'goLabel' | 'evidence'> {
+function linkTask(platform: string, label: string): Pick<OwnerTask, 'go' | 'goLabel' | 'evidence' | 'customer'> {
   const ready = (f: OwnerFacts): boolean => f.appsConfigured.has(platform)
   return {
+    customer: { platform, label },
     go: (f) => (ready(f) ? `/oauth/${platform}/start` : setupHref(platform)),
     goLabel: (f) => (ready(f) ? `اربط ${label}` : `اضبط ${label}`),
     evidence: (f) =>
@@ -171,6 +177,7 @@ export const OWNER_TASKS: readonly OwnerTask[] = [
     unblocks: 'gate',
     done: (f) => f.appsVerified.has('linkedin') || f.linked.has('linkedin'),
     secrets: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
+    customer: { platform: 'linkedin', label: 'LinkedIn' },
   },
   {
     code: 'M-04',
@@ -179,6 +186,7 @@ export const OWNER_TASKS: readonly OwnerTask[] = [
     unblocks: 'gate',
     done: (f) => f.appsVerified.has('x') || f.linked.has('x'),
     secrets: ['X_CLIENT_ID', 'X_CLIENT_SECRET'],
+    customer: { platform: 'x', label: 'X' },
   },
   {
     code: 'M-16',
@@ -719,7 +727,9 @@ export const OWNER_TASKS: readonly OwnerTask[] = [
   },
 ]
 
-export interface OwnerRow extends Omit<OwnerTask, 'go' | 'goLabel'> {
+export interface OwnerRow extends Omit<OwnerTask, 'go' | 'goLabel' | 'customer'> {
+  /** ‏ما يراه المالك (D-472): الحسابُ مربوطٌ أم لا، وبابُ ربطه — الربطُ إن ضُبط التطبيق، وإلّا شاشةُ القناة. */
+  readonly customer?: { readonly platform: string; readonly label: string; readonly connected: boolean; readonly href: string }
   /** `true` تمّت · `false` لم تتمّ · `null` **لا يُعرَف من هنا**. */
   readonly state: boolean | null
   /** ما قِيس — أو فراغٌ إن لم يكن للمهمّة قياسٌ يُعرَض. */
@@ -733,8 +743,13 @@ export interface OwnerRow extends Omit<OwnerTask, 'go' | 'goLabel'> {
 export function ownerRows(facts: OwnerFacts): OwnerRow[] {
   const weight: Record<Unblocks, number> = { gate: 0, guard: 1, capability: 2 }
   const at = (v: string | ((f: OwnerFacts) => string)): string => (typeof v === 'function' ? v(facts) : v)
-  return OWNER_TASKS.map(({ go, goLabel, ...t }): OwnerRow => ({
+  return OWNER_TASKS.map(({ go, goLabel, customer, ...t }): OwnerRow => ({
     ...t,
+    ...(customer === undefined ? {} : { customer: {
+      ...customer,
+      connected: facts.linked.has(customer.platform),
+      href: facts.appsConfigured.has(customer.platform) ? `/oauth/${customer.platform}/start` : `/panel/channels/${customer.platform}`,
+    } }),
     state: t.done(facts),
     measured: t.evidence === undefined ? '' : t.evidence(facts),
     ...(go === undefined ? {} : { go: at(go) }),

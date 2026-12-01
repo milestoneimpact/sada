@@ -28,6 +28,7 @@ import { injectCsrf, soloPage } from '../ui/shell'
 import { notFoundResponse } from '../errors'
 import { record } from '../../lib/audit'
 import { mayDo } from '../../lib/plan/rights'
+import { seesInternals } from '../../lib/access'
 import { html } from '../ui/html'
 import { page, loginResponse, setFlash, takeFlash, guardPost, ownerFacts } from './shared'
 
@@ -56,6 +57,7 @@ reports.get('/panel/tasks', async (c) => {
     env: c.env.SADA_ENV,
     vitals,
     rejects,
+    internals: seesInternals(session.record),
   })
 
   return page((nonce) =>
@@ -77,7 +79,7 @@ reports.get('/panel/tasks/later', async (c) => {
   if (session === null) return loginResponse(c.env, c.req.raw)
 
   const facts = await ownerFacts(c, activeOrg(session.record))
-  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV })
+  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV, internals: seesInternals(session.record) })
 
   return page((nonce) =>
     // ‏و`at` يرسم شريطَ عائلتها (D-342): «المهامّ · تفتح قدرة · البوّابات · المساعدة»، وهي الحاليّة
@@ -95,6 +97,8 @@ reports.get('/panel/tasks/later', async (c) => {
 reports.get('/panel/gates', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
+  // ‏البوّاباتُ لغةُ المطوّر (D-472): صاحبُ الحساب يعود إلى «مهامّك»
+  if (!seesInternals(session.record)) return c.redirect(TASKS_PAGE, 303)
 
   const gates = gatesOf(await readGateFacts(c.env.DB, activeOrg(session.record)))
   const body = gatesScreen({ gates, phase: currentPhase(gates) })

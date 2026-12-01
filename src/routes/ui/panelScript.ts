@@ -609,7 +609,8 @@ export const SCRIPT = `${B64URL_SCRIPT}${PASSKEY_TEXT_SCRIPT}
       if(kr&&theirs&&theirs.hasAttribute('data-desk'))kr=null;
       if(kr){var dk=document.getElementById('desk'); kr.remove();
         if(dk){var left=dk.querySelectorAll('li.desk-row').length, kn=dk.querySelector('[data-desk-n]');
-          if(left===0&&!dk.querySelector('a.tap'))dk.remove(); else if(kn)kn.textContent=String(Math.max(0,(+kn.textContent||1)-1));}}
+          if(left===0&&!dk.querySelector('a.tap'))dk.remove(); else if(kn)kn.textContent=String(Math.max(0,(+kn.textContent||1)-1));
+          var dn=document.querySelector('[data-decide-n]'); if(dn)dn.textContent=String(Math.max(0,(+dn.textContent||1)-1));}}
       countsFrom(doc);
       var nf=doc.getElementById('flash');
       if(flashBox&&nf){

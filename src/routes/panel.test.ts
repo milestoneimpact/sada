@@ -1739,6 +1739,27 @@ describe('القنوات — سجلّ صادق لا وعد بما لا يقع', 
     expect(banner).toMatch(/data-banner-close[^>]*hidden/)
   })
 
+  it('**تنبيهان: الأشدُّ كاملًا والآخرُ «‏+1»**، والحبّةُ لتوقّف الآلة لا للحساب (D-469)', async () => {
+    await seedAccount('x', 'needs_reauth')
+    const li = crypto.randomUUID()
+    db.raw.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES (?, 'linkedin', 'member', ?, 'عمر', 'active')`).run(li, li)
+    // ‏‏‏‏يقترب انتهاؤه نسبةً إلى ساعة القاعدة نفسِها، لا إلى تاريخٍ محفوظ (D-467)
+    db.raw.prepare(`INSERT INTO tokens (account_id, access_enc, access_iv, expires_at, scopes)
+      VALUES (?, 'e', 'i', strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '+3 days'), 'openid profile w_member_social')`).run(li)
+    db.raw.exec(`INSERT INTO heartbeats (job, at, outcome) VALUES ('dispatch', datetime('now', '-3 days'), 'ok')`)
+    const id = crypto.randomUUID()
+    await db.prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at, scheduled_at)
+                VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now'), datetime('now'))`).bind(id, `k-${id}`).run()
+    const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(html.match(/class="banners"/g)).toHaveLength(1)
+    expect(html).toContain('class="sys-banner bad"')
+    // ‏‏والمطويُّ في الصفحة نفسِها (D-469): «/panel/notices» لا ترى إذنًا يقترب بعد ثلاثة أيّام
+    expect(html).toContain('<details class="banner-more"><summary class="tap">+1 تنبيه آخر</summary>')
+    expect(html.slice(html.indexOf('<details class="banner-more">'))).toContain('class="sys-banner warn"')
+    // ‏‏والحبّةُ تقول توقّفَ الآلة وإن قال الشريطُ X، وتدلّ على الآلة لا على إعادة الربط (D-469)
+    expect(html).toMatch(/<a class="pill bad" href="\/panel[^"]*#machine"/)
+  })
+
   it('اسم يحمل HTML يُهرَّب ولا يُحقَن', async () => {
     await db
       .prepare(
@@ -4381,15 +4402,23 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     expect(why).toContain('href="#c2"')
   })
 
-  it('ورأس «المنشورات» باب واحد يفتح البدايات الأربع إلى بطاقاتها (D-232)', async () => {
+  it('الرئيسيّة: قائمةُ «منشور جديد ▾» مرّةً واحدة — زرُّ الترويسة، ولا نسخةَ في سطر التحيّة (D-476)', async () => {
+    const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(html.match(/data-(?:tb|home|head)-new/g) ?? []).toHaveLength(1)
+    expect(html).toMatch(/<details[^>]*data-tb-new/)
+    expect(html).not.toContain('data-home-new')
+  })
+
+  it('وبابُ الكتابة الواحدُ في الترويسة يفتح البدايات إلى بطاقاتها — ولا نسخةَ في رأس «المنشورات» (D-232 ← D-476)', async () => {
     const cookie = await login()
     const html = await (await everyPane((p) => app.request(p, withSession(cookie), env)))
-    const at = html.indexOf('<section data-pane="posts"')
-    const head = html.slice(at, html.indexOf('</details>', html.indexOf('data-head-new', at)))
+    expect(html).not.toContain('data-head-new')
+    const at = html.indexOf('data-tb-new')
+    const head = html.slice(at, html.indexOf('</details>', at))
     expect(head.match(/class="btn btn-primary/g) ?? []).toHaveLength(1)
     for (const [anchor, label] of [['idea', 'من فكرة'], ['write', 'من مصدر'], ['videos', 'فيديو']] as const) {
       // ‏و«فيديو» إلى «المكتبة» بمسارها (D-211)، والبقيّةُ مراسٍ في «/panel»
-      expect(head).toContain(`href="${anchor === 'videos' ? '/panel/library#videos' : `#${anchor}`}"`)
+      expect(head).toContain(`href="${anchor === 'videos' ? '/panel/library#videos' : `/panel#${anchor}`}"`)
       expect(head).toContain(`<b>${label}</b>`)
       expect(html).toContain(`id="${anchor}"`)
     }
@@ -5046,8 +5075,9 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       await db.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES ('acc-li', 'linkedin', 'member', 'sub', 'عمر', 'active')`).run()
       env['ANTHROPIC_API_KEY'] = 'sk-ant-test-0001'
       const html = await (await app.request('/panel', withSession(await login()), env)).text()
-      const head = html.slice(html.indexOf('<section data-pane="posts"'), html.indexOf('</div>', html.indexOf('<div class="aside">', html.indexOf('<section data-pane="posts"'))))
-      expect(head).toContain('href="#idea"')
+      // ‏‏والبابُ زرُّ الترويسة الواحد (D-476)
+      const head = html.slice(html.indexOf('data-tb-new'), html.indexOf('</details>', html.indexOf('data-tb-new')))
+      expect(head).toContain('href="/panel#idea"')
       const card = html.slice(html.indexOf('id="idea"'), html.indexOf('id="write"'))
       expect(html).toContain('<h2>منشور جديد</h2>')
       expect(card).toContain('<label for="di-text">فكرتك</label>')
@@ -5537,7 +5567,7 @@ describe('«المصادر والقواعد» في الإعدادات (D-388)', 
     const limits = html.slice(html.indexOf('<div data-sub id="limits">'), html.indexOf('<div data-sub id="security-all">'))
     const card = limits.slice(limits.indexOf('id="sources-rules"'))
     expect(card).toContain('المصادر والقواعد')
-    for (const [href, label] of [['/panel/package', 'حزمة المحتوى'], ['/panel/plan/imports', 'الاستيرادات'], ['/panel/plan-rules', 'قواعد الجدولة']]) {
+    for (const [href, label] of [['/panel/package', 'حزمة المحتوى'], ['/panel/plan/imports', 'خطط مستوردة'], ['/panel/plan-rules', 'قواعد الجدولة']]) {
       expect(card).toContain(`href="${href}">${label}</a>`)
     }
     const rail = html.slice(html.indexOf('<aside class="rail">'), html.indexOf('</aside>'))

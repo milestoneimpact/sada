@@ -39,7 +39,7 @@ export function clientZoneOf(cookie: string | null): string | null {
 }
 
 function gone(): Response {
-  return page((nonce) => shell(TITLE, clientReviewGone(), nonce), 404)
+  return page((nonce) => shell(TITLE, clientReviewGone(), nonce, '', { prefetch: false }), 404)
 }
 
 // ‏صيغةُ العدد بالعربيّة: مفردٌ ومثنّى وجمعٌ (٣–١٠) وتمييزٌ مفرد (١١ فما فوق)
@@ -69,7 +69,7 @@ interface Opened {
 
 type C = Context<{ Bindings: Env }>
 
-async function show(c: C, o: Opened, now: Date): Promise<Response> {
+async function show(c: C, o: Opened, now: Date, noteError?: { readonly key: string }): Promise<Response> {
   const plan = await latestPlan(c.env.DB, o.org)
   if (plan === null || plan.id !== o.planId) return gone()
   const [model, verdicts, zone, identity, accounts] = await Promise.all([
@@ -89,7 +89,8 @@ async function show(c: C, o: Opened, now: Date): Promise<Response> {
   const body = clientReviewScreen({
     token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
-    expiresAt: o.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')),
+    expiresAt: o.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')), now,
+    ...(noteError === undefined ? {} : { noteError }),
   })
   // ‏بطاقةُ المعاينة (D-453): اسمُ العلامة وعددُ المنشورات وحده — لا نصَّ منشورٍ ولا صورتَه في معاينةٍ تُخزَّن عند المنصّة
   const base = c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin
@@ -100,7 +101,8 @@ async function show(c: C, o: Opened, now: Date): Promise<Response> {
   const description = posted.length === 0 ? 'صفحةُ مراجعةٍ خاصّة — تظهر المنشوراتُ هنا حين تُكتب.'
     : waiting === 0 ? 'قلتَ رأيك في كلّ المنشورات — شكرًا لك.'
     : waitingPhrase(waiting) + ' بانتظار رأيك — قل «موافق» أو «أطلب تعديلًا».'
-  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description }))
+  // ‏ولا جلبَ مسبقًا لروابط اللوحة (D-470): العميلُ بلا جلسة
+  const res = page((nonce) => shell(identity.name + ' — راجع منشوراتك', body, nonce, CLIENT_TZ_SCRIPT, { og, description, prefetch: false }), noteError === undefined ? 200 : 422)
   // ‏الرمزُ في العنوان: لا يُرسَل إلى موقعٍ آخر في «Referer»، ولا تُخزَّن الصفحةُ في وسيط
   return privately(res)
 }
@@ -136,7 +138,10 @@ async function say(c: C, o: Opened, now: Date): Promise<Response> {
     return new Response(null, { status: 303, headers: { Location: o.base + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
   }
   if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
-  await recordVerdict(c.env.DB, await o.link(), key, verdict as ClientVerdict, String(form.get('note') ?? ''), now)
+  const note = String(form.get('note') ?? '')
+  // ‏«أطلب تعديلًا» بلا ملحوظة لا يقول للفريق ما يُغيَّر (D-470): يُعاد رسمُ المنشور نفسِه بخطأ الحقل، ولا يُكتب شيء
+  if (verdict === 'changes' && note.trim() === '') return show(c, o, now, { key })
+  await recordVerdict(c.env.DB, await o.link(), key, verdict as ClientVerdict, note, now)
   await record(c.env.DB, { actor: 'client', action: 'review.' + verdict, target: plan.id, detail: key }, c.req.raw)
   return new Response(null, { status: 303, headers: { Location: o.base + '?saved=1' + anchor, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
 }
@@ -159,7 +164,7 @@ async function byClientLink(c: C, entry: boolean, now: Date): Promise<Opened | n
 }
 
 function goneClient(): Response {
-  return privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: false, gone: true }), nonce), 404))
+  return privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: false, gone: true }), nonce, '', { prefetch: false }), 404))
 }
 
 review.get('/r/:token', async (c) => {
@@ -192,7 +197,7 @@ for (const entry of [false, true]) {
 }
 
 /** ‏بابُ العودة بالبريد (D-460). */
-review.get('/c', (c) => privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: c.req.query('sent') === '1' }), nonce))))
+review.get('/c', (c) => privately(page((nonce) => shell(TITLE, clientEnterScreen({ sent: c.req.query('sent') === '1' }), nonce, '', { prefetch: false }))))
 
 /** ‏حدُّ الطلب: خمسةٌ في ربع ساعةٍ لكلّ عنوان (أو شبكة `/64`) — والزائدُ يُجاب بالجواب نفسِه ولا يُرسَل شيء. */
 export const ENTRY_MAX = 5

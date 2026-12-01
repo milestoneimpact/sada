@@ -49,7 +49,9 @@ export function deskQueue(drafts: readonly DraftRow[], now: Date, targets: reado
     const who = d.accountName ?? platformLabel(d.platform)
     const act = failed
       ? `<a class="btn btn-primary btn-sm" href="/panel#d-${escapeHtml(d.id)}">أصلحه</a>`
-      : `${d.status === 'draft' ? decideForm(d, targets, media, back) : quickScheduleForm(d, targets, media)!}
+      : d.status === 'draft'
+        ? decideForm(d, targets, media, back, editorHref(d.id))
+        : `${quickScheduleForm(d, targets, media)!}
          <a class="btn btn-secondary btn-sm" href="${escapeHtml(editorHref(d.id))}">عدّل</a>`
     return `<li class="desk-row" id="k-${escapeHtml(d.id)}">
       <div class="desk-head">${platformMark(d.platform)}<b><bdi>${escapeHtml(who)}</bdi></b>

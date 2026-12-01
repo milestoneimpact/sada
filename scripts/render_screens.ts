@@ -24,7 +24,7 @@ import { soloNav } from '../src/routes/ui/rail'
 import { buildCommands, sectionLabel } from '../src/routes/ui/command'
 import { journeyBody } from '../src/routes/ui/journeyView'
 import { spreadScreen } from '../src/routes/ui/spreadView'
-import { importsScreen, monthJourneyCard, monthScreen } from '../src/routes/ui/planMonthView'
+import { importsScreen, monthScreen } from '../src/routes/ui/planMonthView'
 import { approvalLine, monthJourney } from '../src/lib/plan/month'
 import { PLAN_NEW_SCRIPT, planNewScreen } from '../src/routes/ui/planNewView'
 import { reviewScriptTag, planReviewScreen } from '../src/routes/ui/planReviewView'
@@ -560,8 +560,8 @@ writeAudited(
   // ‏صفحةُ العميل (D-457): منشورٌ واحدٌ بالتنقّل، ثمّ «شكرًا» — بالدالّة التي يخدمها `/r/:token`
   const clientCards = (cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
   const clientBase = {
-    token: 'T'.repeat(43), orgName: 'مقهى النخلة', initials: 'من', authors: { linkedin: 'مقهى النخلة', x: '@nakhla_cafe' },
-    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false,
+    token: 'T'.repeat(43), orgName: 'مقهى النخلة', initials: 'م', authors: { linkedin: 'مقهى النخلة', x: '@nakhla_cafe' },
+    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false, now: new Date('2026-11-07T10:00:00Z'),
   }
   const clientMedia = { m0: fixtureImage(1200, 627, 30), m3: fixtureImage(1200, 627, 160) }
   writeAudited('/tmp/screen-client.html',
@@ -650,15 +650,16 @@ console.log('رُسمت تسع عشرة في /tmp')
 // ‏شاشةُ الشهر (D-383 · المرحلة ٨): رحلةُ الشهرين بتنبيهها، وشريطُ الفحص بأزرار الإصلاح، والتقويمُ بشاراته الثلاث، والفرقُ، وسطرُ الاعتماد
 writeAudited(
   '/tmp/screen-plan-month.html',
-  soloPage('صدى — شهر 2026-11', { href: '/panel#posts', label: 'المنشورات' },
-    monthJourneyCard([
-      monthJourney({ period: '2026-11', hasPlan: true, reviewed: true, items: 32, approved: 3, queued: 18, published: 7, failed: 1 }, '2026-11-24'),
-      monthJourney({ period: '2026-12', hasPlan: false, reviewed: false, items: 0, approved: 0, queued: 0, published: 0, failed: 0 }, '2026-11-24'),
-    ]) + '<div class="mt-3"></div>' + monthScreen({
+  soloPage('صدى — شهر نوفمبر 2026', { href: '/panel#posts', label: 'المنشورات' },
+    monthScreen({
+      journey: [
+        monthJourney({ period: '2026-11', hasPlan: true, reviewed: true, items: 32, approved: 3, queued: 18, published: 7, failed: 1 }, '2026-11-24'),
+        monthJourney({ period: '2026-12', hasPlan: false, reviewed: false, items: 0, approved: 0, queued: 0, published: 0, failed: 0 }, '2026-11-24'),
+      ],
       period: '2026-11', planId: 'pl1', dailyCap: 5, prev: '2026-10', next: '2026-12', canApprove: true,
       perDay: { '2026-11-02': 2, '2026-11-03': 5, '2026-11-04': 1, '2026-11-09': 3, '2026-11-10': 6, '2026-11-16': 2, '2026-11-17': 4, '2026-11-23': 2, '2026-11-24': 5, '2026-11-30': 2 },
       checks: { planId: 'pl1', canFix: true, findings: [
-        { rule: 'daily_total', severity: 'warn', keys: ['k1', 'k2'], day: '2026-11-10', fix: 'spread', message: '6 منشورات في 2026-11-10، والسقف 5.' },
+        { rule: 'daily_total', severity: 'warn', keys: ['k1', 'k2'], day: '2026-11-10', fix: 'spread', message: '6 منشورات في الثلاثاء 10 نوفمبر، والسقف 5.' },
         { rule: 'same_slot', severity: 'warn', keys: ['k3', 'k4'], day: '2026-11-03', platform: 'x', fix: 'shift', message: 'بندان على X بينهما 30 دقيقة، والفاصل 90.' },
         { rule: 'no_media', severity: 'block', keys: ['k5'], day: '2026-11-17', fix: 'upload', message: 'البند 14 يحتاج صورة لم تُرفع.' },
       ] },

@@ -19,7 +19,9 @@ describe('D-440 · الرئيسيّة والمسوّدات والتنبيهات'
     const html = deskQueue([row('w', 'draft')], NOW, [PERSON, PAGE], [])
     expect(html).toContain('value="approve-schedule"')
     expect(html).toContain('name="account" value="a1"')
-    expect(html).toMatch(/اعتمد · غدًا 9:00 ص<\/button> <span class="ago">على <bdi>عمر · LinkedIn<\/bdi><\/span>/)
+    // ‏‏D-476: الوجهةُ في سطر الموعد تحت «اعتمد»، واسمُ المنصّة مرّةً في رأس الصفّ
+    expect(html).toMatch(/aria-describedby="at-w"><span>اعتمد<\/span><\/button>\s*<small class="desk-at" id="at-w">غدًا 9:00 ص · على <bdi>عمر<\/bdi><\/small>/)
+    expect(html.match(/LinkedIn/g)?.length).toBe(1)
   })
 
   it('الحسابُ المسمّى للمسوّدة يغلب، وحسابان شخصيّان بديلان لا افتراض بينهما', () => {
@@ -72,7 +74,7 @@ describe('D-440 · الرئيسيّة والمسوّدات والتنبيهات'
   it('الأيّامُ بمعدودها، والخطّةُ إلى مجلّدها في Drive لا إلى 01-plan', () => {
     expect([1, 2, 4, 10, 11].map(daysAr)).toEqual(['يوم واحد', 'يومين', '4 أيّام', '10 أيّام', '11 يومًا'])
     const j = monthJourney({ period: '2026-11', hasPlan: false, reviewed: false, items: 0, approved: 0, queued: 0, published: 0, failed: 0 }, '2026-10-28')
-    expect(j.alerts[0]).toBe('شهر 2026-11 يبدأ بعد 4 أيّام بلا خطّة، فضع ملفّه في «مجلّد الخطّة في Drive».')
+    expect(j.alerts[0]).toBe('شهر نوفمبر 2026 يبدأ بعد 4 أيّام بلا خطّة، فضع ملفّه في «مجلّد الخطّة في Drive».')
   })
 
   it('صفُّ القرار يحمل سطرين لا المنشورَ كلَّه', () => {

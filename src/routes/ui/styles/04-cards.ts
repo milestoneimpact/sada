@@ -80,6 +80,11 @@ table,.chip,.count,.ago,.money,.num,.note,.step-n{font-variant-numeric:tabular-n
 .desk-head b{font-size:var(--t-ui); line-height:var(--lh-ui); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .desk-text{margin:0; max-width:var(--measure); color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
 .desk-acts{display:flex; flex-wrap:wrap; gap:var(--s-2)}
+/* ‏‏صفُّ البتّ (D-476): «اعتمد» بعرض الصفّ وموعدُه سطرٌ تحته، و«عدّل»/«ارفض» صفٌّ ثانويّ */
+.desk-decide{display:grid; gap:var(--s-2); inline-size:100%}
+.desk-decide > .btn-primary{inline-size:100%}
+.desk-at{margin-block-start:calc(-1 * var(--s-1)); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); text-align:center}
+.desk-more{display:flex; flex-wrap:wrap; gap:var(--s-2)}
 .home-ops > summary{display:flex; align-items:center; gap:var(--s-3); flex-wrap:wrap; cursor:pointer; list-style:none; min-height:var(--tap)}
 .home-ops > summary::-webkit-details-marker{display:none}
 .home-ops > summary h2{margin:0}
@@ -96,10 +101,10 @@ table,.chip,.count,.ago,.money,.num,.note,.step-n{font-variant-numeric:tabular-n
 .hello-status b{color:var(--ink); font-weight:600}
 /* ‏و«بانتظار قرارك» رابطٌ إلى «ينتظر قرارك» (D-431): هدفُ لمسٍ ‏44px لا سطرُ نصّ */
 .hello-status a{display:inline-flex; align-items:center; gap:var(--s-1); min-block-size:var(--tap)}
-.home-waiting{margin-bottom:var(--gap-card)}
-.home-waiting .card-head{margin-bottom:var(--s-2)}
+.home-waiting,.home-setup{margin-bottom:var(--gap-card)}
+.home-waiting .card-head,.home-setup .card-head{margin-bottom:var(--s-2)}
 /* ‏وأفعالُ البطاقة العامّة في طرفها الآخر (D-381): الصفوفُ بقياسها المقروء في البدء، والمسحُ والمراجعةُ ختامٌ في النهاية لا ذيلٌ تحت الصفوف */
-.home-waiting>.row{justify-content:flex-end}
+.home-waiting>.row,.home-setup>.row{justify-content:flex-end}
 .todo-next .next-k{font-weight:600; color:var(--ink-2); margin-inline-end:var(--s-1)}
 /* ‏‏وكلمةُ الشدّة بجانب النقطة (D-449): اللونُ وحدَه لا يقول «عاجل» */
 .todo .sev{font-weight:600; color:var(--ink)}

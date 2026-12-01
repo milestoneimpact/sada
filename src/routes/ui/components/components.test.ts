@@ -17,6 +17,8 @@ import { card, cardClass } from './card'
 import { segmented, tabs } from './tabs'
 import { field } from './field'
 import { notice, noticeText, toastRegion } from './toast'
+import { bannerStack } from './banner'
+import { RAIL_SCRIPT } from '../scripts'
 import { dialog } from './dialog'
 import { emptyState } from './empty'
 
@@ -221,7 +223,80 @@ describe('الإشعار (7.8)', () => {
     expect(css.rule('.toast-note')['border-inline-start']).toBe('var(--s-1) solid var(--line)')
     expect(css.rule('.toast .toast-note')['box-shadow']).toBe('var(--sh-3)')
     expect(css.rule('.toast').top).toBe('calc(var(--topbar) + var(--s-3))')
-    expect(css.rule('.toast', '@media(min-width:768px)')).toMatchObject({ top: 'auto', bottom: 'var(--s-6)' })
+    // ‏‏تغييرٌ مقصود (D-468): من وسط الأسفل إلى زاوية بداية السطر، بعرض ‏٣٦٠، ثابتًا فوق المحتوى لا في مجراه
+    expect(css.rule('.toast').position).toBe('fixed')
+    expect(Number(css.rule('.toast')['z-index'])).toBeGreaterThan(20)
+    expect(css.rule('.toast', '@media(min-width:768px)')).toMatchObject({
+      top: 'auto', bottom: 'var(--s-6)', 'inset-inline-start': 'var(--s-6)', 'max-width': '360px',
+    })
+  })
+})
+
+describe('رصّةُ التنبيهات (D-468)', () => {
+  const b = (tone: 'bad' | 'warn' | 'ok', key: string) => ({ tone, key, html: key, action: { label: 'أعد الربط', href: '/x' } })
+  it('الأشدُّ وحدَه كاملًا، والباقي رابطٌ واحد «‏+N تنبيه آخر»', () => {
+    const out = bannerStack([b('warn', 'w'), b('bad', 'b'), b('ok', 'o')])
+    expect(out.slice(0, out.indexOf("<details")).match(/class="sys-banner /g)).toHaveLength(1)
+    expect(out).toContain('data-banner="b"')
+    // ‏‏والمطويُّ في الصفحة نفسِها (D-469): لا رابطَ إلى صفحةٍ قد لا تذكره
+    expect(out).not.toContain('/panel/notices')
+    expect(out).toContain('<details class="banner-more"><summary class="tap">+2 تنبيه آخر</summary>')
+    expect(out.indexOf('data-banner="w"')).toBeGreaterThan(out.indexOf('<details'))
+    expect(out).toContain('data-banner="o"')
+    expect(bannerStack([b('warn', 'w')])).not.toContain('banner-more')
+    expect(bannerStack([])).toBe('')
+  })
+  it('إغلاقُ الأعلى يرقّي ما تحته، والوعاءُ يُخفى إن فرغ (D-469)', () => {
+    type El = { tag: string; cls: Set<string>; attrs: Record<string, string>; hidden: boolean; kids: El[]; parent: El | null; text: string }
+    const el = (tag: string, cls = '', attrs: Record<string, string> = {}, kids: El[] = []): El => {
+      const e: El = { tag, cls: new Set(cls.split(' ').filter(Boolean)), attrs, hidden: false, kids, parent: null, text: '' }
+      kids.forEach((k) => { k.parent = e })
+      return e
+    }
+    const all = (r: El): El[] => r.kids.flatMap((k) => [k, ...all(k)])
+    const match = (e: El, sel: string): boolean => {
+      if (sel === '.banners') return e.cls.has('banners')
+      if (sel === '.sys-banner') return e.cls.has('sys-banner')
+      if (sel === '.sys-banner[data-banner]') return e.cls.has('sys-banner') && 'data-banner' in e.attrs
+      if (sel === 'details.banner-more') return e.tag === 'DETAILS' && e.cls.has('banner-more')
+      if (sel === 'summary') return e.tag === 'SUMMARY'
+      if (sel === '[data-banner-close]') return 'data-banner-close' in e.attrs
+      return false
+    }
+    const wrap = (e: El): unknown => e === null ? null : ({
+      get hidden() { return e.hidden }, set hidden(v: boolean) { e.hidden = v },
+      get tagName() { return e.tag }, get parentElement() { return e.parent === null ? null : wrap(e.parent) },
+      get children() { return e.kids.map(wrap) }, classList: { contains: (c: string) => e.cls.has(c) },
+      set textContent(t: string) { e.text = t }, getAttribute: (a: string) => e.attrs[a] ?? null,
+      addEventListener: () => undefined, _e: e,
+      querySelector: (s: string) => { const f = all(e).find((x) => match(x, s)); return f === undefined ? null : wrap(f) },
+      querySelectorAll: (s: string) => all(e).filter((x) => match(x, s)).map(wrap),
+      remove: () => { if (e.parent) { e.parent.kids = e.parent.kids.filter((k) => k !== e); e.parent = null } },
+      insertBefore: (n: { _e: El }, ref: { _e: El }) => {
+        const c = n._e; if (c.parent) c.parent.kids = c.parent.kids.filter((k) => k !== c)
+        e.kids.splice(e.kids.indexOf(ref._e), 0, c); c.parent = e
+      },
+    })
+    const bad = el('DIV', 'sys-banner bad', { 'data-banner': 'b' }, [el('BUTTON', '', { 'data-banner-close': '' })])
+    const warn = el('DIV', 'sys-banner warn', { 'data-banner': 'w' }, [el('BUTTON', '', { 'data-banner-close': '' })])
+    const stack = el('DIV', 'banners', {}, [bad, el('DETAILS', 'banner-more', {}, [el('SUMMARY'), el('DIV', 'banner-rest', {}, [warn])])])
+    const body = el('BODY', '', {}, [stack])
+    const doc = { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: (s: string) => all(body).filter((x) => match(x, s)).map(wrap) }
+    const store = { getItem: (k: string) => k === 'sada-banner:b' ? '1' : null, setItem: () => undefined }
+    new Function('document', 'sessionStorage', 'localStorage', RAIL_SCRIPT)(doc, store, store)
+    expect(bad.hidden).toBe(true)
+    expect(stack.kids[1]).toBe(warn)
+    expect(all(stack).some((x) => x.tag === 'DETAILS')).toBe(false)
+    expect(stack.hidden).toBe(false)
+    warn.hidden = true
+    const store2 = { getItem: () => '1', setItem: () => undefined }
+    new Function('document', 'sessionStorage', 'localStorage', RAIL_SCRIPT)(doc, store2, store2)
+    expect(stack.hidden).toBe(true)
+  })
+  it('الوعاءُ عموديٌّ في المجرى، ولا شريطَ بتموضعٍ مطلق، والخطرُ أرضٌ خافتة بحدٍّ عاديّ', () => {
+    expect(css.rule('.banners')).toMatchObject({ display: 'flex', 'flex-direction': 'column', gap: 'var(--s-3)' })
+    for (const sel of ['.banners', '.sys-banner', '.sys-banner.bad', '.banners > .sys-banner']) expect(css.rule(sel).position).toBeUndefined()
+    expect(css.rule('.sys-banner.bad')).toMatchObject({ background: 'var(--bad-wash)', 'border-color': 'var(--line)' })
   })
 })
 

@@ -60,5 +60,5 @@ export function versionsScreen(m: VersionsScreen): string {
   return html`${raw(head)}<div class="stack">
     ${raw(card({ title: 'الإصداران', level: 2, body: form.value + bar.value }))}
     ${blocks.length === 0 ? html`` : raw(card({ title: 'ما تغيّر', level: 2, body: html`${blocks}`.value }))}
-    <p class="m-0">${raw(button({ label: 'عودة إلى الاستيرادات', variant: 'quiet', href: '/panel/plan/imports' }))}</p></div>`.value
+    <p class="m-0">${raw(button({ label: 'عودة إلى الخطط المستوردة', variant: 'quiet', href: '/panel/plan/imports' }))}</p></div>`.value
 }

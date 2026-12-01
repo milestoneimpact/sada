@@ -63,6 +63,10 @@ export interface ClientReviewData {
    * ‏أيُّ منشورٍ يُعرض (D-457): رقمُه من `?i=`، أو `'end'` لشاشة «شكرًا» — و`null` يعني «أوّلُ ما لا رأيَ فيه، وإلّا فشكرًا».
    */
   readonly at?: number | 'end' | null
+  /** ‏اللحظةُ التي تُقاس بها المهلةُ و«فات موعده» (D-470) — تُمرَّر في الاختبار والعيّنة فلا يتبع الرسمُ ساعةَ الجدار. */
+  readonly now?: Date
+  /** ‏«أطلب تعديلًا» بلا ملحوظة (D-470): يُعاد رسمُ المنشور نفسِه بخطأ الحقل. */
+  readonly noteError?: { readonly key: string }
 }
 
 /** ‏الموضعُ الذي يُعرض: رقمُ منشورٍ أو شاشةُ «شكرًا». */
@@ -87,14 +91,20 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
   const media = c.card.mediaId === null || c.mediaSrc === null ? null
     : { id: c.card.mediaId, mime: c.card.mediaMime ?? 'image/png', composed: true, width: c.card.mediaWidth ?? null, height: c.card.mediaHeight ?? null, src: c.mediaSrc }
   const action = baseOf(d)
+  const at = scheduledAt(it.day, it.time, d.zone)
+  const late = at !== null && at.getTime() < (d.now ?? new Date()).getTime()
+  const err = d.noteError?.key === c.card.key
+  const noteId = 'cr-note-' + String(n)
   return html`<article class="${cardClass()} cr-item" id="i${String(n)}"${v === undefined ? '' : raw(' data-verdict="' + v.verdict + '"')}>
     <div class="cr-head"><b>${platformLabel(it.platform as never)}</b><span class="ago">${dayLabel(when.day)} · ${when.label}</span>
+      ${late ? html`<span class="cr-late">فات موعده</span>` : html``}
       ${v === undefined ? html`` : html`<span class="cr-said">${SAID[v.verdict]}</span>`}</div>
     ${raw(nativePost({ platform: it.platform as never, id: post.id, author: { name: d.authors[it.platform] ?? d.orgName, kind: null }, text: post.text, when: local, media, poster: null, metrics: null, variant: 'feed' }))}
     <form method="POST" action="${action}" class="cr-form">
       <input type="hidden" name="key" value="${c.card.key}"><input type="hidden" name="at" value="i${String(n)}">
-      <label class="cr-note"><span>ملحوظةٌ للفريق (اختياريّة)</span>
-        <textarea name="note" rows="2" maxlength="${String(NOTE_MAX)}">${v?.note ?? ''}</textarea></label>
+      <label class="cr-note" for="${noteId}"><span>ملحوظةٌ للفريق — لازمةٌ مع «أطلب تعديلًا»</span></label>
+      <textarea id="${noteId}" class="cr-note-in" name="note" rows="2" maxlength="${String(NOTE_MAX)}" placeholder="${NOTE_HINT}"${err ? raw(' aria-invalid="true" aria-describedby="' + noteId + '-err"') : ''}>${v?.note ?? ''}</textarea>
+      ${err ? html`<p class="field-err" id="${noteId}-err" role="alert">${NOTE_REQUIRED}</p>` : html``}
       <div class="cr-acts">
         ${raw(button({ label: 'موافق', variant: 'primary', type: 'submit', icon: ICON.check, attrs: 'name="verdict" value="approve"' }))}
         ${raw(button({ label: 'أطلب تعديلًا', variant: 'secondary', type: 'submit', attrs: 'name="verdict" value="changes"' }))}
@@ -130,6 +140,41 @@ function thanks(d: ClientReviewData, shown: readonly ClientCard[]): Html {
   </section>`
 }
 
+/** ‏«أطلب تعديلًا» بلا ملحوظة لا يقول للفريق شيئًا (D-470): الخادمُ يردّه بهذا الخطأ. */
+export const NOTE_REQUIRED = 'اكتب ما تريد تغييره'
+const NOTE_HINT = 'مثلاً: غيّر الصورة، اختصر النصّ'
+
+/** ‏لحظةُ البند: يومُ المالك وساعتُه (D-384) بمنطقته — أو `null` إن لم تُقرأ. */
+function scheduledAt(day: string, time: string, ownerZone: string | null): Date | null {
+  const [y, mo, dd] = day.split('-').map(Number)
+  const [h, mi] = time.split(':').map(Number)
+  return localToUtc(y ?? 0, mo ?? 0, dd ?? 0, h ?? -1, mi ?? -1, ownerZone)
+}
+
+const DAY_MS = 86_400_000
+
+function daysPhrase(n: number): string {
+  if (n === 1) return 'يومٌ واحد'
+  if (n === 2) return 'يومان'
+  if (n % 100 >= 3 && n % 100 <= 10) return String(n) + ' أيام'
+  return String(n) + ' يومًا'
+}
+
+/**
+ * ‏**المهلةُ في سطرٍ واحد** (D-470، D-471): «باقٍ ٦ أيام · الجمعة 20 نوفمبر» — اليومُ وعددُ الأيام كلاهما بمنطقة القارئ
+ * (العميل، وإلّا فالمالك)، والعددُ فرقُ أيّامٍ تقويميّة لا قسمةُ ميلّي‌ثوانٍ: فلا يُقرأ يومٌ قبل يومه، ولا «يومٌ واحد» لمهلةٍ تنتهي الليلة.
+ * وبنبرة تنبيهٍ حين يبقى يومٌ أو أقلّ، و«انتهت المهلة» بعدها.
+ */
+export function deadline(expiresAt: string, now: Date, zone: string | null = null): { text: string; warn: boolean } {
+  const end = Date.parse(expiresAt)
+  if (!(end > now.getTime())) return { text: 'انتهت المهلة', warn: true }
+  const day = dayKey(new Date(end), zone)
+  const left = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(dayKey(now, zone) + 'T00:00:00Z')) / DAY_MS)
+  const label = dayLabel(day).replace('،', '')
+  if (left <= 0) return { text: 'تنتهي اليوم · ' + label, warn: true }
+  return { text: 'باقٍ ' + daysPhrase(left) + ' · ' + label, warn: left <= 1 }
+}
+
 /** ‏السطرُ الذي يطمئن (D-457): الموافقةُ رأيٌ يصل إلى الفريق، لا زرُّ نشر. */
 const NOT_NOW = 'موافقتك لا تنشر شيئًا الآن: يُنشر المنشورُ في موعده المكتوب، بعد أن يعتمده الفريق.'
 
@@ -137,7 +182,9 @@ export function clientReviewScreen(d: ClientReviewData): string {
   const shown = d.cards.filter((c) => c.card.post !== null)
   const done = shown.filter((c) => d.verdicts.has(c.card.key)).length
   const pending = shown.length - done
-  const at = clientAt(d.at ?? null, shown, d.verdicts)
+  const errAt = d.noteError === undefined ? -1 : shown.findIndex((c) => c.card.key === d.noteError?.key)
+  const at = errAt === -1 ? clientAt(d.at ?? null, shown, d.verdicts) : errAt
+  const due = d.expiresAt === null ? null : deadline(d.expiresAt, d.now ?? new Date(), d.clientZone ?? d.zone)
   const cur = at === 'end' ? null : shown[at]!
   return html`<main class="cr-page" data-surface="onboard">
     <header class="ph-hero cr-hero">
@@ -147,29 +194,29 @@ export function clientReviewScreen(d: ClientReviewData): string {
       <div class="ph-kpis">
         <div class="ph-kpi"><b>${String(done)}<em> / ${String(shown.length)}</em></b><span>قلتَ فيها رأيك</span></div>
         ${d.expiresAt === null ? html`<div class="ph-kpi"><b>دائم</b><span>رابطُك يفتح كلَّ خطّةٍ جديدة</span></div>`
-          : html`<div class="ph-kpi"><b>${dayLabel(d.expiresAt.slice(0, 10))}</b><span>آخرُ يومٍ يعمل فيه الرابط</span></div>`}
+          : html`<div class="ph-kpi cr-due"${due?.warn === true ? raw(' data-tone="warn"') : ''}><b>${due?.text ?? ''}</b><span>مهلةُ الرابط</span></div>`}
       </div>
     </header>
-    ${d.saved ? html`<p class="cr-saved" role="status">حُفظ رأيك. شكرًا لك.</p>` : html``}
-    ${pending < 2 ? html`` : approveAll(baseOf(d), pending)}
+    ${d.saved && at !== 'end' ? html`<p class="cr-saved" role="status">حُفظ رأيك. شكرًا لك.</p>` : html``}
     ${shown.length === 0
       ? html`<div class="${cardClass()}"><h2 class="m-0">لا منشوراتَ مكتوبةً بعد</h2><p class="hint m-0">افتح الرابطَ نفسَه لاحقًا: تظهر هنا حين تُكتب.</p></div>`
       : cur === null || at === 'end' ? thanks(d, shown)
       : html`${pager(d, at, shown.length)}<p class="cr-not-now">${NOT_NOW}</p><div class="cr-list">${item(cur, d, at)}</div>`}
+    ${pending === 0 ? html`` : approveAll(baseOf(d), pending)}
     <p class="cr-foot">صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها.</p>
     <p class="cr-powered">بإدارة صدى</p>
   </main>`.value
 }
 
 /**
- * **«اعتمد الكلّ»** (D-453): نموذجٌ واحدٌ بلا سكربت يكتب «موافق» لكلّ بندٍ لم يقل فيه العميلُ رأيًا بعد — وما طلب تعديلَه
+ * **«وافقتُ على الكلّ (N)»** (D-453، D-470: تحت آخر بطاقةٍ وبعدد ما لم يُقَل فيه رأي، ويختفي عند الصفر): نموذجٌ واحدٌ بلا سكربت يكتب «موافق» لكلّ بندٍ لم يقل فيه العميلُ رأيًا بعد — وما طلب تعديلَه
  * يبقى كما هو. والقرارُ على بصمة كلّ بندٍ كما لو ضُغط «موافق» عليه، فحارسُ الجدولة (D-412/D-425) يقرؤه كما يقرأ الواحد.
  */
 function approveAll(action: string, pending: number): Html {
   return html`<form method="POST" action="${action}" class="${cardClass()} cr-all">
     <input type="hidden" name="all" value="1"><input type="hidden" name="verdict" value="approve">
-    <p class="m-0"><b>${String(pending)} منشوراتٍ بانتظار رأيك.</b> إن رضيتَها كلَّها فاعتمدها بضغطةٍ واحدة — وما طلبتَ تعديلَه يبقى كما هو.</p>
-    ${raw(button({ label: 'اعتمد الكلّ', variant: 'primary', type: 'submit', icon: ICON.check }))}
+    <p class="m-0"><b>بقي ${String(pending)} بلا رأي.</b> إن رضيتَها كلَّها فوافق عليها بضغطةٍ واحدة — وما طلبتَ تعديلَه يبقى كما هو.</p>
+    ${raw(button({ label: 'وافقتُ على الكلّ (' + String(pending) + ')', variant: 'primary', type: 'submit', icon: ICON.check }))}
   </form>`
 }
 

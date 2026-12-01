@@ -7,6 +7,7 @@
  * - `monthJourney`: المحطّاتُ الخمس (مستورد، مراجَع، معتمد، مجدول، منشور) والتنبيهات.
  */
 import { addDays } from './checks'
+import { fmtMonth } from '../fmtMonth'
 
 export type Load = 'ok' | 'warn' | 'bad'
 
@@ -119,12 +120,12 @@ export function monthJourney(f: MonthFacts, today: string): MonthJourney {
   let reached: StationId | null = null
   for (const s of STATIONS) if (counts[s] > 0) reached = s
   const alerts: string[] = []
-  if (f.failed > 0) alerts.push(`${String(f.failed)} منشور فشل نشره في ${f.period}، فافتح «الإشعارات» لترى السبب.`)
+  if (f.failed > 0) alerts.push(`${String(f.failed)} منشور فشل نشره في ${fmtMonth(f.period)}، فافتح «الإشعارات» لترى السبب.`)
   if (!f.hasPlan) {
     const start = `${f.period}-01`
     const left = Math.round((Date.parse(`${start}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
-    if (left <= 0) alerts.push(`شهر ${f.period} بدأ بلا خطّة.`)
-    else if (left <= 10) alerts.push(`شهر ${f.period} يبدأ بعد ${daysAr(left)} بلا خطّة، فضع ملفّه في «مجلّد الخطّة في Drive».`)
+    if (left <= 0) alerts.push(`شهر ${fmtMonth(f.period)} بدأ بلا خطّة.`)
+    else if (left <= 10) alerts.push(`شهر ${fmtMonth(f.period)} يبدأ بعد ${daysAr(left)} بلا خطّة، فضع ملفّه في «مجلّد الخطّة في Drive».`)
   }
   return { period: f.period, reached, counts, alerts }
 }

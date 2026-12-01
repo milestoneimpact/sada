@@ -10,6 +10,7 @@
  * والعتباتُ من `schedule_rules` (0061)، وغيابُ الصفّ يعني `DEFAULT_RULES` كما كُتبت في الترحيل.
  */
 import { platformLabel } from '../oauth/providers'
+import { fmtDay } from '../fmtMonth'
 import { mediaProblem, type MediaKind } from './platforms'
 
 export interface ScheduleRules {
@@ -113,8 +114,8 @@ export const RULE_LABEL: Readonly<Record<RuleId, string>> = {
 
 /** ما يُفعل بضغطة: الثلاثةُ أزرارٌ تُرسل POST، وما سواها رابط. */
 export const FIX_LABEL: Readonly<Record<FixId, string>> = {
-  shift: 'أزِح',
-  spread: 'وزّع',
+  shift: 'انقل لوقت آخر',
+  spread: 'وزّع على الأسبوع',
   merge: 'ادمج',
   quiet: 'انقل إلى 08:00',
   next_day: 'انقل إلى أقرب يوم',
@@ -231,12 +232,12 @@ export function planChecks(input: CheckInput, rules: ScheduleRules = DEFAULT_RUL
       const n = mine.filter((i) => i.platform === platform).length + theirs.filter((o) => o.platform === platform).length
       if (n <= cap) continue
       out.push({ rule: 'platform_cap', severity: n >= cap * 2 ? 'block' : 'warn', keys: mine.filter((i) => i.platform === platform).map((i) => i.key), day, platform, fix: 'spread',
-        message: String(n) + ' على ' + nameOf(platform) + ' في ' + day + '، والسقف ' + String(cap) })
+        message: String(n) + ' على ' + nameOf(platform) + ' في ' + fmtDay(day) + '، والسقف ' + String(cap) })
     }
     const total = mine.length + theirs.length
     if (rules.dailyTotalCap > 0 && total > rules.dailyTotalCap) {
       out.push({ rule: 'daily_total', severity: 'warn', keys: mine.map((i) => i.key), day, fix: 'spread',
-        message: String(total) + ' منشورات في ' + day + '، والحمل الأقصى ' + String(rules.dailyTotalCap) })
+        message: String(total) + ' منشورات في ' + fmtDay(day) + '، والحمل الأقصى ' + String(rules.dailyTotalCap) })
     }
   }
 
@@ -247,7 +248,7 @@ export function planChecks(input: CheckInput, rules: ScheduleRules = DEFAULT_RUL
         message: 'الساعة ' + hhmm(i.at.minutes) + ' داخل ساعات الهدوء (' + rules.quietStart + ' إلى ' + rules.quietEnd + ')' })
     }
     if (i.at !== null && movable(i) && abs(i.at) < nowAbs) {
-      out.push({ rule: 'past', severity: 'block', keys: [i.key], day: i.at.day, platform: i.platform, fix: 'next_day', message: 'موعده ' + i.at.day + ' ' + hhmm(i.at.minutes) + ' مضى' })
+      out.push({ rule: 'past', severity: 'block', keys: [i.key], day: i.at.day, platform: i.platform, fix: 'next_day', message: 'موعده ' + fmtDay(i.at.day) + ' ' + hhmm(i.at.minutes) + ' مضى' })
     }
     if (i.text === null || i.text.trim() === '') {
       out.push({ rule: 'no_text', severity: 'block', keys: [i.key], platform: i.platform, fix: 'edit', message: 'لا نصّ لهذا البند بعد' })
