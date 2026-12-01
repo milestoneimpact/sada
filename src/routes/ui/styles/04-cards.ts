@@ -96,10 +96,10 @@ table,.chip,.count,.ago,.money,.num,.note,.step-n{font-variant-numeric:tabular-n
 .hello-status b{color:var(--ink); font-weight:600}
 /* ‏و«بانتظار قرارك» رابطٌ إلى «ينتظر قرارك» (D-431): هدفُ لمسٍ ‏44px لا سطرُ نصّ */
 .hello-status a{display:inline-flex; align-items:center; gap:var(--s-1); min-block-size:var(--tap)}
-.home-waiting{margin-bottom:var(--gap-card)}
-.home-waiting .card-head{margin-bottom:var(--s-2)}
+.home-waiting,.home-setup{margin-bottom:var(--gap-card)}
+.home-waiting .card-head,.home-setup .card-head{margin-bottom:var(--s-2)}
 /* ‏وأفعالُ البطاقة العامّة في طرفها الآخر (D-381): الصفوفُ بقياسها المقروء في البدء، والمسحُ والمراجعةُ ختامٌ في النهاية لا ذيلٌ تحت الصفوف */
-.home-waiting>.row{justify-content:flex-end}
+.home-waiting>.row,.home-setup>.row{justify-content:flex-end}
 .todo-next .next-k{font-weight:600; color:var(--ink-2); margin-inline-end:var(--s-1)}
 /* ‏‏وكلمةُ الشدّة بجانب النقطة (D-449): اللونُ وحدَه لا يقول «عاجل» */
 .todo .sev{font-weight:600; color:var(--ink)}

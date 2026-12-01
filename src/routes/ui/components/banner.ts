@@ -11,7 +11,7 @@ import { GLYPH_ICON, ICON } from '../icons'
 import { button } from './button'
 
 export interface BannerInput {
-  readonly tone: 'bad' | 'warn'
+  readonly tone: 'bad' | 'warn' | 'ok'
   /** النصّ — وسمٌ جاهزٌ مهرَّبٌ عند من كتبه. */
   readonly html: string
   /** الفعلُ الواحد: اسمُه ومساره. */
@@ -22,5 +22,24 @@ export interface BannerInput {
 
 export function systemBanner(input: BannerInput): string {
   // ‏النصُّ والزرُّ وسمٌ جاهز (‏الأوّلُ مهرَّبٌ عند من كتبه، والثاني من العُدّة): يُوثَقان عند الحدّ (D-281)
-  return html`<div class="sys-banner ${input.tone}" role="alert" data-banner="${input.key}"><span class="toast-ic">${raw(GLYPH_ICON['!'] ?? '')}</span><span class="toast-t">${raw(input.html)}</span>${raw(button({ label: input.action.label, size: 'sm', href: input.action.href }))}<button type="button" class="btn btn-icon btn-sm" data-banner-close aria-label="أخفِ التنبيه الآن" hidden>${raw(ICON.close)}</button></div>`.value
+  return html`<div class="sys-banner ${input.tone}" role="alert" data-banner="${input.key}"><span class="toast-ic">${raw(GLYPH_ICON['!'] ?? '')}</span><span class="toast-t">${raw(input.html)}</span>${raw(button({ label: input.action.label, size: 'sm', href: input.action.href, ...(input.tone === 'bad' ? { variant: 'danger' as const } : {}) }))}<button type="button" class="btn btn-icon btn-sm" data-banner-close aria-label="أخفِ التنبيه الآن" hidden>${raw(ICON.close)}</button></div>`.value
+}
+
+const SEVERITY = { bad: 0, warn: 1, ok: 2 } as const
+
+/**
+ * ‏**رصّةُ التنبيهات** (D-468): وعاءٌ واحدٌ في مجرى الصفحة (‏`flex` عموديّ بلا تموضعٍ مطلق)، والأشدُّ وحدَه كاملًا
+ * ‏(bad ثمّ warn ثمّ ok)، وما بقي رابطٌ واحد «‏+N تنبيه آخر» إلى صفحة الإشعارات — فلا تتراكم أشرطةٌ فوق أوّل قرار.
+ */
+export function bannerStack(banners: readonly BannerInput[]): string {
+  if (banners.length === 0) return ''
+  const sorted = [...banners].sort((a, b) => SEVERITY[a.tone] - SEVERITY[b.tone])
+  const top = sorted[0] as BannerInput
+  const more = sorted.length - 1
+  return html`<div class="banners">${raw(systemBanner(top))}${more === 0 ? '' : html`<a class="banner-more tap" href="/panel/notices">+${String(more)} تنبيه آخر</a>`}</div>`.value
+}
+
+/** ‏أفي الرصّة تنبيهُ «توقّف النشر» (‏`bad`)؟ — فلا تُرسَم حبّةُ «النشر متوقّف» معه (D-468). */
+export function hasStopBanner(banners: readonly BannerInput[]): boolean {
+  return banners.some((b) => b.tone === 'bad')
 }

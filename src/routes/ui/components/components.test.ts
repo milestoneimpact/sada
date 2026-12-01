@@ -17,6 +17,7 @@ import { card, cardClass } from './card'
 import { segmented, tabs } from './tabs'
 import { field } from './field'
 import { notice, noticeText, toastRegion } from './toast'
+import { bannerStack, hasStopBanner } from './banner'
 import { dialog } from './dialog'
 import { emptyState } from './empty'
 
@@ -221,7 +222,31 @@ describe('الإشعار (7.8)', () => {
     expect(css.rule('.toast-note')['border-inline-start']).toBe('var(--s-1) solid var(--line)')
     expect(css.rule('.toast .toast-note')['box-shadow']).toBe('var(--sh-3)')
     expect(css.rule('.toast').top).toBe('calc(var(--topbar) + var(--s-3))')
-    expect(css.rule('.toast', '@media(min-width:768px)')).toMatchObject({ top: 'auto', bottom: 'var(--s-6)' })
+    // ‏‏تغييرٌ مقصود (D-468): من وسط الأسفل إلى زاوية بداية السطر، بعرض ‏٣٦٠، ثابتًا فوق المحتوى لا في مجراه
+    expect(css.rule('.toast').position).toBe('fixed')
+    expect(Number(css.rule('.toast')['z-index'])).toBeGreaterThan(20)
+    expect(css.rule('.toast', '@media(min-width:768px)')).toMatchObject({
+      top: 'auto', bottom: 'var(--s-6)', 'inset-inline-start': 'var(--s-6)', 'max-width': '360px',
+    })
+  })
+})
+
+describe('رصّةُ التنبيهات (D-468)', () => {
+  const b = (tone: 'bad' | 'warn' | 'ok', key: string) => ({ tone, key, html: key, action: { label: 'أعد الربط', href: '/x' } })
+  it('الأشدُّ وحدَه كاملًا، والباقي رابطٌ واحد «‏+N تنبيه آخر»', () => {
+    const out = bannerStack([b('warn', 'w'), b('bad', 'b'), b('ok', 'o')])
+    expect(out.match(/class="sys-banner /g)).toHaveLength(1)
+    expect(out).toContain('data-banner="b"')
+    expect(out).toContain('<a class="banner-more tap" href="/panel/notices">+2 تنبيه آخر</a>')
+    expect(bannerStack([b('warn', 'w')])).not.toContain('banner-more')
+    expect(bannerStack([])).toBe('')
+    expect(hasStopBanner([b('warn', 'w')])).toBe(false)
+    expect(hasStopBanner([b('warn', 'w'), b('bad', 'b')])).toBe(true)
+  })
+  it('الوعاءُ عموديٌّ في المجرى، ولا شريطَ بتموضعٍ مطلق، والخطرُ أرضٌ خافتة بحدٍّ عاديّ', () => {
+    expect(css.rule('.banners')).toMatchObject({ display: 'flex', 'flex-direction': 'column', gap: 'var(--s-3)' })
+    for (const sel of ['.banners', '.sys-banner', '.sys-banner.bad', '.banners > .sys-banner']) expect(css.rule(sel).position).toBeUndefined()
+    expect(css.rule('.sys-banner.bad')).toMatchObject({ background: 'color-mix(in oklab,var(--bad) 8%,var(--surface))', 'border-color': 'var(--line)' })
   })
 })
 

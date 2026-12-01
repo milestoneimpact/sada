@@ -1739,6 +1739,26 @@ describe('القنوات — سجلّ صادق لا وعد بما لا يقع', 
     expect(banner).toMatch(/data-banner-close[^>]*hidden/)
   })
 
+  it('**تنبيهان: الأشدُّ كاملًا والآخرُ «‏+1»**، ولا حبّةَ «النشر متوقّف» مع شريطه (D-468)', async () => {
+    await seedAccount('x', 'needs_reauth')
+    const li = crypto.randomUUID()
+    db.raw.prepare(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES (?, 'linkedin', 'member', ?, 'عمر', 'active')`).run(li, li)
+    // ‏‏‏‏يقترب انتهاؤه نسبةً إلى ساعة القاعدة نفسِها، لا إلى تاريخٍ محفوظ (D-467)
+    db.raw.prepare(`INSERT INTO tokens (account_id, access_enc, access_iv, expires_at, scopes)
+      VALUES (?, 'e', 'i', strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '+3 days'), 'openid profile w_member_social')`).run(li)
+    db.raw.exec(`INSERT INTO heartbeats (job, at, outcome) VALUES ('dispatch', datetime('now', '-3 days'), 'ok')`)
+    const id = crypto.randomUUID()
+    await db.prepare(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at, scheduled_at)
+                VALUES (?, 'x', 'text', 'نصّ', 'failed', ?, 'omar', datetime('now'), datetime('now'))`).bind(id, `k-${id}`).run()
+    const html = await (await app.request('/panel', withSession(await login()), env)).text()
+    expect(html.match(/class="banners"/g)).toHaveLength(1)
+    expect(html.match(/class="sys-banner /g)).toHaveLength(1)
+    expect(html).toContain('class="sys-banner bad"')
+    expect(html).toContain('<a class="banner-more tap" href="/panel/notices">+1 تنبيه آخر</a>')
+    // ‏‏والحبّةُ والشريطُ لا يجتمعان
+    expect(html).not.toContain('class="pill bad"')
+  })
+
   it('اسم يحمل HTML يُهرَّب ولا يُحقَن', async () => {
     await db
       .prepare(

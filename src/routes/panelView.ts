@@ -50,7 +50,7 @@ import { field } from './ui/components/field'
 import { card } from './ui/components/card'
 import { button } from './ui/components/button'
 import { DEMO_LABEL } from '../lib/demoFlag'
-import { systemBanner } from './ui/components/banner'
+import { bannerStack, hasStopBanner, type BannerInput } from './ui/components/banner'
 import type { Pulse } from '../lib/ops/heartbeat'
 import { areaChart, barChart } from './ui/chart'
 import type { SpendRow } from '../lib/ai/spend'
@@ -1258,7 +1258,8 @@ function overviewPane(d: ShellData & OverviewData & Partial<Pick<PostsData, 'pla
     rows: todoRows.slice(0, 2).join(''),
     rest: todoRows.slice(2),
     decisions: decisionCount(d.drafts, d.packageNav?.awaiting ?? 0),
-    tools: linkedChannels === 0 ? '' : SCAN_BTN + button({ label: 'مراجعة المصادر', size: 'sm', variant: 'secondary', href: '#sources' }),
+    // ‏و«مسح Drive الآن» و«مراجعة المصادر» خرجا إلى المصادر (D-468): بطاقةُ القرار للمنشورات وحدها
+    tools: '',
   })}
   ${/*
    * **عمودان يُملآن لا يُمدّان** (D-136): ما عليك وما وقع في العمود الأوّل،
@@ -1838,23 +1839,31 @@ export function panelPage(view: PaneView): string {
   // ‏ولا شريطَ في «الحسابات» نفسِها (D-311): «افتح الحسابات» وأنت فيها تكرارٌ، وبطاقاتُها تقول الحالَ بزرّها
   // ‏**تنبيهُ النظام الواحد** (D-381، §4.4): بفعلٍ واحد — «جدّد إذن YouTube» إلى صفحة المنصّة حين تكون واحدة،
   // ‏و«افتح الحسابات» حين تكثر. و«ما ينتظرك» لا يعيد ما قاله (`overviewPane` يُسقط بندَه)
-  const one = needy.length === 1 ? needy[0] : undefined
-  const expiring = needy.length === 0 || only === 'accounts' ? '' : systemBanner({
-    tone: needy.some(({ h }) => h.kind === 'broken') ? 'bad' : 'warn',
-    key: needy.map(({ v }) => v.spec.id).join(','),
-    // ‏**والشريطُ يحيل ولا يعيد الحال** (D-235): «منقطعة» تقولها البلاطةُ والبطاقةُ مرّةً، والشريطُ يسمّي ويدلّ
-    // ‏ومنصّةٌ واحدةٌ انتهى إذنُها يُقال سببُها هنا: «ما ينتظرك» لم يعد يقوله (D-381)
-    html: one !== undefined && one.v.state === 'needs_reauth'
-      ? escapeHtml(expiredText(one.v.spec.label))
-      : `${needy.slice(0, 3)
-      .map(({ v }) => `<b><bdi>${escapeHtml(v.spec.label)}</bdi></b>`)
-      .join(' و')}${needy.length > 3 ? ` <b>و${needy.length - 3} غيرُها</b>` : ''} ${needy.length === 1 ? 'تحتاج' : 'تحتاج كلّ منها'} يدَك.`,
-    action: one === undefined
-      ? { label: 'افتح الحسابات', href: '#channels' }
-      : one.v.state === 'needs_reauth'
-        ? { label: RELINK, href: relinkHref(one.v.spec.id) }
-        : { label: 'جدّد إذن ' + one.v.spec.label, href: '/panel/channels/' + one.v.spec.id },
-  })
+  // ‏‏**تنبيهان لا خليط** (D-468): المنقطعةُ توقف النشر (‏`bad`) والمقتربةُ تنذر (‏`warn`)، والرصّةُ تُظهر الأشدَّ كاملًا
+  // ‏‏وتطوي الباقيَ في «‏+N تنبيه آخر»
+  const groupBanner = (group: typeof needy, tone: 'bad' | 'warn'): BannerInput | null => {
+    if (group.length === 0) return null
+    const one = group.length === 1 ? group[0] : undefined
+    return {
+      tone,
+      key: group.map(({ v }) => v.spec.id).join(','),
+      // ‏**والشريطُ يحيل ولا يعيد الحال** (D-235): «منقطعة» تقولها البلاطةُ والبطاقةُ مرّةً، والشريطُ يسمّي ويدلّ
+      html: one !== undefined && one.v.state === 'needs_reauth'
+        ? escapeHtml(expiredText(one.v.spec.label))
+        : `${group.slice(0, 3)
+        .map(({ v }) => `<b><bdi>${escapeHtml(v.spec.label)}</bdi></b>`)
+        .join(' و')}${group.length > 3 ? ` <b>و${group.length - 3} غيرُها</b>` : ''} ${group.length === 1 ? 'تحتاج' : 'تحتاج كلّ منها'} يدَك.`,
+      action: one === undefined
+        ? { label: 'افتح الحسابات', href: '#channels' }
+        : one.v.state === 'needs_reauth'
+          ? { label: RELINK, href: relinkHref(one.v.spec.id) }
+          : { label: 'جدّد إذن ' + one.v.spec.label, href: '/panel/channels/' + one.v.spec.id },
+    }
+  }
+  const broken = needy.filter(({ h }) => h.kind === 'broken')
+  const banners = only === 'accounts' ? [] : [groupBanner(broken, 'bad'), groupBanner(needy.filter(({ h }) => h.kind !== 'broken'), 'warn')]
+    .filter((x): x is BannerInput => x !== null)
+  const expiring = bannerStack(banners)
 
   // ‏الإشعارُ مكوّنُه (D-189): «تراجَع» فعلُه في طرفه، والسكربتُ يُطفيه ويقرّر أيذهب وحدَه
   const flash = `${expiring}${toastRegion(
@@ -1882,7 +1891,11 @@ export function panelPage(view: PaneView): string {
   const pill = systemPill(d.paused, d.pulses)
   // ‏‏وتُرسَم مرّةً في الرأس لا في الرافدة أيضًا (D-449): كانت تُقال مرّتين، حمراءَ، ولقارئ الشاشة مرّتين. وتصمت حيث تصمت تنبيهاتُ
   // ‏التشغيل — إلّا الإيقافَ بقرار المالك
-  const state = !d.paused && !opsLive(d) ? '' : `<a class="pill ${pill.tone}" href="${panelHref('machine')}"
+  // ‏‏**وحبّةُ «النشر متوقّف» لا تجاور شريطَه** (D-468): إن قاله الشريطُ أعلى المحتوى صمتت، وإن رُسمت دلّت على إعادة الربط
+  const stopShown = hasStopBanner(banners)
+  const relinkTo = broken.length === 1 && broken[0]?.v.state === 'needs_reauth' ? relinkHref(broken[0].v.spec.id) : broken.length > 0 ? '#channels' : null
+  const pillHref = pill.tone === 'bad' && relinkTo !== null ? relinkTo : panelHref('machine')
+  const state = (!d.paused && !opsLive(d)) || (pill.tone === 'bad' && stopShown) ? '' : `<a class="pill ${pill.tone}" href="${pillHref}"
     aria-label="${escapeHtml(`حال النظام: ${pill.text} — افتح «هل النشر يعمل؟»`)}"><i class="led"></i>${escapeHtml(pill.text)}</a>`
 
   /*

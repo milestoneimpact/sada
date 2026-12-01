@@ -306,7 +306,14 @@ html[data-rail=mini] .rail-fold::before{transform:rotate(135deg)}
 .sys-banner{display:flex; align-items:center; flex-wrap:wrap; gap:var(--s-3); padding:var(--s-3) var(--s-4);
   margin-bottom:var(--s-4); border-radius:var(--r-card); border:var(--bd); color:var(--ink);
   font-size:var(--t-ui); line-height:var(--lh-ui)}
-.sys-banner.bad{background:var(--bad-wash); border-color:var(--bad)}
+/* ‏والخطرُ في الوضع الداكن أرضٌ خافتة (‏٨٪) وحدٌّ عاديّ، والأحمرُ للرمز وزرّ «أعد الربط» وحدهما (D-468) */
+.sys-banner.bad{background:color-mix(in oklab,var(--bad) 8%,var(--surface)); border-color:var(--line)}
+.sys-banner.bad .toast-ic{color:var(--bad)}
+.sys-banner.ok{background:var(--ok-wash); border-color:var(--ok)}
+/* ‏رصّةُ التنبيهات في مجرى الصفحة (D-468): لا تموضعَ مطلقًا، والهامشُ للوعاء لا لكلّ شريط */
+.banners{display:flex; flex-direction:column; gap:var(--s-3); margin-bottom:var(--s-4)}
+.banners > .sys-banner{margin-bottom:0}
+.banner-more{align-self:flex-start; font-size:var(--t-small); line-height:var(--lh-small)}
 .sys-banner.warn{background:var(--warn-wash); border-color:var(--warn)}
 .sys-banner .toast-t{min-width:0; flex:1 1 16rem}
 .sys-banner[hidden]{display:none}

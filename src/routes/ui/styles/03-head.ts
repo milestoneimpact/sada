@@ -129,8 +129,8 @@ a.pill::after{content:''; position:absolute; inset:50% 0 auto; height:var(--tap)
   border:var(--bd); border-radius:var(--r-card); box-shadow:var(--sh-2)}
 .toast-x{flex:none; margin-inline-start:auto}
 @media${atLeast('md')}{
-  /* ‏وعلى العريض أسفلَ الشاشة في وسطها (مواصفات v1 §5.10 · D-381): الطرفان صفرٌ والهامشُ «auto» يوسّطانه */
-  .toast{inset-inline:0; margin-inline:auto; top:auto; bottom:var(--s-6); max-width:var(--measure)}
+  /* ‏وعلى العريض في الزاوية السفليّة عند بداية السطر (D-468): لا وسطَ يغطّي عمودَ المحتوى، وعرضٌ ‏٣٦٠ */
+  .toast{inset-inline:auto; inset-inline-start:var(--s-6); margin-inline:0; top:auto; bottom:var(--s-6); max-width:360px}
 }
 
 section[hidden]{display:none}
