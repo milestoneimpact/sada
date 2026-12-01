@@ -296,7 +296,7 @@ describe('رصّةُ التنبيهات (D-468)', () => {
   it('الوعاءُ عموديٌّ في المجرى، ولا شريطَ بتموضعٍ مطلق، والخطرُ أرضٌ خافتة بحدٍّ عاديّ', () => {
     expect(css.rule('.banners')).toMatchObject({ display: 'flex', 'flex-direction': 'column', gap: 'var(--s-3)' })
     for (const sel of ['.banners', '.sys-banner', '.sys-banner.bad', '.banners > .sys-banner']) expect(css.rule(sel).position).toBeUndefined()
-    expect(css.rule('.sys-banner.bad')).toMatchObject({ background: 'color-mix(in oklab,var(--bad) 8%,var(--surface))', 'border-color': 'var(--line)' })
+    expect(css.rule('.sys-banner.bad')).toMatchObject({ background: 'var(--bad-wash)', 'border-color': 'var(--line)' })
   })
 })
 

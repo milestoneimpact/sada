@@ -697,6 +697,8 @@ const R9: Journey = {
     // ‏من جدول النشر (D-433): «انقلها إلى» على بطاقة المجدولة نفسِها — «الأحد 9:00 ص» بتوقيت المالك ضغطةً واحدة، بلا فتح اللوح
     await goSection(page, m, 'جدول النشر')
     await page.waitForURL(/\/panel\/feed/)
+    // ‏و«الأحد» صار في قائمة «أجّل ▾» (D-476): البطاقةُ تُبقي «افتح» ظاهرًا، والنقلُ ضغطةٌ في القائمة
+    await m.tap(visible(page.locator(`#f-${id} [data-fd-later] > summary`)).first(), '«أجّل ▾» على بطاقة المجدولة')
     await m.tap(button(page.locator(`#f-${id}`), 'الأحد 9:00 ص'), '«الأحد 9:00 ص» على بطاقة المجدولة في جدول النشر', { key: true })
     m.mark('rescheduled')
     const row = status(stack, id)

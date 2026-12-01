@@ -254,7 +254,7 @@ describe('عدّادٌ واحدٌ لـ«بانتظار قرارك» (D-452)', ()
     // ‏‏وعدّادُ البطاقة هو `decisionCount` نفسُه (D-469)، وما ليس في الطابور يُسمّى تحته
     const card = homeTop(facts({ sources: { total: 4, analyzed: 4 } }), NOW, '<div class="desk" id="desk"><span hidden data-desk-n>3</span></div>', '', '', { rows: maint.slice(0, 2).join(''), rest: maint.slice(2), tools: '', decisions: n, packageAwaiting: 1 })
     expect(/id="hw-t">بانتظار قرارك<\/h2><div class="grow"><\/div><span class="count" data-decide-n>(\d+)</.exec(card)?.[1]).toBe('4')
-    expect(card).toContain('<a href="/panel/package"><b class="num">1</b> في حزمة المحتوى</a>')
+    expect(card).toContain('<a class="tap" href="/panel/package"><b class="num">1</b> في حزمة المحتوى</a>')
     const rail = railHtml({ inPanel: true, counts: { overview: n } })
     expect(rail).toMatch(/aria-label="[^"]*الرئيسيّة 4"/)
   })

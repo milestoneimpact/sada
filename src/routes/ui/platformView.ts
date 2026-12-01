@@ -922,7 +922,7 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
           ${a.status === 'needs_reauth'
             ? statusBadge('bad', '▲', 'جدّد الإذن')
             : missing === 0
-              ? statusBadge('ok', '●', 'كلّ النطاقات ممنوحة')
+              ? statusBadge('ok', '●', 'الأذونات تامّة')
               : statusBadge('warn', '!', `ينقص ${counted(missing, NOUNS.scope)}`)}
         </div>
         <details${missing > 0 || granted === '' ? ' open' : ''}><summary>ما يستطيعه هذا الحساب</summary>

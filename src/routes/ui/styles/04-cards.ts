@@ -83,7 +83,7 @@ table,.chip,.count,.ago,.money,.num,.note,.step-n{font-variant-numeric:tabular-n
 /* ‏‏صفُّ البتّ (D-476): «اعتمد» بعرض الصفّ وموعدُه سطرٌ تحته، و«عدّل»/«ارفض» صفٌّ ثانويّ */
 .desk-decide{display:grid; gap:var(--s-2); inline-size:100%}
 .desk-decide > .btn-primary{inline-size:100%}
-.desk-at{margin-block-start:calc(-1 * var(--s-1)); font-size:var(--t-caption); line-height:var(--lh-caption); color:var(--ink-2); text-align:center}
+.desk-at{margin-block-start:calc(-1 * var(--s-1)); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); text-align:center}
 .desk-more{display:flex; flex-wrap:wrap; gap:var(--s-2)}
 .home-ops > summary{display:flex; align-items:center; gap:var(--s-3); flex-wrap:wrap; cursor:pointer; list-style:none; min-height:var(--tap)}
 .home-ops > summary::-webkit-details-marker{display:none}

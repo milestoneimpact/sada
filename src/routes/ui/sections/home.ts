@@ -355,7 +355,7 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   const decideN = waiting.decisions ?? posts
   const pkgN = Math.min(waiting.packageAwaiting ?? 0, Math.max(0, decideN - posts))
   const restN = Math.max(0, decideN - posts - pkgN)
-  const elsewhere = decideN > posts && kpis !== '' ? html`<p class="hint m-0 mt-2">${pkgN > 0 ? html`<a href="/panel/package"><b class="num">${String(pkgN)}</b> في حزمة المحتوى</a>` : html``}${pkgN > 0 && restN > 0 ? ' · ' : ''}${restN > 0 ? html`<a href="${panelHref('posts')}"><b class="num">${String(restN)}</b> في المنشورات</a>` : html``}</p>` : html``
+  const elsewhere = decideN > posts && kpis !== '' ? html`<p class="hint m-0 mt-2">${pkgN > 0 ? html`<a class="tap" href="/panel/package"><b class="num">${String(pkgN)}</b> في حزمة المحتوى</a>` : html``}${pkgN > 0 && restN > 0 ? ' · ' : ''}${restN > 0 ? html`<a class="tap" href="${panelHref('posts')}"><b class="num">${String(restN)}</b> في المنشورات</a>` : html``}</p>` : html``
   const empty = html`<div class="empty empty-ok"><p class="empty-t m-0"><span class="dot ok"></span> لا شيء ينتظرك الآن</p><p class="hint m-0">${idle ? next.text : 'كلّ ما بُني مضبوط.'}</p>${idle ? html`<p class="m-0 mt-2"><a class="btn btn-primary btn-sm" href="${next.href}">${next.label}</a></p>` : html``}</div>`
   const box = html`<div class="card home-waiting" role="region" aria-labelledby="hw-t">
     <div class="card-head"><h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div>${kpis !== '' && decideN > 0 ? html`<span class="count" data-decide-n>${String(decideN)}</span>` : html``}</div>

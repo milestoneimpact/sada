@@ -151,7 +151,7 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   body:has(nav.tabs) main{padding-bottom:calc(var(--s-16) + var(--safe-b))}
   /* ‏‏وشرائحُ جدول النشر شبكةٌ من عمودين على الهاتف، والتسميةُ ‏13px */
   .fd-chips ul{display:grid; grid-template-columns:repeat(2,1fr); gap:var(--s-2)}
-  .fd-chip span{font-size:var(--t-caption); line-height:var(--lh-caption)}
+  .fd-chip span{font-size:var(--t-caption); line-height:var(--lh-caption); font-weight:600}
 
   /*
    * ── قرارٌ واحدٌ في المرّة — **وصفُّ البتّ يلاصق الإبهام** ─────────
@@ -309,8 +309,8 @@ html[data-rail=mini] .rail-fold::before{transform:rotate(135deg)}
 .sys-banner{display:flex; align-items:center; flex-wrap:wrap; gap:var(--s-3); padding:var(--s-3) var(--s-4);
   margin-bottom:var(--s-4); border-radius:var(--r-card); border:var(--bd); color:var(--ink);
   font-size:var(--t-ui); line-height:var(--lh-ui)}
-/* ‏والخطرُ في الوضع الداكن أرضٌ خافتة (‏٨٪) وحدٌّ عاديّ، والأحمرُ للرمز وزرّ «أعد الربط» وحدهما (D-468) */
-.sys-banner.bad{background:color-mix(in oklab,var(--bad) 8%,var(--surface)); border-color:var(--line)}
+/* ‏والخطرُ أرضٌ خافتة (‏«--bad-wash») وحدٌّ عاديّ، والأحمرُ للرمز وزرّ «أعد الربط» وحدهما (D-468) */
+.sys-banner.bad{background:var(--bad-wash); border-color:var(--line)}
 .sys-banner.bad .toast-ic{color:var(--bad)}
 .sys-banner.ok{background:var(--ok-wash); border-color:var(--ok)}
 /* ‏رصّةُ التنبيهات في مجرى الصفحة (D-468): لا تموضعَ مطلقًا، والهامشُ للوعاء لا لكلّ شريط */
