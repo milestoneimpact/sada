@@ -15,6 +15,9 @@ import { journeyBody } from './routes/ui/journeyView'
 import { reportBody } from './routes/ui/reportView'
 import { importsScreen } from './routes/ui/planMonthView'
 import { summarize } from './lib/report/weekly'
+import { teamScreen } from './routes/ui/teamView'
+import { PAGE_SAY } from './lib/linkedinPage'
+import { SAY as CORRECT_SAY } from './lib/publish/correct'
 
 const ROOT = join(__dirname)
 
@@ -110,6 +113,10 @@ function ownerViews(): Record<string, string> {
     }, NOW),
     report: reportBody({ ...report, notes: [...report.notes, 'لينكدإن لا يعطي أرقام الظهور للحسابات الشخصيّة.'] }, NOW),
     imports: importsScreen([], true),
+    team: teamScreen({ members: [], orgs: [], flash: null }),
+    // ‏ونصوصُ الخطأ التي تصل المالكَ في الرحلة وفي الإشعار (D-473)
+    pageSay: Object.values(PAGE_SAY).filter((v) => typeof v === 'string').join(' '),
+    correctSay: Object.values(CORRECT_SAY).filter((v) => typeof v === 'string').join(' '),
   }
 }
 
@@ -139,5 +146,13 @@ describe('لغةُ المطوّر خارج شاشات المالك (D-472)', () 
     expect(html).toContain('<summary>تفاصيل تقنيّة</summary>')
     expect(html).toContain('claude-sonnet-4-5')
     expect(visible(html)).not.toContain('eligibility')
+  })
+  it('وحسابُ القدرة في «تفتح قدرة» وحدَها، لا في الصفحتين ولا في عدّهما (D-473)', () => {
+    const rows = ownerRows(FACTS)
+    const tasks = tasksScreen({ rows, phase: '0', env: 'staging', internals: false })
+    const later = laterScreen({ rows, env: 'staging', internals: false })
+    expect(later).toContain('اربط حساب YouTube')
+    expect(tasks).not.toContain('اربط حساب YouTube')
+    expect(tasks).toContain('href="/panel/tasks/later"')
   })
 })

@@ -336,7 +336,7 @@ function laterLine(rows: readonly OwnerRow[]): Html {
  * ‏**شاشةُ صاحب الحساب** (D-472): لا رمزَ مهمّة ولا بوّابةَ ولا أمرَ `wrangler` ولا اسمَ بيئة — ما يفعله هو وحده: حسابٌ
  * ‏ينتظر ربطَه، بزرٍّ واحد. والباقي عند مشغّل النسخة.
  */
-function ownerTasks(rows: readonly OwnerRow[], title: string): string {
+function ownerTasks(rows: readonly OwnerRow[], title: string, later?: readonly OwnerRow[]): string {
   const mine = rows.filter((r) => r.customer !== undefined)
   const todo = mine.filter((r) => r.customer?.connected === false)
   const done = mine.filter((r) => r.customer?.connected === true)
@@ -353,6 +353,7 @@ function ownerTasks(rows: readonly OwnerRow[], title: string): string {
       <p class="lede">${todo.length === 0
         ? html`<b>لا شيء عليك الآن.</b>`
         : html`<b>${todo.length}</b> ${todo.length === 1 ? 'حساب ينتظر' : 'حسابات تنتظر'} ربطك.`}</p>
+      ${later === undefined ? '' : ownerLaterLine(later)}
     </div>
   </div>
   ${raw(card({ body: mine.length === 0
@@ -360,8 +361,21 @@ function ownerTasks(rows: readonly OwnerRow[], title: string): string {
     : html`<ul class="plain stack">${[...todo, ...done].map(row)}</ul>`.value }))}`.value
 }
 
+/** ‏سطرُ «تفتح قدرة» للمالك (D-473): يحيل ولا يكرّر — حساباتُ القدرة تُعدّ في صفحتها وحدَها. */
+function ownerLaterLine(rows: readonly OwnerRow[]): Html | string {
+  const mine = rows.filter((r) => r.customer !== undefined)
+  if (mine.length === 0) return ''
+  const n = mine.filter((r) => r.customer?.connected === false).length
+  return html`<p class="hint m-0 mt-2"><a class="tap" href="${TASKS_LATER}">${LATER_LABEL}</a> · ${
+    n === 0 ? 'كلُّها مربوطة' : html`${n} تنتظر ربطك`}، ولا ينكسر شيء بتركها.</p>`
+}
+
 export function tasksScreen(d: TasksScreenData): string {
-  if (d.internals === false) return ownerTasks(d.rows, sectionLabel('tasks'))
+  // ‏**كلُّ حسابٍ في صفحةٍ واحدة** (D-473): حساباتُ القدرة في «تفتح قدرة» وحدَها، وهنا سطرٌ يحيل إليها
+  if (d.internals === false) {
+    const cap = d.rows.filter((r) => r.unblocks === 'capability')
+    return ownerTasks(d.rows.filter((r) => r.unblocks !== 'capability'), sectionLabel('tasks'), cap)
+  }
   // ‏**القائمةُ بنوعها** (متابعة D-324): البوّابةُ والحارسُ هنا، والقدرةُ في صفحتها وسطرُها في الرأس
   const here = d.rows.filter((r) => r.unblocks !== 'capability')
   const { todo, unknown } = tally(here)
