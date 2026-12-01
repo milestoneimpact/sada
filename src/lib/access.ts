@@ -169,7 +169,7 @@ export function requiredRole(method: string, path: string, action?: string | nul
     // ‏ونظرةُ الوكالة (D-463) للمالك: أرقامُ كلّ العملاء معًا
     if (/^\/panel\/(team|agency)(\/|$)/.test(path) || /^\/panel\/orgs\/export(ed)?$/.test(path)) return 'owner'
     // ‏و«بوّابات المراحل» بدور «مهامّك» نفسِه: كانت طيّةً فيها، وخرجت إلى صفحتها لوزنها (دمجُ D-318 مع D-324)
-    if (/^\/panel\/(settings|tasks|gates)(\/|$)/.test(path)) return 'admin'
+    if (/^\/panel\/(settings|tasks|gates|ops)(\/|$)/.test(path)) return 'admin'
     return 'viewer'
   }
   if (path === '/panel/drafts/decide') return action === 'save' ? 'editor' : 'publisher'

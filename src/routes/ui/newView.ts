@@ -1,7 +1,7 @@
 /**
- * **«منشورات جديدة»** (D-387 · المرحلة ٢ من ٣): بابٌ واحدٌ يسأل «من أين تأتي المنشورات؟» — ثلاثُ بطاقاتٍ كبيرة، كلٌّ منها
- * جملةٌ تقول ما يفعله الطريق، ومتى يُختار، وما كلفتُه، وزرٌّ واحد. والطرقُ الثلاثةُ قائمةٌ لم تُمسّ: المعالجُ (`/panel/plan/new`)
- * والاستيرادُ (`/panel/plan/import`) والحزمةُ (`/panel/package`) — هنا البابُ وحدَه، وبلا سكربت.
+ * **«منشورات جديدة»** (D-387 · D-487): بابٌ واحدٌ يسأل «من أين تأتي المنشورات؟» — بطاقتان كبيرتان (والحزمةُ في «الإعدادات ›
+ * التكاملات» حين يُربط مستودع)، كلٌّ منها جملةٌ تقول ما يفعله الطريق، ومتى يُختار، وكم يكلّف المنشور، وزرٌّ واحد. والطرقُ
+ * قائمةٌ لم تُمسّ: المعالجُ (`/panel/plan/new`) والاستيرادُ (`/panel/plan/import`) والحزمةُ (`/panel/package`) — وبلا سكربت.
  */
 import { pageHead } from './parts'
 import { ICON } from './icons'
@@ -11,8 +11,13 @@ import { statusBadge } from './components/badge'
 import { html, raw, type Html } from './html'
 
 export interface NewView {
-  /** حزمةُ GitHub مربوطة: «يكتبها المساعد» يفتح المعالجَ بطلبه صراحةً (D-377)، و«من GitHub» الطريقُ الافتراضيّ. */
+  /** حزمةُ GitHub مربوطة: «اكتبها لي» يفتح المعالجَ بطلبه صراحةً (D-377). وأبوابُ الحزمة في «الإعدادات › التكاملات» (D-487). */
   readonly hasPackage: boolean
+  /**
+   * ‏**كلفةُ المنشور الواحد** (D-487) من الدفتر (`unitCosts` ثمّ `estimatePlan` لبندٍ واحد)، مكتوبةً بعملة المالك (`fmtMoney`).
+   * ‏و`null` أو الغيابُ: لا سابقةَ يُقاس عليها، فلا رقمَ مخترَع.
+   */
+  readonly perPost?: string | null
 }
 
 interface Way {
@@ -28,36 +33,32 @@ interface Way {
   readonly cost: string
   readonly href: string
   readonly label: string
-  /** روابطُ ضبطٍ صغيرة تحت الزرّ (D-388): الاستيراداتُ وقواعدُ الجدولة من بطاقة GitHub — وفي الإعدادات «المصادر والقواعد». */
-  readonly links?: readonly { readonly href: string; readonly label: string }[]
 }
 
-/** الطرقُ الثلاثة كما تُقرأ — والكلفةُ كما تقولها شاشةُ كلّ طريق (D-006 · D-008)، لا وعدٌ جديد. */
-export function newWays(hasPackage: boolean): readonly Way[] {
+/** ‏جملةُ الكلفة للمالك (D-487): «حوالي {المبلغ} للمنشور» — أو أنّها تُقدَّر بعد أوّل منشور، لا «نداء». */
+export function perPostLine(perPost: string | null | undefined): string {
+  return perPost === null || perPost === undefined
+    ? 'تُقدَّر الكلفةُ بعد أوّل منشورٍ يُكتب لهذا العميل.'
+    : 'حوالي ' + perPost + ' للمنشور.'
+}
+
+/** ‏الطريقان كما يُقرآن (D-487): «اكتبها لي» و«عندي خطّة في ملف» — والكلفةُ من الدفتر، لا وعدٌ جديد (D-006 · D-008). */
+export function newWays(hasPackage: boolean, perPost?: string | null): readonly Way[] {
+  const cost = perPostLine(perPost)
   return [
     {
-      id: 'assistant', icon: ICON.plan, title: 'يكتبها المساعد', line: 'صدى يقترح خطّةً ويكتب منشوراتِها لتراجعها.', paid: true,
+      id: 'assistant', icon: ICON.plan, title: 'اكتبها لي', line: 'صدى يقترح خطّةً ويكتب منشوراتِها لتراجعها.', paid: true,
       what: 'صدى يقرأ ما حُلّل من مصادرك ويقترح خطّةَ أسبوعٍ أو شهر، ثمّ يكتب كلَّ منشورٍ فيها وتراجعه قبل أن يُنشر شيء.',
-      when: 'حين عندك مصادرُ محلَّلة ولا خطّةَ مكتوبة.',
-      cost: 'مدفوع: نداءُ تخطيطٍ واحد ثمّ نداءٌ لكلّ منشور، والعددُ والكلفةُ يُعرضان قبل البناء.',
-      href: hasPackage ? '/panel/plan/new?way=build' : '/panel/plan/new', label: 'ابنِ لي خطّة',
+      when: 'حين لا خطّةَ مكتوبةً عندك.',
+      cost: cost + ' والعددُ والمجموعُ يُعرضان قبل البناء.',
+      href: hasPackage ? '/panel/plan/new?way=build' : '/panel/plan/new', label: 'اكتبها لي',
     },
     {
-      id: 'file', icon: ICON.sources, title: 'من ملفّ', line: 'خطّتُك في جدولٍ أو PDF أو Word تُسكَّن في مواعيدها.', paid: false,
+      id: 'file', icon: ICON.sources, title: 'عندي خطّة في ملف', line: 'خطّتُك في جدولٍ أو PDF أو Word تُسكَّن في مواعيدها.', paid: false,
       what: 'جدولُك كما هو: CSV أو Excel أو PDF أو Word، يُقرأ ويُسكَّن بنودًا في مواعيدها، وما لا نصَّ له يُكتب.',
       when: 'حين عندك خطّةٌ جاهزة في ملفّ.',
-      cost: 'الجدولُ يُقرأ بلا كلفة، وPDF وWord بنداءٍ واحد؛ وكتابةُ ما لا نصَّ له مدفوعة.',
+      cost: 'الجدولُ يُقرأ بلا كلفة. وما لا نصَّ له يُكتب: ' + cost,
       href: '/panel/plan/import', label: 'ارفع الملفّ',
-    },
-    {
-      id: 'github', icon: ICON.package, title: 'من GitHub', line: 'حزمةُ المحتوى في مستودعك تُزامَن خطّةً ونصوصًا.', paid: false,
-      what: 'حزمةُ المحتوى في مستودعك: الخطّةُ والنصوصُ والوسائط تُزامَن نسخةً نسخة، وما تغيّر يهبط في خطّة شهره.',
-      when: 'حين تُدار المادّةُ في مستودع ' + (hasPackage ? '— وحزمتُك مربوطة.' : 'ولم تُربط حزمةٌ بعد.'),
-      cost: 'المزامنةُ بلا كلفة؛ وما لا نصَّ له يُكتب بنداءٍ لكلّ منشور.',
-      href: '/panel/package', label: hasPackage ? 'زامن الحزمة' : 'اربط الحزمة',
-      links: [{ href: '/panel/plan/month-template?f=md', label: 'نزّل قالب الشهر القادم' }, { href: '/panel/plan/month-template?f=readme', label: 'README القالب' },
-        { href: '/panel/plan/month-template?k=week', label: 'قالب أسبوع' }, { href: '/panel/plan/month-template?k=day', label: 'قالب يوم' },
-        { href: '/panel/plan/imports', label: 'خطط مستوردة' }, { href: '/panel/plan-rules', label: 'قواعد الجدولة' }],
     },
   ]
 }
@@ -75,12 +76,11 @@ function way(w: Way): Html {
       <p class="m-0">${w.what}</p>
       <p class="hint m-0">${w.when}</p>
       <p class="nw-cost m-0">${w.cost}</p></details>
-    <div class="row mt-3">${raw(button({ label: w.label, variant: 'primary', href: w.href }))}</div>
-    ${w.links === undefined ? html`` : html`<div class="row gap-2 nw-links">${w.links.map((l) => raw(button({ label: l.label, variant: 'ghost', size: 'sm', href: l.href })))}</div>`}
+    <div class="row mt-3">${raw(button({ label: w.label, variant: 'primary', size: 'lg', href: w.href }))}</div>
   </li>`
 }
 
 export function newScreen(v: NewView): string {
-  const head = pageHead('', 'منشورات جديدة', 'من أين تأتي المنشورات؟ طريقٌ واحد من ثلاثة — وبعده المراجعةُ والاعتمادُ في جدول النشر.')
-  return head + html`<ol class="plain nw-ways" aria-label="طرق المنشورات الجديدة">${newWays(v.hasPackage).map(way)}</ol>`.value
+  const head = pageHead('', 'منشورات جديدة', 'من أين تأتي المنشورات؟ اختر طريقًا — وبعده المراجعةُ والاعتمادُ في جدول النشر.')
+  return head + html`<ol class="plain nw-ways" aria-label="طرق المنشورات الجديدة">${newWays(v.hasPackage, v.perPost).map(way)}</ol>`.value
 }

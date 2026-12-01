@@ -903,6 +903,26 @@ function settingsTabs(missing: number, owner: boolean): string {
   ], { id: 'settings-sub' })
 }
 
+/**
+ * ‏**«التكاملات»** (D-487): أبوابُ حزمة GitHub خرجت من «منشورات جديدة» إلى هنا، وتُرسَم حين للمساحة مستودعٌ مربوط وحدَه.
+ * ‏والمساراتُ هي هي، فلا بابَ ضاع.
+ */
+export const INTEGRATION_LINKS: readonly { readonly href: string; readonly label: string }[] = [
+  { href: '/panel/package', label: 'زامن الحزمة' },
+  { href: '/panel/plan/month-template?f=md', label: 'نزّل قالب الشهر القادم' },
+  { href: '/panel/plan/month-template?f=readme', label: 'README القالب' },
+  { href: '/panel/plan/month-template?k=week', label: 'قالب أسبوع' },
+  { href: '/panel/plan/month-template?k=day', label: 'قالب يوم' },
+  { href: '/panel/plan/imports', label: 'خطط مستوردة' },
+  { href: '/panel/plan-rules', label: 'قواعد الجدولة' },
+]
+
+export function integrationsCard(): string {
+  return html`<div id="integrations" class="mt-5"><h2>التكاملات</h2>${raw(card({ title: 'حزمة المحتوى على GitHub', level: 3,
+    desc: 'مستودعُك مربوط: الخطّةُ والنصوصُ والوسائط تُزامَن منه.',
+    body: html`<div class="row gap-2">${INTEGRATION_LINKS.map((l, i) => raw(button({ label: l.label, size: 'sm', variant: i === 0 ? 'secondary' : 'ghost', href: l.href })))}</div>`.value }))}</div>`.value
+}
+
 /** ‏شارةُ «تجريبي» بجانب اسمه (D-462). */
 const demoMark = (o: OrgRow): string => (o.demo === true ? ' ' + statusBadge('warn', '●', DEMO_LABEL) : '')
 
@@ -1798,6 +1818,7 @@ ${ownerView ? `<div data-sub id="security-all">
   <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${ownerViewing() ? button({ label: 'الوكالة', size: 'sm', href: '/panel/agency' }) : ''}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
   ${orgsPane(d)}
 </div>
+${/* ‏«التكاملات» (D-487) حين للمساحة مستودعٌ مربوط — من `packageNav` المحمَّل للهيكل، بلا جملةٍ جديدة */ ''}${d.packageNav?.linked === true ? integrationsCard() : ''}
 <details class="setup mt-5" id="dev"><summary>للمطوّر</summary>${devPane(d)}</details>
 </div>
 ` : ''}

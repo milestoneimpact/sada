@@ -29,7 +29,7 @@ beforeEach(() => {
   }
 })
 
-async function open(scoped = env, path = '/panel/tasks'): Promise<string> {
+async function open(scoped = env, path = '/panel/ops'): Promise<string> {
   const login = await emailLogin(app, scoped)
   const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
   return (await app.request(path, { headers: { Cookie: cookie } }, scoped)).text()
@@ -52,6 +52,18 @@ const chip = (h: string): { done: number; todo: number; unknown: number } | null
 }
 /** ‏رموزُ المهامّ المرسومة في الصفحة، معلّقةً أو مطويّةً فيما تمّ. */
 const codesIn = (h: string): string[] => [...h.matchAll(/<bdi class="task-id mono" dir="ltr">(M-\d+)<\/bdi>/g)].map((m) => m[1]!)
+
+describe('دليل التشغيل (D-487)', () => {
+  it('بلا جلسةٍ بابُ الدخول، وللمشغّل 200 برموز المهامّ، و«مهامّك» للمشغّل نفسِه بلا رموز', async () => {
+    expect((await app.request('/panel/ops', {}, env)).status).toBe(401)
+    const ops = await open(env, '/panel/ops')
+    expect(ops).toMatch(/\bM-\d\d\b/)
+    expect(ops).toContain('npx wrangler')
+    const tasks = await open(env, '/panel/tasks')
+    expect(tasks).not.toMatch(/\bM-\d+\b|wrangler|staging|بوّابة|حارس/)
+    expect(tasks).toContain('href="/panel/ops"')
+  })
+})
 
 describe('الباب', () => {
   it('لا يُفتَح بلا جلسة', async () => {
@@ -91,8 +103,12 @@ describe('الباب', () => {
     }
     // ‏ومديرُ الوكالة يرى ما يفعله هو: «اربط حساب …» بلا رمز مهمّة ولا أمر wrangler ولا اسم بيئة (D-472)
     const mine = await (await app.request('/panel/tasks', { headers: { Cookie: admin } }, env)).text()
-    expect(mine).toContain('اربط حساب LinkedIn')
+    expect(mine).toContain('اربط LinkedIn')
     expect(mine).not.toMatch(/\bM-\d\d\b|wrangler|staging/)
+    // ‏ودليلُ التشغيل (D-487) لمشغّل النسخة وحدَه: مديرُ الوكالة يُردّ بـ403، والناشرُ قبله بدوره
+    expect((await app.request('/panel/ops', { headers: { Cookie: admin } }, env)).status).toBe(403)
+    expect((await app.request('/panel/ops', { headers: { Cookie: publisher } }, env)).status).toBe(303)
+    expect(mine).not.toContain('/panel/ops')
   })
 })
 
@@ -324,7 +340,7 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «مهام�
     const hrefs = [...here.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
     expect(hrefs).toEqual(['/panel/tasks', '/panel/tasks/later', '/panel/gates', '/panel/help'])
     // ‏وفي أخواتها لسانُها بلا علامة الحاليّ
-    for (const sister of [await open(), await gates()]) {
+    for (const sister of [await open(env, '/panel/tasks'), await gates()]) {
       expect(strip(sister)).toContain('<a class="tab-item" href="/panel/tasks/later"><span>تفتح قدرة</span></a>')
     }
   })

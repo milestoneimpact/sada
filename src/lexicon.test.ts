@@ -128,10 +128,11 @@ describe('لغةُ المطوّر خارج شاشات المالك (D-472)', () 
     expect(hits).toEqual([])
   })
 
-  it('والمالكُ يرى ما يفعله بزرٍّ واحد: «اربط حساب X»، والمربوطُ مربوط', () => {
+  it('والمالكُ يرى ما يفعله بزرٍّ واحد: «اربط X»، والمربوطُ مربوط (D-487)', () => {
     const html = tasksScreen({ rows: ownerRows(FACTS), phase: '0', env: 'staging', internals: false })
-    expect(html).toContain('<a class="btn btn-secondary btn-sm" href="/oauth/x/start"><span>اربط حساب X</span></a>')
-    expect(html).not.toContain('اربط حساب LinkedIn')
+    expect(html).toContain('<a class="btn btn-primary" href="/oauth/x/start"><span>اربط X</span></a>')
+    expect(html).not.toContain('اربط LinkedIn')
+    expect(html).toContain('مربوط: LinkedIn.')
     expect(html).not.toContain('npx wrangler')
   })
 
@@ -151,9 +152,28 @@ describe('لغةُ المطوّر خارج شاشات المالك (D-472)', () 
     const rows = ownerRows(FACTS)
     const tasks = tasksScreen({ rows, phase: '0', env: 'staging', internals: false })
     const later = laterScreen({ rows, env: 'staging', internals: false })
-    expect(later).toContain('اربط حساب YouTube')
-    expect(tasks).not.toContain('اربط حساب YouTube')
+    expect(later).toContain('اربط YouTube')
+    expect(tasks).not.toContain('اربط YouTube')
     expect(tasks).toContain('href="/panel/tasks/later"')
+  })
+})
+
+describe('«مهامّك» و«منشورات جديدة» بلا لغة التشغيل (D-487)', () => {
+  const OPS_WORDS = /M-\d+|wrangler|staging|بوّابة|حارس|GitHub|نداء/
+  it('شاشةُ المالك في «مهامّك» و«تفتح قدرة» بلا رمزٍ ولا بوّابةٍ ولا حارسٍ ولا بيئة — في المخرَج كلِّه لا الظاهرِ وحدَه', () => {
+    const rows = ownerRows(FACTS)
+    for (const html of [tasksScreen({ rows, phase: '0', env: 'staging', internals: false, ops: true }), laterScreen({ rows, env: 'staging', internals: false })]) {
+      expect(html.match(OPS_WORDS)?.[0]).toBeUndefined()
+    }
+    // ‏والدليلُ الكاملُ لم يُحذف: هو ما يرسمه `/panel/ops`
+    expect(tasksScreen({ rows, phase: '0', env: 'staging', internals: true })).toMatch(OPS_WORDS)
+  })
+  it('و«منشورات جديدة» بلا GitHub ولا «نداء»، بحزمةٍ وبلا حزمة، وبكلفةٍ وبلاها', async () => {
+    const { newScreen } = await import('./routes/ui/newView')
+    for (const v of [{ hasPackage: true }, { hasPackage: false, perPost: '0.15 ر.س' }]) {
+      expect(newScreen(v).match(OPS_WORDS)?.[0]).toBeUndefined()
+    }
+    expect(newScreen({ hasPackage: false, perPost: '0.15 ر.س' })).toContain('حوالي 0.15 ر.س للمنشور')
   })
 })
 

@@ -1,11 +1,13 @@
 /**
- * **«منشورات جديدة»** `/panel/new` (D-387): بابٌ واحدٌ إلى الطرق الثلاثة — المعالجُ والملفُّ والحزمة. قراءةٌ لا فعل، لكنّ الطرقَ
+ * **«منشورات جديدة»** `/panel/new` (D-387): بابٌ واحدٌ إلى الطريقين — المعالجُ والملفّ (والحزمةُ في «التكاملات»، D-487). قراءةٌ لا فعل، لكنّ الطرقَ
  * كلَّها كتابةٌ وبناء، فالبابُ للمحرّر فأعلى: القارئُ يُردّ إلى جدول النشر بسببه (كما تُخفي الصفحاتُ أزرارَها عنه).
  */
 import { Hono } from 'hono'
 import type { Env } from '../../env'
 import { loadSession } from '../../lib/session'
-import { activeOrg } from '../../lib/tenancy'
+import { activeOrg, readDisplayPrefs } from '../../lib/tenancy'
+import { estimatePlan, unitCosts } from '../../lib/estimate'
+import { fmtMoney } from '../../lib/format'
 import { allows } from '../../lib/access'
 import { readSource } from '../../lib/package/sync'
 import { newScreen } from '../ui/newView'
@@ -23,7 +25,15 @@ newEntry.get('/panel/new', async (c) => {
     await setFlash(c.env, c.req.raw, { kind: 'warn', text: 'المنشوراتُ الجديدة للمحرّر فأعلى — وجدولُ النشر يُقرأ.' })
     return c.redirect('/panel/feed', 303)
   }
-  const hasPackage = (await readSource(c.env.DB, activeOrg(session.record)).catch(() => null)) !== null
+  const org = activeOrg(session.record)
+  const [source, units, prefs] = await Promise.all([
+    readSource(c.env.DB, org).catch(() => null),
+    unitCosts(c.env.DB, org),
+    readDisplayPrefs(c.env.DB, org),
+  ])
+  // ‏كلفةُ المنشور الواحد من الدفتر (D-487): بندٌ واحدٌ في `estimatePlan` — بلا صورة، والصورةُ تُعرض في تأكيد البناء
+  const usd = estimatePlan({ items: [{}], autoImage: false, perDraft: units.perDraft, perImage: units.perImage }).usd
+  const perPost = usd === null ? null : fmtMoney(usd, prefs)
   return page((nonce) => soloPage('صدى — منشورات جديدة', { href: '/panel/feed', label: 'جدول النشر', at: '/panel/new' },
-    injectCsrf(newScreen({ hasPackage }), session.record.csrf), nonce, '', buildCommands({ onPanel: false }), soloNav('feed')))
+    injectCsrf(newScreen({ hasPackage: source !== null, perPost }), session.record.csrf), nonce, '', buildCommands({ onPanel: false }), soloNav('feed')))
 })

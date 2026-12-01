@@ -42,6 +42,27 @@ reports.get('/panel/tasks', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
 
+  // ‏**شاشةُ المالك وحدَها** (D-487): عنوانٌ وجملةٌ وزرٌّ لكلّ مهمّة. والدليلُ الكاملُ برموزه وأوامره في `/panel/ops`
+  const facts = await ownerFacts(c, activeOrg(session.record))
+  const body = tasksScreen({ rows: ownerRows(facts), phase: null, env: c.env.SADA_ENV, internals: false, ops: seesInternals(session.record) })
+
+  return page((nonce) =>
+    soloPage(`صدى — ${sectionLabel('tasks')}`, { href: '/panel', label: 'اللوحة', at: '/panel/tasks' },
+      injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('tasks'), session.record.role ?? 'owner'),
+  )
+})
+
+/**
+ * ‏**دليلُ التشغيل** `/panel/ops` (D-487) — ما كانت «مهامّك» ترسمه للمشغّل، كما هو: رموزُ المهامّ وأنواعُها وأوامرُ الأسرار وسطرُ
+ * ‏البوّابات والقياس. **لمشغّل النسخة وحدَه** (`seesInternals`: جلسةُ `admin_token` أو بريدُ المالك): بلا جلسةٍ بابُ الدخول،
+ * ‏وغيرُه ‏403. ولا يُرسم في رافدة المالك.
+ */
+reports.get('/panel/ops', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  if (!seesInternals(session.record)) return c.text('هذه الصفحة لمشغّل النسخة.', 403)
+
   const org = activeOrg(session.record)
   const [gateFacts, facts, vitals, rejects] = await Promise.all([
     readGateFacts(c.env.DB, org),
@@ -53,16 +74,15 @@ reports.get('/panel/tasks', async (c) => {
   ])
   const body = tasksScreen({
     rows: ownerRows(facts),
-    // ‏والبوّاباتُ في صفحتها (`/panel/gates`)، وهنا سطرُها يقول المرحلة: فالحقائقُ تُقرأ لها وحدَها
     phase: currentPhase(gatesOf(gateFacts)),
     env: c.env.SADA_ENV,
     vitals,
     rejects,
-    internals: seesInternals(session.record),
+    internals: true,
   })
 
   return page((nonce) =>
-    soloPage(`صدى — ${sectionLabel('tasks')}`, { href: '/panel', label: 'اللوحة', at: '/panel/tasks' },
+    soloPage('صدى — دليل التشغيل', { href: TASKS_PAGE, label: sectionLabel('tasks'), at: '/panel/ops' },
       injectCsrf(body, session.record.csrf), nonce, '',
       buildCommands({ onPanel: false }), soloNav('tasks'), session.record.role ?? 'owner'),
   )

@@ -4,16 +4,16 @@
 import { describe, expect, it } from 'vitest'
 import { fakeDb } from '../../test/fakes'
 import { readSource, saveSource } from '../../lib/package/sync'
-import { newWays } from './newView'
+import { INTEGRATION_LINKS, integrationsCard } from '../panelView'
 import { packageScreen } from './packageView'
 
 describe('قالبُ الشهر وملفُّ الحال في الواجهة', () => {
-  it('بطاقةُ «من GitHub» فيها «نزّل قالب الشهر القادم» وREADME', () => {
-    const gh = newWays(true).find((w) => w.id === 'github')!
-    expect(gh.links?.map((l) => l.label)).toContain('نزّل قالب الشهر القادم')
-    expect(gh.links?.map((l) => l.href)).toContain('/panel/plan/month-template?f=readme')
+  it('«التكاملات» فيها «نزّل قالب الشهر القادم» وREADME (D-487: خرجت من «منشورات جديدة»)', () => {
+    expect(INTEGRATION_LINKS.map((l) => l.label)).toContain('نزّل قالب الشهر القادم')
+    expect(INTEGRATION_LINKS.map((l) => l.href)).toContain('/panel/plan/month-template?f=readme')
+    expect(integrationsCard()).toContain('href="/panel/package"')
     // ‏قالبا الأسبوع واليوم بجانب قالب الشهر (D-408)
-    expect(gh.links?.map((l) => l.href)).toEqual(expect.arrayContaining(['/panel/plan/month-template?k=week', '/panel/plan/month-template?k=day']))
+    expect(INTEGRATION_LINKS.map((l) => l.href)).toEqual(expect.arrayContaining(['/panel/plan/month-template?k=week', '/panel/plan/month-template?k=day']))
   })
 
   it('بطاقةُ الحزمة: «يلزم إذن الكتابة» برابط M-64 وإعداد الرمز حين الرمزُ للقراءة، وبلا تحذيرٍ حين كُتب', async () => {
