@@ -156,9 +156,16 @@ export function whenPhrase(day: string, time: string): string {
 
 /** ‏فات موعدُه (D-470): لحظتُه قبل «الآن» ولم يُنشر. */
 function isLate(c: ClientCard, d: ClientReviewData): boolean {
-  if (c.card.post?.status === 'published') return false
-  const at = scheduledAt(c.card.item.day, c.card.item.time, d.zone)
-  return at !== null && at.getTime() < (d.now ?? new Date()).getTime()
+  return pastDue(c.card, d.zone, d.now ?? new Date())
+}
+
+/**
+ * ‏**فات موعدُه** (D-479): منشورٌ لم يُنشر وموعدُه قبل `now` — لا يقبل رأيًا، لا في الصفحة ولا في الخادم ولا في «وافقتُ على الكلّ».
+ */
+export function pastDue(card: ReviewCard, zone: string | null, now: Date): boolean {
+  if (card.post === null || card.post.status === 'published') return false
+  const at = scheduledAt(card.item.day, card.item.time, zone)
+  return at !== null && at.getTime() < now.getTime()
 }
 
 /**
@@ -255,7 +262,8 @@ export function clientReviewScreen(d: ClientReviewData): string {
   const dueIso = dueAt(d.expiresAt, shown, d.zone, now)
   const due = dueIso === null ? null : deadline(dueIso, now, d.clientZone ?? d.zone)
   const cur = at === 'end' ? null : shown[at]!
-  const left = shown.filter((c) => !d.verdicts.has(c.card.key))
+  // ‏ما فات موعدُه لا يُعدّ ولا يُعرض في تأكيد «وافقتُ على الكلّ» (D-479)
+  const left = shown.filter((c) => !d.verdicts.has(c.card.key) && !pastDue(c.card, d.zone, now))
   const logo = d.logoUrl ?? null
   return html`<main class="cr-page" data-surface="onboard">
     <header class="ph-hero cr-hero">

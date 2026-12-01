@@ -2,7 +2,7 @@
  * رابطُ موافقة العميل (D-353) من طرفه إلى طرفه: المالكُ ينشئه، والعميلُ يفتحه بلا جلسة ويقول رأيه، والرأيُ على البطاقة وفي
  * الإشعارات — والرابطُ لا يفتح بعد إلغائه ولا لخطّةٍ أحدث، والقاعدةُ لا تحفظ رمزَه.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { fakeDb, fakeKv, type FakeDb } from '../test/fakes'
@@ -177,6 +177,23 @@ describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ»
     expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'changes' }) }, env)).status).toBe(400)
   })
 
+  describe('ما فات موعدُه لا يقبل رأيًا من الخادم (D-479)', () => {
+    afterEach(() => { vi.useRealTimers() })
+    it('«وافقتُ على الكلّ» وطلبٌ مصنوع لا يكتبان رأيًا في منشورٍ فات موعده', async () => {
+      const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+      const key = /name="key" value="([^"]+)"/.exec(await (await app.request('/r/' + token, {}, env)).text())?.[1] ?? ''
+      db.raw.exec(`UPDATE review_links SET expires_at = '2199-01-01T00:00:00Z'`)
+      // ‏ساعةٌ مثبَّتة بعد مواعيد الخطّة كلِّها (2099-01-04…) — لا ساعةَ حائط (D-467)
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2099-03-01T00:00:00Z'))
+      const page = await (await app.request('/r/' + token + '?i=2', {}, env)).text()
+      expect(page).not.toContain('وافقتُ على الكلّ (')
+      expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(303)
+      expect((await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: 'approve' }) }, env)).status).toBe(409)
+      expect(db.raw.prepare('SELECT COUNT(*) AS n FROM review_verdicts').get()).toEqual({ n: 0 })
+    })
+  })
+
   it('«اعتمد الكلّ» برمزٍ ملغى أو غريبٍ لا يكتب شيئًا', async () => {
     expect((await app.request('/r/' + 'B'.repeat(43), { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(404)
     const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
@@ -304,6 +321,14 @@ describe('صقلُ صفحة العميل (D-470)', () => {
     expect(past).toContain('فات موعده')
     expect(next).not.toContain('فات موعده')
     expect(clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: '2026-11-20T08:00:00Z', at: 0 })).toMatch(/class="ph-kpi cr-due"><b>باقٍ 6 أيام · الجمعة 20 نوفمبر<\/b>/)
+  })
+
+  it('«وافقتُ على الكلّ (N)» لا يعدّ ما فات موعده ولا يعرض عنوانه (D-479)', () => {
+    const cards = [card('a', '2026-11-10'), card('b', '2026-11-20'), card('c', '2026-11-21')]
+    ;(cards[0]!.card.post as { text: string }).text = 'منشورٌ فائت'
+    const out = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 2 })
+    expect(out).toContain('وافقتُ على الكلّ (2)')
+    expect(out.slice(out.indexOf('cr-sum'))).not.toContain('منشورٌ فائت')
   })
 
   it('«وافقتُ على الكلّ (N)» بعدد ما لا رأيَ فيه، ويختفي عند الصفر؛ و«شكرًا» أوّلُ ما تحت الرأس بلا شريط «حُفظ»', () => {
