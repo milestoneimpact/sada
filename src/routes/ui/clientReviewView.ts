@@ -161,12 +161,18 @@ function daysPhrase(n: number): string {
 }
 
 /**
- * ‏**المهلةُ في سطرٍ واحد** (D-470): «باقٍ ٦ أيام · الجمعة 20 نوفمبر» — وبنبرة تنبيهٍ حين يبقى يومٌ أو أقلّ، و«انتهت المهلة» بعدها.
+ * ‏**المهلةُ في سطرٍ واحد** (D-470، D-471): «باقٍ ٦ أيام · الجمعة 20 نوفمبر» — اليومُ وعددُ الأيام كلاهما بمنطقة القارئ
+ * (العميل، وإلّا فالمالك)، والعددُ فرقُ أيّامٍ تقويميّة لا قسمةُ ميلّي‌ثوانٍ: فلا يُقرأ يومٌ قبل يومه، ولا «يومٌ واحد» لمهلةٍ تنتهي الليلة.
+ * وبنبرة تنبيهٍ حين يبقى يومٌ أو أقلّ، و«انتهت المهلة» بعدها.
  */
-export function deadline(expiresAt: string, now: Date): { text: string; warn: boolean } {
-  const left = Math.ceil((Date.parse(expiresAt) - now.getTime()) / DAY_MS)
-  if (!(left > 0)) return { text: 'انتهت المهلة', warn: true }
-  return { text: 'باقٍ ' + daysPhrase(left) + ' · ' + dayLabel(expiresAt.slice(0, 10)).replace('،', ''), warn: left <= 1 }
+export function deadline(expiresAt: string, now: Date, zone: string | null = null): { text: string; warn: boolean } {
+  const end = Date.parse(expiresAt)
+  if (!(end > now.getTime())) return { text: 'انتهت المهلة', warn: true }
+  const day = dayKey(new Date(end), zone)
+  const left = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(dayKey(now, zone) + 'T00:00:00Z')) / DAY_MS)
+  const label = dayLabel(day).replace('،', '')
+  if (left <= 0) return { text: 'تنتهي اليوم · ' + label, warn: true }
+  return { text: 'باقٍ ' + daysPhrase(left) + ' · ' + label, warn: left <= 1 }
 }
 
 /** ‏السطرُ الذي يطمئن (D-457): الموافقةُ رأيٌ يصل إلى الفريق، لا زرُّ نشر. */
@@ -178,7 +184,7 @@ export function clientReviewScreen(d: ClientReviewData): string {
   const pending = shown.length - done
   const errAt = d.noteError === undefined ? -1 : shown.findIndex((c) => c.card.key === d.noteError?.key)
   const at = errAt === -1 ? clientAt(d.at ?? null, shown, d.verdicts) : errAt
-  const due = d.expiresAt === null ? null : deadline(d.expiresAt, d.now ?? new Date())
+  const due = d.expiresAt === null ? null : deadline(d.expiresAt, d.now ?? new Date(), d.clientZone ?? d.zone)
   const cur = at === 'end' ? null : shown[at]!
   return html`<main class="cr-page" data-surface="onboard">
     <header class="ph-hero cr-hero">

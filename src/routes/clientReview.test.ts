@@ -274,8 +274,18 @@ describe('صقلُ صفحة العميل (D-470)', () => {
   it('المهلةُ سطرٌ واحد: باقٍ N أيام · اليوم، وتنبيهٌ عند يومٍ، و«انتهت المهلة» بعدها', () => {
     const now = new Date('2026-11-14T08:00:00Z')
     expect(deadline('2026-11-20T08:00:00Z', now)).toEqual({ text: 'باقٍ 6 أيام · الجمعة 20 نوفمبر', warn: false })
-    expect(deadline('2026-11-14T20:00:00Z', now)).toEqual({ text: 'باقٍ يومٌ واحد · السبت 14 نوفمبر', warn: true })
+    expect(deadline('2026-11-14T20:00:00Z', now)).toEqual({ text: 'تنتهي اليوم · السبت 14 نوفمبر', warn: true })
     expect(deadline('2026-11-13T08:00:00Z', now)).toEqual({ text: 'انتهت المهلة', warn: true })
+  })
+
+  it('المهلةُ بمنطقة القارئ (D-471): اليومُ والعدد تقويميّان، لا يومُ غرينتش', () => {
+    const now = new Date('2026-11-14T08:00:00Z')
+    // ‏22:30Z يوم 20 هو 01:30 فجرَ السبت 21 في الرياض.
+    expect(deadline('2026-11-20T22:30:00Z', now, 'Asia/Riyadh')).toEqual({ text: 'باقٍ 7 أيام · السبت 21 نوفمبر', warn: false })
+    expect(deadline('2026-11-20T22:30:00Z', now, 'UTC')).toEqual({ text: 'باقٍ 6 أيام · الجمعة 20 نوفمبر', warn: false })
+    // ‏أقلُّ من ٢٤ ساعة لكنّها غدًا: يومٌ واحد بيوم الغد، لا «اليوم».
+    expect(deadline('2026-11-15T06:00:00Z', new Date('2026-11-14T20:00:00Z'), 'Asia/Riyadh')).toEqual({ text: 'باقٍ يومٌ واحد · الأحد 15 نوفمبر', warn: true })
+    expect(deadline('2026-11-14T20:30:00Z', new Date('2026-11-14T20:00:00Z'), 'Asia/Riyadh')).toEqual({ text: 'تنتهي اليوم · السبت 14 نوفمبر', warn: true })
   })
 
   const card = (key: string, day: string): ClientCard => ({
