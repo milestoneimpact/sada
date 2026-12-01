@@ -117,7 +117,7 @@ export const PAGES = `/* ══ شاشةُ المنصّة ═══════�
 .rp-how>summary{cursor:pointer; min-height:var(--tap); display:flex; align-items:center; color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
 .rp-brand{display:none}
 @media print{
-  .rp-tools,.rp-tools *{display:none!important}
+  .rp-tools,.rp-tools *,.rp-agency{display:none!important}
   .rp-brand{display:flex; align-items:center; gap:var(--s-3); margin-bottom:var(--s-4)}
   .rp-how{display:block}
   .rp-how>summary{display:none}

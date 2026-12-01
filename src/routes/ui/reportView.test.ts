@@ -114,7 +114,7 @@ describe('هذا الشهر تحت الرأس (ر-10)', () => {
       reports: [], current: stored('2026-09-21', FROM, TO, []), suggestions: [],
       promoCapUsd: 0, now: NOW, month: { total: 0.39, utc: false },
     })
-    expect(html).toMatch(/<div class="sub">هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u200f?1\.46\sر\.س\.\u200f?<\/a><\/div>/)
+    expect(html).toMatch(/<div class="sub rp-agency">هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u200f?1\.46\sر\.س\.\u200f?<\/a><\/div>/)
   })
 
   it('ويُرسَم ولو لم يُكتب تقرير بعد، ويقول «بتوقيت الرياض» حين غابت منطقة المالك (D-201)', () => {
@@ -256,6 +256,32 @@ describe('تقريرٌ يُسلَّم للعميل (D-484)', () => {
     expect(html).toContain('<div class="rp-brand"><b>وكالة الأثر</b></div>')
     expect(PAGES).toMatch(/@media print\{[^}]*\.rp-tools/)
     expect(PAGES).toMatch(/\.rp-brand\{display:none\}/)
+  })
+
+  it('وأسبوعٌ يعبر حدَّ الشهر يُعدّ لشهرٍ واحد، ولا يدخل شهرًا لا يومَ له فيه (D-485)', () => {
+    // ‏٢٥ مايو–١ يونيو (حصريّ): كلُّ أيّامه في مايو
+    const may = stored('2026-05-25', new Date('2026-05-25T00:00:00Z'), new Date('2026-06-01T00:00:00Z'), [post('m', '7d', 900, 90)])
+    const jun = reportScreen({ ...base, reports: [may], current: may, period: 'month', now: new Date('2026-06-10T09:00:00Z') })
+    expect(jun).not.toContain('<div class="kv-v">900</div>')
+    expect(jun).toContain('<div class="kv-k">منشورات نُشرت</div><div class="kv-v">0</div>')
+    const mayView = reportScreen({ ...base, reports: [may], current: may, period: 'month', now: new Date('2026-05-28T09:00:00Z') })
+    expect(mayView).toContain('<div class="kv-k">الوصول</div><div class="kv-v">900</div>')
+    // ‏٢٩ يونيو–٦ يوليو: خميسُه ٢ يوليو، فهو ليوليو وحدَه
+    const cross = stored('2026-06-29', new Date('2026-06-29T00:00:00Z'), new Date('2026-07-06T00:00:00Z'), [post('c', '7d', 700, 70)])
+    const juneX = reportScreen({ ...base, reports: [cross], current: cross, period: 'month', now: new Date('2026-06-30T09:00:00Z') })
+    const julyX = reportScreen({ ...base, reports: [cross], current: cross, period: 'month', now: new Date('2026-07-03T09:00:00Z') })
+    expect(juneX).not.toContain('<div class="kv-v">700</div>')
+    expect(julyX).toContain('<div class="kv-k">الوصول</div><div class="kv-v">700</div>')
+  })
+
+  it('وإنفاقُ الوكالة كلِّها لا يُطبَع على ورقة العميل، أسبوعًا وشهرًا (D-485)', async () => {
+    const { PAGES } = await import('./styles/10-pages')
+    for (const period of ['week', 'month'] as const) {
+      const html = reportScreen({ ...base, period, month: { total: 9, utc: false }, clientMonthUsd: 1 })
+      expect(html).toMatch(/<div class="sub rp-agency">هذا الشهر حتّى اليوم:/)
+      expect(html).toContain('كلفة هذا العميل هذا الشهر')
+    }
+    expect(PAGES).toMatch(/@media print\{[^}]*\.rp-agency\{display:none!important\}/)
   })
 
   it('والأرقامُ المشرقيّة في عنوان الشهر حين تُختار', () => {

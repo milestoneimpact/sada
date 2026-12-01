@@ -142,8 +142,8 @@ export const PRINT_SCRIPT = "document.querySelectorAll('[data-print]').forEach(f
  */
 function monthBody(d: ReportScreenData): string {
   const ym = d.now.toISOString().slice(0, 7)
-  // ‏وأسبوعٌ يعبر حدَّ الشهر يُحسب للشهر الذي ينتهي فيه أو يبدأ
-  const weeks = d.reports.filter((r) => r.body.from.slice(0, 7) === ym || r.body.to.slice(0, 7) === ym).map((r) => r.body)
+  // ‏‏أسبوعٌ يعبر حدَّ الشهر يُحسب **لشهرٍ واحد**: شهرِ خميسه (D-485)، فالشهورُ تُجمع ولا يُعدّ أسبوعٌ مرّتين، ولا يدخل شهرًا أسبوعٌ لا يومَ له فيه
+  const weeks = d.reports.filter((r) => weekMonth(r.body.from) === ym).map((r) => r.body)
   const add = (k: 'impressions' | 'interactions'): number | null => {
     const v = weeks.map((w) => total(w, k)).filter((x): x is number => x !== null)
     return v.length === 0 ? null : v.reduce((a, b) => a + b, 0)
@@ -165,12 +165,22 @@ function monthBody(d: ReportScreenData): string {
     ${raw(card({ classes: 'grid tiles c3 mb-4', attrs: 'data-headline',
       body: tile('الوصول', n(add('impressions'))) + tile('التفاعل', n(add('interactions'))) + tile('منشورات نُشرت', raw(numIn(published, d.prefs))) }))}
     ${raw(card({ title: 'أفضل منشور هذا الشهر', body: pick.value +
-      how(html`<p class="hint">الشهرُ مجموعُ تقارير الأسابيع التي تمسّه، والأفضلُ أكثرُ أوائلها تفاعلًا.</p>`) }))}`.value
+      how(html`<p class="hint">الشهرُ مجموعُ تقارير الأسابيع التي يقع خميسُها فيه، والأفضلُ أكثرُ أوائلها تفاعلًا.</p>`) }))}`.value
 }
 
+/** ‏شهرُ الأسبوع (D-485): شهرُ خميسه، أي اليومِ الرابع من `from` (UTC كما تُحدّ الأسابيع). */
+export function weekMonth(from: string): string {
+  const t = Date.parse(from)
+  return Number.isNaN(t) ? from.slice(0, 7) : new Date(t + 3 * 86_400_000).toISOString().slice(0, 7)
+}
+
+/**
+ * ‏«هذا الشهر حتّى اليوم» إنفاقُ **الوكالة كلِّها** (السقفُ العامّ، D-277)، فهو للمالك على الشاشة و**لا يُطبَع** (D-485):
+ * ‏الورقةُ تُسلَّم لعميلٍ واحد، وعليها كلفتُه وحدَه (`clientLine`).
+ */
 function monthLine(m: MonthSpend | undefined, p: DisplayPrefs = {}): string {
   if (m === undefined) return ''
-  return `<div class="sub">هذا الشهر حتّى اليوم:
+  return `<div class="sub rp-agency">هذا الشهر حتّى اليوم:
     <a class="tap" href="/panel/settings#c2">${escapeHtml(fmtMoney(m.total, p))}</a>${m.utc ? ' بتوقيت الرياض' : ''}${
       (m.estimated ?? 0) > 0 ? ' · ومقاطع بالتقدير: ' + escapeHtml(fmtMoney(m.estimated ?? 0, p)) + ' (تقدير)' : ''}</div>`
 }
