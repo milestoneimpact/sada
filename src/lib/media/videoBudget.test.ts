@@ -11,10 +11,10 @@ import { readSettings, writeSetting } from '../settings'
 import { AiError, type AiBinding } from './workersAi'
 import { animateForPost } from './video'
 import * as budget from './videoBudget'
-import { claimVideoSpend, markVideoGenerated, releaseVideoSpend, videoBudget, videoSpendThisMonth } from './videoBudget'
+import { claimVideoSpend, markVideoGenerated, releaseVideoSpend, MONTH_START, videoBudget, videoSpendThisMonth } from './videoBudget'
 import { checkAllowance, videoMonthCapOf } from '../limits'
 import { spendByProvider, spendRows, spendThisMonth } from '../ai/spend'
-import { monthlyReport, reportText } from '../report/monthly'
+import { monthOf, monthlyReport, reportText } from '../report/monthly'
 import { TILES } from '../dashboard'
 import { videoBudgetForms } from '../../routes/panelView'
 import { videoReadiness } from './readiness'
@@ -157,7 +157,8 @@ describe('ميزانيّة المقاطع الشهريّة', () => {
 
 describe('ملاحظاتُ المراجعة على D-414 (D-415)', () => {
   const minutesAgo = (id: string, m: number): void => {
-    db.raw.prepare(`UPDATE cost_ledger SET at = datetime('now', ?) WHERE id = ?`).run(`-${m} minutes`, id)
+    // ‏‏ولا يعبر أوّلَ الشهر: صفٌّ «قديم» من الشهر الماضي خارجَ السقف بحقّ، فكانت الحالةُ ترسب أيّامَ الشهر الثلاثةَ الأولى
+    db.raw.prepare(`UPDATE cost_ledger SET at = max(datetime('now', ?), ${MONTH_START}) WHERE id = ?`).run(`-${m} minutes`, id)
   }
   const claim = async (ref: string): Promise<string> => {
     const c = await claimVideoSpend(db, { org: 'org_owner', cap: 10, clip: 0.5, operation: 'video:m:price_unverified', refId: ref })
@@ -204,7 +205,7 @@ describe('ملاحظاتُ المراجعة على D-414 (D-415)', () => {
     const row = spendRows(by, { cloudflare: 'Cloudflare' }).find((r) => r.key === 'cloudflare:estimate')
     expect(row).toMatchObject({ estimate: true, label: expect.stringContaining('تقدير') })
     expect(await spendThisMonth(db, null, new Date())).toMatchObject({ total: 0.2, estimated: 0.5 })
-    const month = new Date().toISOString().slice(0, 7)
+    const month = monthOf(undefined, new Date())
     expect(await monthlyReport(db, 'org_owner', month, null)).toMatchObject({ spend: 0.2, estimated: 0.5 })
   })
 
@@ -233,7 +234,7 @@ describe('ملاحظاتُ المراجعة على D-414 (D-415)', () => {
 
   it('بريدُ التقرير الشهريّ يحمل سطرَ التقدير كالصفحة (D-268)', async () => {
     await claim('v')
-    const r = await monthlyReport(db, 'org_owner', new Date().toISOString().slice(0, 7), null)
+    const r = await monthlyReport(db, 'org_owner', monthOf(undefined, new Date()), null)
     const text = reportText(r, 'صدى', (p) => p, (n) => `$${n.toFixed(2)}`)
     expect(text).toContain('أُنفق: $0.00 · ومقاطع بالتقدير: $0.50 (تقدير)')
   })

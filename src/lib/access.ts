@@ -140,6 +140,8 @@ const RULES: readonly (readonly [RegExp, Role])[] = [
   // ‏و«تراجَع» في إشعار الجدولة (D-324) لمن يجدول: يعيد ما فعله قبل ثوانٍ
   [/^\/panel\/drafts\/undo-schedule$/, 'publisher'],
   [/^\/panel\/client\/report\/send$/, 'publisher'],
+  // ‏رابطُ العميل الدائم (D-460) كرابط الخطّة: إنشاؤه وتدويره وإلغاؤه وتذكيرُه وبريدُ العودة لمن يعتمد
+  [/^\/panel\/client\/(link|link\/revoke|link\/remind|contact)$/, 'publisher'],
   // ‏والحذفُ (D-322) لمن يعتمد: المسوّدةُ والمقطعُ وصورةُ الأصول، و«تراجَع» عنها — والمصدرُ للمدير كإضافته (سطرُ «sources» أعلاه)
   [/^\/panel\/(drafts\/delete|uploads\/[^/]+\/delete|assets\/delete|trash\/restore)$/, 'publisher'],
   // ‏**وما يُنفق مالًا لمن يعتمد** (D-318): توليدُ الخطّة، والكتابةُ بالذكاء (من مصدرٍ أو فكرةٍ أو نصوصِ مقطع)، والصورُ،
@@ -164,7 +166,8 @@ export function requiredRole(method: string, path: string, action?: string | nul
   if (OPEN.test(path)) return null
   if (path.startsWith('/oauth/')) return 'admin'
   if (method === 'GET' || method === 'HEAD') {
-    if (/^\/panel\/team(\/|$)/.test(path) || /^\/panel\/orgs\/export(ed)?$/.test(path)) return 'owner'
+    // ‏ونظرةُ الوكالة (D-463) للمالك: أرقامُ كلّ العملاء معًا
+    if (/^\/panel\/(team|agency)(\/|$)/.test(path) || /^\/panel\/orgs\/export(ed)?$/.test(path)) return 'owner'
     // ‏و«بوّابات المراحل» بدور «مهامّك» نفسِه: كانت طيّةً فيها، وخرجت إلى صفحتها لوزنها (دمجُ D-318 مع D-324)
     if (/^\/panel\/(settings|tasks|gates)(\/|$)/.test(path)) return 'admin'
     return 'viewer'

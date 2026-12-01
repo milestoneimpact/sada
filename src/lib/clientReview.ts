@@ -62,7 +62,7 @@ export async function findLink(db: Db, token: string, now: Date = new Date()): P
 /** روابطُ الخطّة النافذة — عددُها وأقربُ انتهاء، لتقول اللوحةُ «رابطٌ نافذٌ حتّى…». */
 export async function activeLinks(db: Db, org: string, planId: string, now: Date = new Date()): Promise<{ count: number; until: string | null; since: string | null; by: string | null }> {
   const r = await db.prepare(`SELECT COUNT(*) AS n, MAX(expires_at) AS until, MIN(created_at) AS since, MAX(created_by) AS by FROM review_links
-      WHERE org_id = ? AND plan_id = ? AND revoked_at IS NULL AND expires_at > ?`)
+      WHERE org_id = ? AND plan_id = ? AND revoked_at IS NULL AND expires_at > ? AND created_by <> 'client-link'`)
     .bind(org, planId, now.toISOString())
     .first<{ n: number; until: string | null; since: string | null; by: string | null }>().catch(() => null)
   return { count: r?.n ?? 0, until: r?.until ?? null, since: r?.since ?? null, by: r?.by ?? null }

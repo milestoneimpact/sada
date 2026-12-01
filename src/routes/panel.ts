@@ -30,6 +30,10 @@ import { help } from './panel/help'
 import { privacy } from './panel/privacy'
 
 import { dispatchSoon, SCHEDULING_PATHS } from './panel/shared'
+import { loadSession } from '../lib/session'
+import { activeOrg } from '../lib/tenancy'
+import { isDemoOrg, mayBeDemo } from '../lib/demoFlag'
+import { withDemoBanner } from './ui/demoBanner'
 
 export { setFlash } from './panel/shared'
 
@@ -40,6 +44,18 @@ export const panel = new Hono<{ Bindings: Env }>()
 panel.use('*', async (c, next) => {
   await next()
   if (c.req.method === 'POST' && c.res.status < 400 && SCHEDULING_PATHS.test(c.req.path)) dispatchSoon(c)
+})
+
+// ‏**«تجريبي» على كلّ صفحةٍ في العميل التجريبيّ** (D-462): اللوحُ والصفحاتُ المفردة تُبنى بقوالبَ شتّى، فالشريطُ يُوضع هنا مرّةً
+// ‏بعد الرسم — كما يُحقَن رمزُ النموذج في موضعٍ واحد (D-019): صفحةٌ تُضاف غدًا لا تنساه
+panel.use('*', async (c, next) => {
+  await next()
+  if (c.req.method !== 'GET' || c.res.status !== 200 || !(c.res.headers.get('Content-Type') ?? '').startsWith('text/html')) return
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN).catch(() => null)
+  if (session === null || !mayBeDemo(activeOrg(session.record)) || !(await isDemoOrg(c.env.DB, activeOrg(session.record)))) return
+  const headers = new Headers(c.res.headers)
+  headers.delete('Content-Length')
+  c.res = new Response(withDemoBanner(await c.res.text(), session.record.csrf), { status: 200, headers })
 })
 
 // الترتيبُ ترتيبُ التسجيل الأصليّ قبل القسمة (D-278): Hono يطابق بترتيب التسجيل.

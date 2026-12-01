@@ -349,4 +349,11 @@ ul.plain li:last-child{margin-bottom:0}
 /* والوقتُ والبياناتُ الوصفيّةُ نمطُ «small» لا لصيقة (D-185): جملةٌ تُقرأ لا علامةٌ تُمسَح */
 .ago{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .ch-foot{display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap; margin-top:auto; padding-top:var(--s-0)}
+
+/* ══ انضباطُ الأسطح (D-466) — حوارٌ وحقلٌ وطيٌّ بنصف قطرٍ وحدٍّ وحلقةٍ واحدة ═════════
+   بمحدّدٍ صفريٍّ («:where») فلا يغلب قاعدةً مسمّاة: هو الافتراضُ لما لم يُسمَّ، لا إعادةُ رسمٍ لما سُمّي */
+:where(dialog){border:var(--bd); border-radius:var(--r-sheet); background:var(--surface); color:var(--ink); box-shadow:var(--sh-2); padding:var(--s-5)}
+:where(dialog)::backdrop{background:color-mix(in srgb,var(--ink) 40%,transparent)}
+:where(input,select,textarea)[aria-invalid="true"]{border-color:var(--bad)}
+:where(summary):focus-visible{border-radius:var(--r-control)}
 `

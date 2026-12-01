@@ -34,7 +34,8 @@ import { say } from '../lib/errors/catalog'
 import { record } from '../lib/audit'
 import { htmlHeaders, makeNonce } from '../lib/security/headers'
 import { loginPage } from './panelView'
-import { hasPasskeys, setFlash } from './panel/shared'
+import { hasPasskeys, SCHEDULING_PATHS, setFlash } from './panel/shared'
+import { DEMO_SAY, demoBlocks, isDemoOrg, mayBeDemo } from '../lib/demoFlag'
 
 function denied(c: Context<{ Bindings: Env }>, text: string): Response | Promise<Response> {
   const wantsJson = (c.req.header('Accept') ?? '').includes('application/json')
@@ -189,6 +190,11 @@ export async function accessGuard(c: Context<{ Bindings: Env }>, next: Next): Pr
     if (path === '/panel/orgs/switch' && !orgAllowed(who, String(form?.get('org') ?? ''))) {
       return denied(c, 'هذه الشركةُ ليست في دعوتك.')
     }
+  }
+
+  // ‏**العميلُ التجريبيّ لا يجدول ولا ينشر ولا يربط** (D-462): يُردّ هنا قبل مساره، لكلّ دور
+  if (demoBlocks(c.req.method, path, SCHEDULING_PATHS) && mayBeDemo(activeOrg(session.record)) && await isDemoOrg(c.env.DB, activeOrg(session.record))) {
+    return denied(c, DEMO_SAY)
   }
 
   /*

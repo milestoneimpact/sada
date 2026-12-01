@@ -11,7 +11,7 @@
  * - النصّ يلبس ألوان النصّ لا لون العلامة بجانبه
  */
 import { rulesLink } from './ui/checksView'
-import { allows } from '../lib/access'
+import { allows, ownerViewing } from '../lib/access'
 import { html, raw, type Html } from './ui/html'
 import { agoTag } from './ui/time'
 import { filterBar } from './ui/components/filterbar'
@@ -26,6 +26,7 @@ import { buildCommands, commandTrigger, SECTIONS, sectionLabel } from './ui/comm
 import type { Peaks } from '../lib/schedule/peak'
 import { approvalTip, draftsParts, type MediaView, type Target } from './ui/sections/drafts'
 import { editorPane } from './ui/sections/editor'
+import type { AssistHow } from '../lib/draft/assist'
 import { earliestLocal } from './ui/when'
 import { tabs } from './ui/components/tabs'
 import { familyTabs } from './ui/families'
@@ -48,6 +49,7 @@ import { notice, noticeText, toastRegion } from './ui/components/toast'
 import { field } from './ui/components/field'
 import { card } from './ui/components/card'
 import { button } from './ui/components/button'
+import { DEMO_LABEL } from '../lib/demoFlag'
 import { systemBanner } from './ui/components/banner'
 import type { Pulse } from '../lib/ops/heartbeat'
 import { areaChart, barChart } from './ui/chart'
@@ -423,6 +425,12 @@ export interface PanelData {
   readonly drafts: readonly DraftRow[]
   /** المنشورُ المفتوحُ في المحرّر المركّز (`?open=<id>`، D-198) — أو لا شيء. */
   readonly editing?: DraftRow | null
+  /** ‏أقربُ موعدٍ فارغ بإيقاع العميل للمنشور المفتوح (D-464). */
+  readonly slot?: Date | null
+  /** ‏اقتراحُ المساعدة المعروض للمنشور المفتوح (D-464). */
+  readonly assist?: { readonly how: AssistHow; readonly text: string } | null
+  /** ‏أيُكتب بمزوّدٍ موجَّه؟ — وإلّا فلا أزرارَ مساعدة. */
+  readonly assistOn?: boolean
   /**
    * ساعاتُ الذروة لكلّ منصّةٍ في المسوّدات (D-106) — **مقيسةٌ أو صامتة**.
    *
@@ -542,7 +550,7 @@ export type OverviewData = Pick<PanelData,
 
 /** «المنشورات»: المسوّداتُ ومحرّرُها، و«اكتب»، والخطّة. */
 export type PostsData = Pick<PanelData,
-  'editing' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
+  'editing' | 'slot' | 'assist' | 'assistOn' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
   | 'draftBlocker' | 'links' | 'ownScope' | 'plan' | 'planReady' | 'sources' | 'audit' | 'planForm' | 'planPending' | 'planCounts' | 'imageQuota'>
 
 /** «المكتبة»: المصادرُ والمقاطعُ والصور. */
@@ -857,6 +865,9 @@ function postsTabs(d: ShellData & PostsData, drafts: { readonly list: string; re
         mediaReady: d.mediaReady,
         zone: d.zone ?? null,
         now: d.now,
+        slot: d.slot ?? null,
+        assist: d.assist ?? null,
+        assistOn: d.assistOn ?? false,
       })}</div>`
   const waiting = d.drafts.filter((x) => x.status === 'draft').length
   const failed = d.drafts.filter((x) => x.status === 'failed').length
@@ -892,6 +903,23 @@ function settingsTabs(missing: number, owner: boolean): string {
   ], { id: 'settings-sub' })
 }
 
+/** ‏شارةُ «تجريبي» بجانب اسمه (D-462). */
+const demoMark = (o: OrgRow): string => (o.demo === true ? ' ' + statusBadge('warn', '●', DEMO_LABEL) : '')
+
+/** ‏بطاقةُ العميل التجريبيّ في «المنظّمات» (D-462): افتحه، أو أزله إن كان. */
+function demoCard(orgs: readonly OrgRow[]): string {
+  const form = (action: string, label: string): string =>
+    html`<form class="inline" method="POST" action="${action}">${raw(button({ label, type: 'submit' }))}</form>`.value
+  const acts = orgs.some((o) => o.demo === true)
+    ? form('/panel/orgs/demo', 'افتح العميل التجريبيّ') + form('/panel/orgs/demo/remove', 'أزل العميل التجريبيّ')
+    : form('/panel/orgs/demo', 'أنشئ عميلًا تجريبيًّا')
+  return html`<div class="mt-3">${raw(card({
+    id: 'org-demo', title: 'عميلٌ ' + DEMO_LABEL,
+    desc: 'خطّةُ أسبوعٍ ومنشوراتٌ ورأيُ عميلٍ مزروعة لتستكشف بها اللوحة. لا يُنشر منه ولا يُنفَق عليه، ويُزال بضغطة.',
+    body: html`<div class="row acts">${raw(acts)}</div>`.value,
+  }))}</div>`.value
+}
+
 /**
  * «المنظّمات» (D-225): حسابُ الدخول الحاليّ حسابُ المشغّل — يرى كلَّ المنظّمات وينشئها وينتقل بينها.
  * وصلاحيّاتُ كلّ منظّمةٍ والحساباتُ الإشرافيّة في المرحلة الثانية (وثيقةُ الرؤية §الوصول).
@@ -912,7 +940,7 @@ function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
       label: 'صدّر', size: 'sm', href: '/panel/orgs/exported?org=' + encodeURIComponent(o.id),
       attrs: html`aria-label="صدّر بيانات ${o.name}"`.value,
     })
-    return `<tr><th scope="row">${escapeHtml(o.name)}</th><td>${ORG_KIND_LABEL[o.kind]}</td><td>${o.brands}</td><td><div class="row acts">${action}${exported}</div></td></tr>`
+    return `<tr><th scope="row">${escapeHtml(o.name)}${demoMark(o)}</th><td>${ORG_KIND_LABEL[o.kind]}</td><td>${o.brands}</td><td><div class="row acts">${action}${exported}</div></td></tr>`
   }).join('')
   // ‏والنوعُ الافتراضيُّ «وكالة» (D-418): من ينشئ منظّمةً ثانيةً يُنشئ عميلًا، لا «فردًا» آخر
   const kinds = ORG_KINDS.map((k) => `<option value="${k}"${k === 'agency' ? ' selected' : ''}>${ORG_KIND_LABEL[k]}</option>`).join('')
@@ -920,7 +948,8 @@ function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
    * ‏**حذفُ عميلٍ كلِّه** (D-322) — الفعلُ الوحيدُ في اللوحة الذي لا يُردّ، فيُسأل عنه **بكتابة اسمه** لا بضغطة، وبعد تصديرٍ في
    * ‏آخر يوم وفصلِ حساباته (يقولها الخادمُ إن نقصت). ومنظّمتُك أنت ليست في القائمة.
    */
-  const others = orgs.filter((o) => o.id !== OWNER_ORG)
+  // ‏والتجريبيُّ يُزال من بطاقته بضغطة (D-462)، لا من «احذف» بتصديرٍ وكتابةِ اسم
+  const others = orgs.filter((o) => o.id !== OWNER_ORG && o.demo !== true)
   const remove = others.length === 0 ? '' : html`<div class="mt-3">${raw(card({
     id: 'org-delete', title: 'احذف عميلًا وبياناته',
     desc: 'لا يُردّ. صدّر بياناته أوّلًا، وافصل حساباته، ثمّ اكتب اسمه كما هو. وما في نُسخ الاسترجاع يبقى حتّى تنقضي مدّتُها.',
@@ -947,7 +976,7 @@ function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
         hint: 'تصير المنظّمةَ النشطة، وتُفتح على جاهزيّتها: الحسابات ثمّ الموجز ثمّ الحدود.',
         control: '<input type="checkbox" name="switch" value="1" checked>' })}
       ${button({ label: 'أنشئ المنظّمة', variant: 'primary', type: 'submit' })}
-    </form></div>${remove}`
+    </form></div>${demoCard(orgs)}${remove}`
 }
 
 /**
@@ -1757,7 +1786,7 @@ ${ownerView ? `<div data-sub id="security-all">
   <div class="mt-3">${addCard}</div>
 </div>
 <div id="orgs" class="mt-5">
-  <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
+  <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${ownerViewing() ? button({ label: 'الوكالة', size: 'sm', href: '/panel/agency' }) : ''}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
   ${orgsPane(d)}
 </div>
 <details class="setup mt-5" id="dev"><summary>للمطوّر</summary>${devPane(d)}</details>

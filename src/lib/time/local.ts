@@ -59,6 +59,12 @@ export function nextPeak(hourUtc: number, now: Date): Date | null {
 export function presetAt(kind: string, now: Date, zone: string | null): Date | null {
   const peak = /^peak-(\d{1,2})$/.exec(kind)
   if (peak !== null) return nextPeak(+peak[1]!, now)
+  // ‏‏و`slot-<دقائق>` «أقرب موعد فارغ» بإيقاع العميل (D-464): لحظةٌ حسبها الخادمُ عند الرسم، ولا تُقبل إن صارت أقربَ من ربع ساعة
+  const slot = /^slot-(\d{7,9})$/.exec(kind)
+  if (slot !== null) {
+    const at = new Date(Number(slot[1]) * 60_000)
+    return at.getTime() >= now.getTime() + 15 * 60_000 && at.getTime() <= now.getTime() + 62 * 86_400_000 ? at : null
+  }
   // ‏والدقيقةُ أدقُّ ما تقبله الجدولة: «بعد ساعة» تُقصّ ثوانيها
   if (kind === 'hour') return new Date(Math.floor((now.getTime() + 3_600_000) / 60_000) * 60_000)
   const today = localParts(now, zone)

@@ -29,8 +29,13 @@ export interface VideoBudget {
   readonly fits: boolean
 }
 
-/** بدايةُ الشهر بـ UTC كما يكتب الدفترُ `at` — من SQL لا من ساعة Worker، فلا يفترقان. */
-const MONTH_START = `strftime('%Y-%m-01 00:00:00', 'now')`
+/**
+ * بدايةُ الشهر **بتوقيت الرياض** (`FALLBACK_ZONE`) مكتوبةً بـ UTC كما يكتب الدفترُ `at` — من SQL لا من
+ * ساعة Worker، فلا يفترقان (D-467). كانت شهرَ UTC، والتقريرُ وبلاطةُ «هذا الشهر» يعدّان التقديرَ بشهر الرياض
+ * (`monthBounds`)، فمقطعٌ حُجز بين ٢١:٠٠ و٢٤:٠٠ UTC من آخر يومٍ يُحسَب على سقف شهرٍ ويُعرَض في الذي بعده.
+ * والرياضُ بلا توقيتٍ صيفيّ، فإزاحةُ ثلاث ساعاتٍ ثابتة.
+ */
+export const MONTH_START = `datetime(strftime('%Y-%m-01 00:00:00', 'now', '+3 hours'), '-3 hours')`
 
 const round = (n: number): number => Math.round(n * 100) / 100
 

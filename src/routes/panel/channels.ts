@@ -3,6 +3,7 @@
  *
  * جزءٌ من `panel.ts` قُسم على أقسامه (D-278) بلا تغييرٍ في سلوك.
  */
+import { CONNECT_SAY, isAgencyOrg } from '../../lib/oauth/connect'
 import { Hono, type Context } from 'hono'
 import type { Env } from '../../env'
 import { pageApp } from '../../lib/linkedinPage'
@@ -79,6 +80,21 @@ function platformParam(raw: string): Platform | null {
 }
 
 /**
+ * ‏**تطبيقاتُ المنصّات للوكالة وحدَها** (D-459): حفظُ سرّين وفحصُهما وحذفُهما يقع في سياق
+ * ‏منظّمة المالك. ومن سياق عميلٍ يُردّ قبل أن يُقرأ حقل: الضبطُ مرّةً للوكالة، والعميلُ يربط فقط.
+ */
+async function refuseClientApp(env: Env, request: Request, record: { readonly org?: string }): Promise<Response | null> {
+  if (isAgencyOrg(activeOrg(record))) return null
+  await record_(env, request)
+  await setFlash(env, request, { kind: 'bad', text: CONNECT_SAY.agencyOnly })
+  return new Response(null, { status: 303, headers: { Location: panelHref('channels') } })
+}
+
+async function record_(env: Env, request: Request): Promise<void> {
+  await record(env.DB, { actor: 'panel', action: 'oauth_app.refused', target: new URL(request.url).pathname, detail: 'client_org' }, request)
+}
+
+/**
  * حفظُ أسرار تطبيقٍ من اللوحة (D-042).
  *
  * **ولا يُسجَّل السرُّ في السجلّ ولا يُعاد في ردّ.** ما يُسجَّل: مَن بدّل،
@@ -87,6 +103,8 @@ function platformParam(raw: string): Platform | null {
 channels.post('/panel/channels/app', async (c) => {
   const gate = await guardPost(c)
   if ('denied' in gate) return gate.denied
+  const agencyOnly = await refuseClientApp(c.env, c.req.raw, gate.session.record)
+  if (agencyOnly !== null) return agencyOnly
   const form = gate.form
 
   const platform = platformParam(String(form.get('platform') ?? ''))
@@ -210,6 +228,8 @@ channels.post('/panel/channels/disconnect', async (c) => {
 channels.post('/panel/channels/app/verify', async (c) => {
   const gate = await guardPost(c)
   if ('denied' in gate) return gate.denied
+  const agencyOnly = await refuseClientApp(c.env, c.req.raw, gate.session.record)
+  if (agencyOnly !== null) return agencyOnly
 
   const platform = platformParam(String(gate.form.get('platform') ?? ''))
   if (platform === null) {
@@ -292,6 +312,8 @@ channels.post('/panel/channels/app/verify', async (c) => {
 channels.post('/panel/channels/app/delete', async (c) => {
   const gate = await guardPost(c)
   if ('denied' in gate) return gate.denied
+  const agencyOnly = await refuseClientApp(c.env, c.req.raw, gate.session.record)
+  if (agencyOnly !== null) return agencyOnly
 
   const platform = platformParam(String(gate.form.get('platform') ?? ''))
   if (platform === null) {
@@ -348,7 +370,7 @@ channels.get('/panel/channels/:platform', async (c) => {
   const present = new Set(apps.filter((a) => a.source !== 'none').flatMap((a) => a.secretNames))
   const views = viewChannels(accounts, (name) =>
     present.has(name) || (c.env[name as keyof Env] as string | undefined) !== undefined,
-  )
+  { client: !isAgencyOrg(activeOrg(session.record)) })
   const view = views.find((v) => v.spec.id === id)
   if (view === undefined) return notFoundResponse(c.req.raw, 'لا منصّة بهذا الاسم')
 

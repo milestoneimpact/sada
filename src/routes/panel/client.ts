@@ -14,8 +14,9 @@ import { OWNER_EMAIL } from '../../lib/ownerEmail'
 import { inviteMember, listMembers, revokeMember, ROLE_LABEL, type MemberRole } from '../../lib/team'
 import { TEAM_SCRIPT, teamScreen } from '../ui/teamView'
 import { PERIODS, portfolio, previousWindow, type Period } from '../../lib/portfolio'
-import { clientsCalendar, portfolioScreen } from '../ui/portfolioView'
+import { agencyScreen, clientsCalendar, portfolioScreen } from '../ui/portfolioView'
 import { portfolioCalendar } from '../../lib/portfolioCalendar'
+import { agencyOverview } from '../../lib/agency'
 import { sendText } from '../../lib/mail/send'
 import { inviteMail } from '../../lib/mail/invite'
 import { clearSetting, isOrgKey, ORG_KEYS, readSettings, readSettingsBoth, writeSetting } from '../../lib/settings'
@@ -32,11 +33,14 @@ import { monthlyReport, monthOf, reportText } from '../../lib/report/monthly'
 import { MONTHLY_SCRIPT, monthlyScreen } from '../ui/monthlyView'
 import { planProgress } from '../../lib/plan/schedule'
 import { readBrief, writeBrief } from '../../lib/brief'
+import { inferTone } from '../../lib/draft/assist'
 import { estimateMonth, unitCosts } from '../../lib/estimate'
 import { readFacts, whatWorks } from '../../lib/insights/whatWorks'
 import { injectCsrf, soloPage } from '../ui/shell'
 import { record } from '../../lib/audit'
 import { NO_OPTIONS, readClientOptions, writeClientOptions } from '../../lib/clientOptions'
+import { clientLinkState, idleDays, markReminded, normEmail, normPhone, readContact, reminderText, revokeClientLink, rotateClientLink, writeContact } from '../../lib/clientLink'
+import { SHARE_LINK_SCRIPT, shareLinkBox } from '../ui/planReviewView'
 import { readSpan, page, loginResponse, setFlash, takeFlash, guardPost } from './shared'
 
 export const client = new Hono<{ Bindings: Env }>()
@@ -98,6 +102,8 @@ client.get('/panel/client', async (c) => {
       .bind(org).first<{ t: number }>().catch(() => null),
     readClientOptions(c.env.DB, org).catch(() => NO_OPTIONS),
   ])
+  const [linkState, contact] = await Promise.all([clientLinkState(c.env.DB, org), readContact(c.env.DB, org)])
+  const flash = await takeFlash(c.env, c.req.raw)
   const settings = both.effective
   const waiting = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM posts WHERE org_id = ? AND status = 'draft'")
     .bind(org).first<{ n: number }>().catch(() => null)
@@ -117,7 +123,8 @@ client.get('/panel/client', async (c) => {
     spentMonth: spent?.t ?? 0,
     measured: facts.length,
     saved: c.req.query('saved') === '1',
-    flash: await takeFlash(c.env, c.req.raw),
+    flash: flash?.link === undefined ? flash : null,
+    clientLink: { state: linkState, idle: linkState === null ? 0 : idleDays(linkState), email: contact.email, phone: contact.phone },
     names: plan === null ? {} : await sourceNames(c.env.DB, org, plan.plan.items.map((i) => i.sourceId)),
     options,
     limits: {
@@ -134,7 +141,9 @@ client.get('/panel/client', async (c) => {
     },
   })
   return page((nonce) =>
-    soloPage('صدى — رحلة العميل', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, PLAN_BOARD_SCRIPT,
+    soloPage('صدى — رحلة العميل', { href: '/panel', label: 'اللوحة' },
+      injectCsrf((flash?.link === undefined ? '' : shareLinkBox(flash.text, flash.link)) + body, session.record.csrf), nonce,
+      PLAN_BOARD_SCRIPT + (flash?.link === undefined ? '' : SHARE_LINK_SCRIPT),
       buildCommands({ onPanel: false }), soloNav('accounts')),
   )
 })
@@ -180,6 +189,76 @@ client.post('/panel/client/options', async (c) => {
   return c.redirect('/panel/client#options', 303)
 })
 
+/**
+ * **رابطُ العميل الدائم** (D-460): إنشاءٌ أو تدوير — القديمُ يُلغى ويُعرض الجديدُ مرّةً في الوميض، فالقاعدةُ تحفظ بصمتَه وحدها.
+ * للناشر فأعلى (`access.ts`) كرابط الخطّة.
+ */
+client.post('/panel/client/link', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const r = await rotateClientLink(c.env.DB, org, gate.session.record.email ?? 'owner')
+  await record(c.env.DB, { actor: 'panel', action: r.rotated ? 'client_link.rotate' : 'client_link.create', target: org, org }, c.req.raw)
+  const url = (c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin) + '/c/' + r.token
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: (r.rotated ? 'جُدّد رابطُ العميل، والقديمُ لم يعد يفتح.' : 'رابطُ العميل جاهز.') + ' انسخه الآن، فلا يُعرض مرّةً أخرى.', link: url })
+  return c.redirect('/panel/client#client-link', 303)
+})
+
+client.post('/panel/client/link/revoke', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const n = await revokeClientLink(c.env.DB, org)
+  await record(c.env.DB, { actor: 'panel', action: 'client_link.revoke', target: org, detail: String(n), org }, c.req.raw)
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: n === 0 ? 'لا رابطَ نافذ.' : 'أُلغي رابطُ العميل وروابطُ دخوله، ولم يعد أيٌّ منها يفتح.' })
+  return c.redirect('/panel/client#client-link', 303)
+})
+
+/** بريدُ العميل وواتسابه (D-460): فراغٌ يمحو، وما ليس بريدًا أو رقمًا يُردّ بوميض ولا يُكتب. */
+client.post('/panel/client/contact', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const rawEmail = String(gate.form.get('email') ?? '').trim()
+  const rawPhone = String(gate.form.get('phone') ?? '').trim()
+  const email = rawEmail === '' ? null : normEmail(rawEmail)
+  const phone = rawPhone === '' ? null : normPhone(rawPhone)
+  if ((rawEmail !== '' && email === null) || (rawPhone !== '' && phone === null)) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: rawEmail !== '' && email === null ? 'هذا ليس بريدًا صالحًا.' : 'اكتب رقمَ واتساب دوليًّا بأرقامه (٨–١٥ رقمًا).' })
+    return c.redirect('/panel/client#client-link', 303)
+  }
+  await writeContact(c.env.DB, org, { email, phone })
+  await record(c.env.DB, { actor: 'panel', action: 'client_link.contact', target: org, detail: (email === null ? 'بلا بريد' : 'بريد') + ' · ' + (phone === null ? 'بلا هاتف' : 'هاتف'), org }, c.req.raw)
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'حُفظت بياناتُ العميل.' })
+  return c.redirect('/panel/client#client-link', 303)
+})
+
+/**
+ * **تذكيرٌ بضغطة** (D-460): يُكتب وقتُه ثمّ يُحال المالكُ إلى واتساب (`wa.me`) أو إلى بريده (`mailto:`) برسالةٍ جاهزة — بلا
+ * واجهةِ واتساب مدفوعة ولا إرسالٍ آليّ: المالكُ يرسل بيده. ولا رمزَ في الرسالة: لا يُستعاد، فتدلّ على باب العودة بالبريد.
+ */
+client.post('/panel/client/link/remind', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const [state, contact, orgRow] = await Promise.all([
+    clientLinkState(c.env.DB, org), readContact(c.env.DB, org),
+    c.env.DB.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>().catch(() => null),
+  ])
+  const via = gate.form.get('via') === 'mail' ? 'mail' : 'wa'
+  if (state === null || (via === 'mail' && contact.email === null)) {
+    await setFlash(c.env, c.req.raw, { kind: 'warn', text: state === null ? 'أنشئ رابطَ العميل أوّلًا.' : 'سجّل بريدَ العميل أوّلًا.' })
+    return c.redirect('/panel/client#client-link', 303)
+  }
+  await markReminded(c.env.DB, org)
+  await record(c.env.DB, { actor: 'panel', action: 'client_link.remind', target: org, detail: via, org }, c.req.raw)
+  const text = reminderText(orgRow?.name ?? 'علامتك', c.env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin)
+  const to = via === 'mail'
+    ? 'mailto:' + encodeURIComponent(contact.email!) + '?subject=' + encodeURIComponent('منشوراتك بانتظار رأيك') + '&body=' + encodeURIComponent(text)
+    : 'https://wa.me/' + (contact.phone ?? '') + '?text=' + encodeURIComponent(text)
+  return new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } })
+})
+
 client.post('/panel/client/brief', async (c) => {
   const gate = await guardPost(c)
   if ('denied' in gate) return gate.denied
@@ -193,10 +272,29 @@ client.post('/panel/client/brief', async (c) => {
 })
 
 /**
+ * ‏‏**«استنتج النبرة من آخر ٢٠ منشورًا»** (D-464): نداءٌ واحدٌ بحرّاس الكتابة والكلفةُ في الدفتر قبل القراءة، والوصفُ يُكتب في
+ * ‏حقل «بأيّ نبرة؟» من الموجز فيعدّله المالك كما يشاء.
+ */
+client.post('/panel/client/tone', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const out = await inferTone({
+    db: c.env.DB, encKey: c.env.TOKEN_ENC_KEY,
+    workerSecrets: c.env as unknown as Record<string, string | undefined>,
+  }, activeOrg(gate.session.record))
+  await record(c.env.DB, { actor: 'panel', action: 'brief.tone', detail: out.kind }, c.req.raw)
+  const paid = 'cost' in out && out.cost !== undefined ? ' · كلّف ' + money(out.cost) : ''
+  await setFlash(c.env, c.req.raw, out.kind === 'written'
+    ? { kind: 'ok', text: 'كُتبت النبرةُ من ' + String(out.from) + ' منشورًا في «بأيّ نبرة؟» — عدّلها كما تشاء' + paid + '.' }
+    : { kind: out.kind === 'blocked' ? 'warn' : 'bad', text: 'لم تُستنتَج النبرة: ' + out.reason + paid })
+  return c.redirect('/panel/client#brief', 303)
+})
+
+/**
  * ‏عنوانُ نموذجٍ يُفتح بـ GET (D-438) — من سجلّ المتصفّح أو رابطٍ منسوخ — **يصل قسمَه لا 404**: هذه مساراتُ POST،
  * وقراءتُها تحويلٌ إلى البطاقة التي ترسمها.
  */
-for (const [part, hash] of [['brief', 'brief'], ['limits', 'limits'], ['options', 'options']] as const) {
+for (const [part, hash] of [['brief', 'brief'], ['tone', 'brief'], ['limits', 'limits'], ['options', 'options'], ['link', 'client-link'], ['contact', 'client-link']] as const) {
   client.get('/panel/client/' + part, (c) => c.redirect('/panel/client#' + hash, 303))
 }
 
@@ -265,6 +363,18 @@ client.get('/panel/portfolio', async (c) => {
   const body = portfolioScreen(rows, orgs, filter, activeOrg(session.record), before, clientsCalendar(cal, orgs, now, zone ?? null))
   return page((nonce) =>
     soloPage('صدى — المحفظة', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('overview')),
+  )
+})
+
+/** **نظرةُ الوكالة** (D-463): للمالك وحده (`requiredRole`) — صفٌّ لكلّ عميلٍ بأرقامه الأربعة، من استعلامٍ واحد. */
+client.get('/panel/agency', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const rows = await agencyOverview(c.env.DB, new Date()).catch(() => [])
+  const body = agencyScreen(rows, activeOrg(session.record))
+  return page((nonce) =>
+    soloPage('صدى — الوكالة', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
       buildCommands({ onPanel: false }), soloNav('overview')),
   )
 })

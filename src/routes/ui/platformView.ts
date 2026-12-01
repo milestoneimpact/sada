@@ -24,6 +24,7 @@
  *
  * وفيها ما ينقص بالضبط، لا «قريبا». **والسببُ يُصدَّق، والوعدُ يُنتظَر ثمّ يُنسى.**
  */
+import { CONNECT_SAY } from '../../lib/oauth/connect'
 import type { Pulse } from '../../lib/insights/pulse'
 import { agoTag } from './time'
 import { channelHealth, SETUP, unsignedAccounts, type ChannelView } from '../../lib/channels'
@@ -946,40 +947,44 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
           echo: true,
           title: 'لا حساب مربوطا',
           html: state === 'awaiting_owner'
-            ? 'ينقص سرّا التطبيق — واضبطهما من «ضبط التطبيق» أسفل هذه الصفحة.'
+            ? d.view.client === true
+              ? CONNECT_SAY.waitingNote
+              : 'ينقص سرّا التطبيق — واضبطهما من «ضبط التطبيق» أسفل هذه الصفحة.'
             : 'زرّ الربط في رأس الصفحة يفتح شاشة الإذن عند المنصّة.',
         })
       : accountBlocks}
     ${state === 'linked' && unsignedAccounts(d.view).length === 0
       ? `<div class="acct-more"><a class="btn btn-secondary" href="/oauth/${escapeHtml(spec.id)}/start">اربط حسابا آخر</a></div>`
       : ''}
-    ${spec.id === 'linkedin' ? pageConnectCard(d.pageApp === true, d.baseUrl, accounts) : ''}
+    ${spec.id === 'linkedin' ? pageConnectCard(d.pageApp === true, d.baseUrl, accounts, d.view.client === true) : ''}
     ${(spec.id === 'youtube' || spec.id === 'tiktok') && d.reachPublic !== undefined
       ? reachCard(spec.id, d.reachPublic, d.reachNoScope === true)
       : ''}
-    ${setup === '' ? '' : `<h3 class="sec" id="setup">ضبط التطبيق ودليلُه</h3>\n${setup}`}`
+    ${setup === '' ? '' : `<h3 class="sec" id="setup">${d.view.client === true ? 'الربط' : 'ضبط التطبيق ودليلُه'}</h3>\n${setup}`}`
 }
 
 /**
  * ‏**صفحةُ LinkedIn — وجهةٌ ثانيةٌ بتطبيقٍ ثانٍ** (D-423 · M-03). بلا سرّيه حالٌ تُقال بالعربيّة لا زرٌّ يفشل،
  * ‏وبهما «اربط صفحة LinkedIn» ومعه عنوانُ العودة كما يُلصق في بوّابة المطوّر.
  */
-export function pageConnectCard(ready: boolean, base: string, accounts: readonly { readonly kind: string; readonly displayName: string; readonly pagePublish?: boolean }[]): string {
+export function pageConnectCard(ready: boolean, base: string, accounts: readonly { readonly kind: string; readonly displayName: string; readonly pagePublish?: boolean }[], client = false): string {
   const pages = accounts.filter((a) => a.kind === 'org')
   const callback = base.replace(/\/+$/, '') + PAGE_CALLBACK_PATH
   const body = html`${ready
       ? html`<p class="hint">يُنشَر باسم الصفحة بتطبيق «SADA Pages» (Community Management API). كلُّ صفحةٍ تختارها يُنشَر عليها وحدها: «LinkedIn · صفحة …» بجانب «LinkedIn · حسابي».</p>
         ${pages.length === 0 ? '' : html`<ul class="plain stack">${pages.map((p) => html`<li>LinkedIn · صفحة <bdi>${p.displayName}</bdi> — ${p.pagePublish === true ? 'تنشر' : 'إذنُها بلا w_organization_social، أعد ربطها'}</li>`)}</ul>`}
         <div class="row mt-3">${raw(button({ label: 'اربط صفحة LinkedIn', variant: 'primary', href: '/oauth/linkedin-page/start' }))}</div>`
+      : client
+        ? html`<p class="hint">${CONNECT_SAY.pagePending}</p>`
       : html`<p class="hint"><b>${PAGE_SAY.pending}.</b> وحتّى تصل الموافقة يبقى النشرُ من حسابك الشخصيّ كما هو. وبعدها: سرّا LINKEDIN_ORG_CLIENT_ID وLINKEDIN_ORG_CLIENT_SECRET في أسرار Worker، ثمّ «اربط صفحة LinkedIn» هنا.</p>
         <div class="row mt-3">${raw(button({ label: 'مهامّك (M-03)', href: taskHref('M-03') }))}</div>`}
-    <details class="setup mt-2"><summary>عنوانُ العودة للتطبيق الثاني</summary>
-      <p class="hint"><span class="mono" dir="ltr">${callback}</span></p></details>`.value
+    ${client ? '' : html`<details class="setup mt-2"><summary>عنوانُ العودة للتطبيق الثاني</summary>
+      <p class="hint"><span class="mono" dir="ltr">${callback}</span></p></details>`}`.value
   return card({
     id: 'linkedin-page',
     title: 'صفحة LinkedIn',
     // ‏والانتظارُ يقوله المتنُ، لا شارةٌ صغيرةٌ تكرّره (سلّمُ الخطّ: ما تحت ‏14px ‏≤ ‏10٪)
-    ...(ready ? { action: statusBadge('ok', '●', 'التطبيق الثاني مضبوط') } : {}),
+    ...(ready && !client ? { action: statusBadge('ok', '●', 'التطبيق الثاني مضبوط') } : {}),
     body,
   })
 }

@@ -15,6 +15,7 @@ import { exchangeCode, OAuthError, type ClientCredentials } from '../lib/oauth/e
 import { fetchIdentity } from '../lib/oauth/identity'
 import { platformLabel, PROVIDERS, redirectUri, type Platform } from '../lib/oauth/providers'
 import { readApp } from '../lib/oauth/apps'
+import { CONNECT_SAY, isAgencyOrg } from '../lib/oauth/connect'
 import { parseGranted, scopeSet, type ScopeMode } from '../lib/oauth/scopes'
 import { bindingCookie, bindingCookieName, bindingHash, clearedBindingCookie, consumeState, sameBrowser, saveState, StateError } from '../lib/oauth/state'
 import { AccountElsewhere, saveTokens, upsertAccount } from '../lib/tokens'
@@ -63,11 +64,14 @@ function platformOf(value: string): Platform | null {
  * ‏المالك). فالوميضُ يقول لماذا، والتحويلُ إلى تبويب الإعداد حيث يُضبَطان — كما يعود
  * ‏كلُّ فعلٍ إلى موضعه.
  */
-async function toSetup(env: Env, request: Request, platform: Platform): Promise<Response> {
+async function toSetup(env: Env, request: Request, platform: Platform, org: string): Promise<Response> {
   const label = platformLabel(platform)
   await setFlash(env, request, {
     kind: 'warn',
-    text: `لم يبدأ الربط: ينقص معرّف تطبيق ${label} وسرُّه. اضبطهما هنا، ثمّ «اربط ${label}».`,
+    // ‏‏وحسابُ العميل لا يُدعى إلى سرّين لا يملكهما (D-459): تطبيقُ الوكالة هو الذي ينقص
+    text: isAgencyOrg(org)
+      ? `لم يبدأ الربط: ينقص معرّف تطبيق ${label} وسرُّه. اضبطهما هنا، ثمّ «اربط ${label}».`
+      : 'لم يبدأ الربط: ' + label + ' ' + CONNECT_SAY.waiting + '. حين يُضبَط يعمل «اربط» هنا.',
   })
   return new Response(null, {
     status: 303,
@@ -164,7 +168,7 @@ oauth.get('/oauth/:platform/start', async (c) => {
     creds = await credentialsFor(c.env, platform) // يفشل مبكرا إن نقص سر
   } catch (error) {
     // ‏والطلبُ من اللوحة نفسِها فالكعكةُ تصل، والوميضُ يُقرأ في تبويب الإعداد
-    if (error instanceof NotConfigured) return toSetup(c.env, c.req.raw, platform)
+    if (error instanceof NotConfigured) return toSetup(c.env, c.req.raw, platform, org)
     // ‏والخزانةُ لا تُقرأ (قاعدةٌ أو مفتاح): صفحةٌ تقول ذلك، لا «Internal Server Error»
     console.error({ route: 'oauth.start', platform, failed: devDetail(error) })
     return resultPage('صدى — لم يبدأ الربط',

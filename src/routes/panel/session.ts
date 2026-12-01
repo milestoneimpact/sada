@@ -14,9 +14,10 @@ import { issueCode, verifyCode } from '../../lib/security/loginCode'
 import { normalizeEmail, OWNER_EMAIL } from '../../lib/ownerEmail'
 import { whoCanReceive } from '../../lib/team'
 import { sendText } from '../../lib/mail/send'
-import { createOrg, listOrgs, orgExists } from '../../lib/tenancy'
+import { createOrg, listOrgs, orgExists, OWNER_ORG } from '../../lib/tenancy'
+import { createDemo, demoOrgId, removeDemo } from '../../lib/demo'
 import {
-  clearedCookie, createEmailSession, destroySession, revokeSessions, safeNext, sessionCookie, setActiveOrg,
+  clearedCookie, createEmailSession, destroySession, moveSessionsFrom, revokeSessions, safeNext, sessionCookie, setActiveOrg,
 } from '../../lib/session'
 import { factorState, type FactorState } from '../../lib/security/factors'
 import { fingerprint } from '../../lib/security/digest'
@@ -370,6 +371,33 @@ session.post('/panel/orgs', async (c) => {
     return new Response(null, { status: 303, headers: { Location: '/panel/client#setup' } })
   }
   await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'أُنشئت المنظّمة. انتقل إليها حين تريد العمل فيها.' })
+  return back('orgs')
+})
+
+/**
+ * ‏**العميلُ التجريبيّ** (D-462): يُنشأ بمحتواه (أو يُفتح إن كان) ويصير النشطَ، ويُفتح على خطّته. للمالك وحدَه (القاعدةُ الافتراضيّة).
+ */
+session.post('/panel/orgs/demo', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const { id, created } = await createDemo(c.env.DB)
+  await setActiveOrg(c.env.KV, gate.session, id)
+  if (created) await record(c.env.DB, { actor: 'panel', action: 'org.demo.create', target: id, org: id }, c.req.raw)
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'هذا عميلٌ تجريبيّ: استكشف خطّتَه ومنشوراتِه ورأيَ عميله. لا يُنشر منه شيء.' })
+  return new Response(null, { status: 303, headers: { Location: '/panel/plan/review' } })
+})
+
+/** ‏**إزالتُه بضغطة** (D-462): لا تصديرَ ولا كتابةَ اسم — لا بياناتِ عميلٍ فيه. والجلساتُ عليه تعود إلى منظّمة المالك. */
+session.post('/panel/orgs/demo/remove', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const id = await demoOrgId(c.env.DB)
+  const removed = id === null ? null : await removeDemo(c.env.DB, id)
+  if (removed !== null) {
+    await moveSessionsFrom(c.env.KV, removed, OWNER_ORG).catch(() => 0)
+    await record(c.env.DB, { actor: 'panel', action: 'org.demo.remove', target: removed }, c.req.raw)
+  }
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: removed === null ? 'لا عميلَ تجريبيًّا الآن.' : 'أُزيل العميلُ التجريبيّ وكلُّ ما فيه.' })
   return back('orgs')
 })
 

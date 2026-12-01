@@ -18,10 +18,13 @@
  * أسوأ من غيابه: يجعل المالك يشكّ في ضبطه لا في نضج النظام.
  */
 import { html, raw } from './html'
+import { card as cardBox } from './components/card'
+import { button } from './components/button'
 import { PLAN_NOW } from './planNewView'
 import { stamp } from '../../lib/time/zone'
 import { byNeed, callbackStep, channelHealth, SETUP, setupHref, tokenHealth, type ChannelHealthKind, type ChannelView, type LinkedAccount } from '../../lib/channels'
 import type { AppStatus } from '../../lib/oauth/apps'
+import { CONNECT_SAY, connectKind } from '../../lib/oauth/connect'
 import { wizardFor, type Step } from '../../lib/oauth/wizard'
 import { ICON } from './icons'
 import { escapeHtml } from './escape'
@@ -56,6 +59,21 @@ const KIND: Readonly<Record<string, string>> = {
  * حيث تكون البيئةُ هي المصدر، **لا نموذجَ يُعرض**: النموذجُ يوهم بأنّ
  * الكتابةَ فيه تغيّر المستعمَل، وهي لا تغيّره (D-030).
  */
+/**
+ * ‏**ما يراه العميل مكانَ الدليل** (D-459): زرٌّ واحدٌ حين يجهز تطبيقُ الوكالة، وسطرُ انتظارٍ
+ * ‏حين لا يجهز — بلا Client ID ولا سرٍّ ولا رابطِ عودةٍ ولا اسمِ متغيّر.
+ */
+export function clientConnectPane(view: ChannelView): string {
+  const id = view.spec.id
+  const ready = connectKind(view.missing) === 'ready'
+  const line = html`<div class="help"><span class="help-ic">${raw(ready ? glyph('✓') : '…')}</span><span class="help-t"><b>${
+    ready ? CONNECT_SAY.ready : CONNECT_SAY.waiting}.</b> ${ready ? CONNECT_SAY.readyNote : CONNECT_SAY.waitingNote}</span></div>`.value
+  const act = ready
+    ? '<div class="row mt-3">' + button({ label: 'اربط ' + view.spec.label, variant: 'primary', href: '/oauth/' + encodeURIComponent(id) + '/start' }) + '</div>'
+    : ''
+  return cardBox({ variant: 'inset', id: 'connect-' + id, classes: 'guide', body: '<div class="guide-body">' + line + act + '</div>' })
+}
+
 /**
  * شريطُ الخطوات الأربع.
  *
@@ -146,6 +164,8 @@ function wizardStrip(view: ChannelView, app: AppStatus | undefined): string {
 export function setupPane(view: ChannelView, app: AppStatus | undefined, base: string): string {
   const guide = SETUP[view.spec.id]
   if (guide === undefined || app === undefined) return ''
+  // ‏‏وحسابُ العميل لا يرى حقلَ مطوّر (D-459): الضبطُ للوكالة مرّةً، وله «اربط» أو الانتظار
+  if (view.client === true) return clientConnectPane(view)
 
   const callback = `${base.replace(/\/+$/, '')}/oauth/${view.spec.id}/callback`
   const wizard = wizardStrip(view, app)

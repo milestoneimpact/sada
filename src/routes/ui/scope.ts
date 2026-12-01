@@ -9,8 +9,10 @@
  * ‏(D-107)، فالاسمُ هناك في قائمة الحساب سطرًا. والانتقالُ نموذجٌ إلى المسار الذي كان (`/panel/orgs/switch`)،
  * ‏ويعود إلى الصفحة التي بدأ منها لا إلى الإعدادات.
  */
+import { ownerViewing } from '../../lib/access'
 import { ORG_KIND_LABEL, type OrgRow } from '../../lib/tenancy'
 import { escapeHtml } from './escape'
+import { DEMO_LABEL } from '../../lib/demoFlag'
 import { ICON } from './icons'
 import { menuAction, menuItem } from './components/menu'
 
@@ -40,10 +42,10 @@ export function scopeMenu(scope: Scope | undefined): string {
   }))
   return `<details class="menu scope" id="scope">
     <summary class="scope-btn" aria-label="المنظّمة النشطة: ${escapeHtml(now.name)} — بدّلها">
-      <span class="scope-t"><b>${escapeHtml(now.name)}</b><span>${ORG_KIND_LABEL[now.kind]} · ${brands(now.brands)}</span></span>
+      <span class="scope-t"><b>${escapeHtml(now.name)}</b><span>${now.demo === true ? DEMO_LABEL + ' · ' : ''}${ORG_KIND_LABEL[now.kind]} · ${brands(now.brands)}</span></span>
       <span class="menu-caret" aria-hidden="true">${ICON.chevron}</span>
     </summary>
-    <div class="menu-list">${menuItem({ label: 'كلُّ الشركات — المحفظة', href: '/panel/portfolio', note: 'ما ينتظر وما خرج وما أُنفق لكلّ شركة' })}${others.join('')}${menuItem({ label: 'إدارة المنظّمات', href: '/panel/settings#orgs' })}</div>
+    <div class="menu-list">${menuItem({ label: 'كلُّ الشركات — المحفظة', href: '/panel/portfolio', note: 'ما ينتظر وما خرج وما أُنفق لكلّ شركة' })}${ownerViewing() ? menuItem({ label: 'نظرةُ الوكالة', href: '/panel/agency', note: 'ما ينتظرك وما ينتظر العميل لكلّ عميل' }) : ''}${others.join('')}${menuItem({ label: 'إدارة المنظّمات', href: '/panel/settings#orgs' })}</div>
   </details>`
 }
 

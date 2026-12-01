@@ -4,6 +4,7 @@
  * العميلُ ← الموجز ← القنوات ← الخطّة ← المحتوى ← الكلفة ← التحليل. والموجزُ يُكتب هنا، والباقي يدلّ على موضعه:
  * شاشةٌ واحدةٌ تمشي العميلَ من «ماذا تريد؟» إلى «ما الذي نجح؟» بلا بحثٍ في الأقسام.
  */
+import { TONE_SAMPLE } from '../../lib/draft/assist'
 import { escapeHtml } from './escape'
 import { html, raw } from './html'
 import { pageHead } from './parts'
@@ -52,6 +53,13 @@ export interface ClientData {
    */
   /** خيارا العميل للوكالة (D-412) — وغيابُهما لا يرسم البطاقة. */
   readonly options?: { readonly approvalRequired: boolean; readonly reportMail: boolean }
+  /** رابطُ العميل الدائم (D-460) — وغيابُه لا يرسم البطاقة. */
+  readonly clientLink?: {
+    readonly state: { readonly createdAt: string; readonly openedAt: string | null; readonly remindedAt: string | null } | null
+    readonly idle: number
+    readonly email: string | null
+    readonly phone: string | null
+  }
   readonly limits?: {
     readonly ownerOrg: boolean
     readonly global: { readonly spend: number; readonly image: number; readonly video: number; readonly analysis: number; readonly videoMonth: number }
@@ -97,6 +105,17 @@ function briefForm(b: Brief): string {
       control: `<input type="number" name="per_week" min="0" max="28" step="1" value="${b.perWeek}">` })}
     <div class="row"><button class="btn btn-primary" type="submit">احفظ الموجز</button></div>
   </form>`
+}
+
+/**
+ * ‏‏**«استنتج النبرة»** (D-464): نموذجٌ وحدَه بعد الموجز (لا نموذجَ داخل نموذج) — يقرأ آخرَ ${TONE_SAMPLE} منشورًا معتمَدًا
+ * ‏ويكتب الوصفَ في «بأيّ نبرة؟» فيُعدَّل كسائر الموجز. والتأكيدُ يقول إنّه نداءٌ مدفوع.
+ */
+function toneForm(): string {
+  return html`<form class="row gap-2 mt-3" method="POST" action="/panel/client/tone" data-busy="تُستنتَج النبرة…"
+      data-confirm="نداءٌ واحدٌ مدفوعٌ يُسجَّل في الكلفة، ويُكتب الوصفُ مكانَ «بأيّ نبرة؟». أتابع؟">
+    ${raw(button({ label: 'استنتج النبرة من آخر ' + String(TONE_SAMPLE) + ' منشورًا', variant: 'secondary', size: 'sm', type: 'submit' }))}
+    <span class="hint">من المعتمَد والمجدوَل والمنشور، وتعدّلها بعده كما تشاء.</span></form>`.value
 }
 
 /**
@@ -255,9 +274,55 @@ export function clientScreen(d: ClientData): string {
   <div class="card mt-4" id="brief"><h2>الموجز</h2>
     <p class="hint">يقرؤه مخطِّطُ الخطّة وكاتبُ المسوّدات، <b>وصفًا يُراعى</b>: القيودُ قبله أعلى منه، فلا رقمَ يُخترَع ولا رابط.</p>
     ${briefForm(b)}
+    ${toneForm()}
   </div>
+  ${d.clientLink === undefined ? '' : clientLinkCard(d.clientLink)}
   ${d.options === undefined ? '' : optionsCard(d.options)}
   ${d.limits === undefined ? '' : limitsCard(d.limits)}`
+}
+
+/** «لم يُفتح منذ…» يصير تنبيهًا بعد ثلاثة أيّام. */
+export const IDLE_WARN_DAYS = 3
+
+function daysPhrase(n: number): string {
+  if (n === 0) return 'اليوم'
+  if (n === 1) return 'منذ يوم'
+  if (n === 2) return 'منذ يومين'
+  return 'منذ ' + String(n) + (n % 100 >= 3 && n % 100 <= 10 ? ' أيّام' : ' يومًا')
+}
+
+/**
+ * **رابطُ العميل الدائم** (D-460): رابطٌ واحدٌ يفتح أحدثَ خطّةٍ للعميل — يُنشأ ويُدوَّر ويُلغى من هنا، ويُعرض مرّةً عند إنشائه
+ * (بصمتُه وحدها في القاعدة). وتحته متى فُتح آخرَ مرّة، وتذكيرٌ بضغطةٍ عبر واتساب أو البريد، وبريدُ العميل الذي يعود به.
+ * كلُّها نماذجُ بلا سكربت.
+ */
+function clientLinkCard(l: NonNullable<ClientData['clientLink']>): string {
+  const st = l.state
+  const form = (action: string, label: string, variant: 'primary' | 'secondary', extra = ''): string =>
+    '<form method="POST" action="' + action + '">' + extra + button({ label, variant, size: 'sm', type: 'submit' }) + '</form>'
+  const opened = st === null ? '' : st.openedAt === null
+    ? 'لم يفتحه العميلُ بعد — أُنشئ ' + daysPhrase(l.idle) + '.'
+    : 'آخرُ فتحٍ ' + daysPhrase(l.idle) + '.'
+  const warn = st !== null && l.idle >= IDLE_WARN_DAYS
+  const remind = st === null ? '' : '<div class="row gap-2">'
+    + form('/panel/client/link/remind', 'ذكّره عبر واتساب', warn ? 'primary' : 'secondary', '<input type="hidden" name="via" value="wa">')
+    + (l.email === null ? '' : form('/panel/client/link/remind', 'ذكّره بالبريد', 'secondary', '<input type="hidden" name="via" value="mail">'))
+    + '</div>'
+  const body = html`<p class="hint">رابطٌ واحدٌ لهذا العميل يفتح <b>أحدثَ خطّةٍ له</b> دائمًا — لا رابطَ لكلّ خطّة. يقول فيه «موافق» أو
+      «أطلب تعديلًا» ولا ينشر ولا يعتمد. يُعرض مرّةً عند إنشائه، فانسخه أو أرسله حينها؛ وإن ضاع فجدّده.</p>
+    ${st === null ? html`<p class="m-0">لا رابطَ نافذ لهذا العميل.</p>${raw(form('/panel/client/link', 'أنشئ رابط العميل', 'primary'))}`
+      : html`<p class="m-0" ${raw(warn ? 'role="status"' : '')}>${warn ? html`<b>${opened}</b>` : opened}${st.remindedAt === null ? '' : ' آخرُ تذكيرٍ ' + st.remindedAt.slice(0, 10) + '.'}</p>
+      ${raw(remind)}
+      <div class="row gap-2">${raw(form('/panel/client/link', 'جدّد الرابط', 'secondary', '<input type="hidden" name="rotate" value="1">'))}
+        ${raw(form('/panel/client/link/revoke', 'ألغِ الرابط', 'secondary'))}</div>`}
+    <form method="POST" action="/panel/client/contact" class="stack">
+      ${raw(field({ id: 'cl-email', label: 'بريدُ العميل', hint: 'يطلب به رابطَ دخولٍ إن ضاع رابطه — بلا كلمة مرور.',
+        control: html`<input type="email" name="email" dir="ltr" autocomplete="off" maxlength="254" value="${l.email ?? ''}">`.value }))}
+      ${raw(field({ id: 'cl-phone', label: 'واتساب العميل (اختياريّ)', hint: 'رقمٌ دوليّ، ليفتح التذكيرُ محادثتَه مباشرة.',
+        control: html`<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="off" maxlength="20" value="${l.phone ?? ''}">`.value }))}
+      <div class="row gap-2">${raw(button({ label: 'احفظ بيانات العميل', variant: 'secondary', type: 'submit' }))}</div>
+    </form>`
+  return '<div class="mt-4">' + card({ id: 'client-link', title: 'رابطُ العميل', body: body.value }) + '</div>'
 }
 
 /**

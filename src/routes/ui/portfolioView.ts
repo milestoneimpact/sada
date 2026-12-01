@@ -3,11 +3,14 @@
  * «افتحها». والفلاترُ روابطُ (الفترة · المنصّة · الشركة) تعمل بلا سكربت وتُحفظ في العنوان.
  */
 import { escapeHtml } from './escape'
+import { button } from './components/button'
+import { card } from './components/card'
 import { pageHead } from './parts'
 import { filterBar, pctChange, statTile } from './components/filterbar'
 import { LOGOS } from './logos'
 import { money } from '../../lib/format'
 import { platformLabel, PLATFORM_IDS } from '../../lib/oauth/providers'
+import { byNeed, type AgencyRow } from '../../lib/agency'
 import { PERIODS, totals, type PortfolioFilter, type PortfolioRow } from '../../lib/portfolio'
 import type { OrgRow } from '../../lib/tenancy'
 import { html, raw } from './html'
@@ -111,4 +114,30 @@ export function portfolioScreen(rows: readonly PortfolioRow[], orgs: readonly Or
   </div>
   ${rows.length === 0 ? '<p class="hint">لا شركةَ في محفظتك بعد.</p>' : `<div class="oc-grid">${cards}</div>`}
   ${calendar}`
+}
+
+/**
+ * **نظرةُ الوكالة** (D-463): بطاقةٌ لكلّ عميلٍ بأرقامها الأربعة دائمًا — الصفرُ يُكتب، فالعميلُ الهادئُ يُرى هادئًا لا ناقصًا —
+ * و«افتحه» يبدّل الشركةَ النشطة إلى لوحته بنموذجٍ بلا سكربت (`/panel/orgs/switch`).
+ */
+export function agencyScreen(rows: readonly AgencyRow[], active: string): string {
+  const fact = (k: string, n: number, tone: string) =>
+    html`<span class="oc-f"${n > 0 && tone !== '' ? raw(' data-tone="' + tone + '"') : ''}><b class="num">${String(n)}</b>${k}</span>`
+  const sum = (k: 'decide' | 'client' | 'week' | 'failed'): number => rows.reduce((t, r) => t + r[k], 0)
+  const cards = byNeed(rows).map((r) => raw(card({
+    variant: 'inset', classes: 'oc',
+    attrs: 'data-agency="' + escapeHtml(r.id) + '"' + (r.id === active ? ' aria-current="true"' : ''),
+    body: html`<div class="oc-h"><b><bdi>${r.name}</bdi></b>${r.demo ? raw('<span class="chip">تجريبي</span>') : ''}${r.id === active ? raw('<span class="chip">الحاليّة</span>') : ''}</div>
+      <div class="oc-fs">${fact('ينتظر قرارك', r.decide, 'warn')}${fact('ينتظر العميل', r.client, '')}${fact('مجدولٌ هذا الأسبوع', r.week, '')}${fact('فشل', r.failed, 'bad')}</div>
+      <form method="POST" action="/panel/orgs/switch"><input type="hidden" name="org" value="${r.id}"><input type="hidden" name="next" value="/panel">${raw(button({ label: 'افتح ' + r.name, variant: r.decide + r.failed > 0 ? 'primary' : 'secondary', size: 'sm', type: 'submit' }))}</form>`.value,
+  })))
+  return html`${raw(pageHead('الوكالة', 'كلُّ عملائك', ''))}
+  <div class="kpis">
+    ${raw(statTile({ label: 'ينتظر قرارك', value: String(sum('decide')), note: 'مسوّداتٌ عند كلّ العملاء' }))}
+    ${raw(statTile({ label: 'ينتظر العميل', value: String(sum('client')), note: 'خططٌ أُرسلت ولم يُردّ عليها' }))}
+    ${raw(statTile({ label: 'مجدولٌ هذا الأسبوع', value: String(sum('week')), note: 'في السبعة أيّام القادمة' }))}
+    ${raw(statTile({ label: 'فشل', value: String(sum('failed')), note: 'منشوراتٌ حالُها الآن فشل' }))}
+  </div>
+  ${rows.length === 0 ? raw('<p class="hint">لا عميلَ بعد.</p>') : html`<div class="oc-grid">${cards}</div>`}
+  <p class="hint"><a href="/panel/portfolio">المحفظة</a> للفترات والتفاعل والإنفاق.</p>`.value
 }

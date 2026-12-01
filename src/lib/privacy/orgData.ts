@@ -35,7 +35,7 @@ export const EXPORT_FRESH_HOURS = 24
  */
 const OWNED = [
   'post_corrections', 'publish_attempts', 'metrics', 'media_claims', 'promotion_suggestions', 'media', 'posts',
-  'review_verdicts', 'review_links', 'plan_edits', 'plan_items', 'plan_versions', 'import_jobs', 'plans', 'schedule_rules', 'plan_platform_flags', 'content_items', 'analysis_claims', 'sources',
+  'review_verdicts', 'review_links', 'client_links', 'client_contacts', 'plan_edits', 'plan_items', 'plan_versions', 'import_jobs', 'plans', 'schedule_rules', 'plan_platform_flags', 'content_items', 'analysis_claims', 'sources',
   'token_alerts', 'tokens', 'accounts', 'uploads', 'asset_marks', 'library_files', 'drive_media', 'drive_media_folder',
   'repo_status_sync', 'package_changes', 'package_revisions', 'package_media', 'package_files', 'package_sources',
   'reports', 'settings', 'provider_checks', 'providers', 'task_routes', 'oauth_apps', 'alert_outbox', 'notice_reads', 'web_vitals',
@@ -44,7 +44,7 @@ const OWNED = [
 
 /** ما يُصدَّر — بترتيبٍ يقرؤه إنسان: العميلُ ثمّ عمله ثمّ أثرُه. */
 const EXPORTED = [
-  'brands', 'briefs', 'client_options', 'settings', 'accounts', 'sources', 'content_items', 'plans', 'plan_items', 'plan_versions', 'plan_edits', 'import_jobs', 'schedule_rules', 'plan_platform_flags', 'review_links', 'review_verdicts', 'posts', 'post_corrections', 'repo_status_sync', 'publish_attempts',
+  'brands', 'briefs', 'client_options', 'settings', 'accounts', 'sources', 'content_items', 'plans', 'plan_items', 'plan_versions', 'plan_edits', 'import_jobs', 'schedule_rules', 'plan_platform_flags', 'review_links', 'review_verdicts', 'client_links', 'client_contacts', 'posts', 'post_corrections', 'repo_status_sync', 'publish_attempts',
   'metrics', 'media', 'promotion_suggestions', 'uploads', 'library_files', 'asset_marks', 'drive_media', 'drive_media_folder', 'package_sources', 'package_files', 'package_media', 'package_revisions', 'package_changes', 'reports', 'token_alerts', 'providers', 'task_routes',
   'cost_ledger', 'audit_log',
 ] as const
@@ -186,6 +186,16 @@ async function countRows(db: Db, org: string): Promise<number> {
 }
 
 /**
+ * ‏جملُ حذف صفوف المنظّمة كلِّها ثمّ صفِّها — معاملةٌ واحدةٌ يمرّرها النادي. يناديها `deleteOrg` وإزالةُ العميل التجريبيّ (D-462).
+ */
+export function orgDeleteStatements(db: Db, org: string): DbStatement[] {
+  // ‏روابطُ الدخول بالبريد (D-460) بلا `org_id`: تُحذف برابطها الدائم قبله، ولا يُتّكل على CASCADE وحده
+  return [db.prepare('DELETE FROM client_entries WHERE link_id IN (SELECT id FROM client_links WHERE org_id = ?)').bind(org),
+    ...OWNED.map((t) => db.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(org)),
+    db.prepare('DELETE FROM orgs WHERE id = ?').bind(org)]
+}
+
+/**
  * يحذف المنظّمة كلَّها — **بعد `deleteBlocker`** في المسار نفسِه. والصفوفُ معاملةٌ واحدة: إن سقطت جملةٌ لم يُحذف شيء.
  * وما بعدها (الأعضاء، والجلسات، وقيدُ الملفّات) لا يُسقط ما وقع: يُقال في السجلّ ويُصلَح من مكانه.
  */
@@ -195,9 +205,7 @@ export async function deleteOrg(deps: { readonly db: Db; readonly kv: SessionSto
   if (blocked !== null) return { ok: false, reason: blocked }
   const name = (await db.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>())?.name ?? org
   const rows = await countRows(db, org)
-  const statements: DbStatement[] = OWNED.map((t) => db.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(org))
-  statements.push(db.prepare('DELETE FROM orgs WHERE id = ?').bind(org))
-  await atomically(db, statements)
+  await atomically(db, orgDeleteStatements(db, org))
 
   // ‏الدعواتُ تُرفع منها المنظّمة، ومن لم يبقَ له غيرُها أُلغي دخولُه — كما يُلغي المالكُ عضوًا (علامةٌ لا حذف)
   let members = 0

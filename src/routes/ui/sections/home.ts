@@ -214,6 +214,9 @@ function whenWord(at: string, now: Date, zone: string | null): string {
   return word + ' ' + clock(at, zone)
 }
 
+/** ‏صنفُ عدّاد الخطوة (D-466): الاسمُ كاملًا حرفيًّا ليراه مدقّقُ الأصناف، والحركةُ في 05-moment. */
+const COUNT_CLASS = ['ob-count', 'ob-count n2', 'ob-count n3'] as const
+
 /**
  * ‏**لحظةُ أوّل اعتماد** (D-455 · تقرير الانطباع الأوّل §٥ المرحلة ٢ ‏٤): «سيُنشر غدًا 9:00 ص على LinkedIn» بحركة `celebrate` — وهي
  * ‏نفسُها كتلةُ تأكيدٍ واضحةٌ بلا سكربت (الحركةُ زينةٌ تسكن لمن قلّلها، والجملةُ هي الخبر). و`role="status"` يعلنها حين يبدّلها
@@ -278,7 +281,7 @@ function firstRunCard(run: FirstRun, f: HomeFacts, now: Date, urgent: boolean): 
   const body = html`<div class="ob-top ob-grad m-guide">
       ${raw(ring(done, 3))}
       <div class="ob-hello"><h2 id="fr-t" class="ob-hero m-0">ابدأ مع صدى</h2>
-        <p class="m-0" data-fr-count>الخطوة ${run.current + 1} من 3: ${text[now_.key].what}</p></div>
+        <p class="m-0" data-fr-count>الخطوة <span class="${COUNT_CLASS[run.current] ?? COUNT_CLASS[0]}">${String(run.current + 1)}</span> من 3: ${text[now_.key].what}</p></div>
     </div>
     ${win === null ? '' : winBlock(win, now, f.zone)}
     <ol class="ob-steps m-guide">${rows}</ol>`.value

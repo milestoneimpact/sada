@@ -16,6 +16,7 @@
  * فالحدُّ هنا صادق، ويُقال في الواجهة نصّا: «لم يُبنَ سائقُها».
  */
 import type { Db } from './tokens'
+import { CONNECT_SAY } from './oauth/connect'
 
 /** ما بُني له سائقٌ فعلا. يقابل `CHECK (platform IN (...))` في المخطّط. */
 export type BuiltPlatform = 'linkedin' | 'x'
@@ -608,6 +609,8 @@ export interface ChannelView {
   readonly accounts: LinkedAccount[]
   /** ما ينقص من أسرار Worker — أسماءٌ لا قيَم. */
   readonly missing: string[]
+  /** ‏حسابُ عميلٍ لا الوكالة (D-459): لا يضبط تطبيقًا، فما ينقص «بانتظار تطبيق الوكالة». */
+  readonly client?: boolean
 }
 
 /**
@@ -620,6 +623,7 @@ export interface ChannelView {
 export function viewChannels(
   accounts: readonly LinkedAccount[],
   presentSecrets: (name: string) => boolean,
+  opts: { readonly client?: boolean } = {},
 ): ChannelView[] {
   return CHANNELS.map((spec) => {
     const mine = accounts.filter((a) => a.platform === spec.id && a.status !== 'revoked')
@@ -641,7 +645,7 @@ export function viewChannels(
       state = 'connectable'
     }
 
-    return { spec, state, accounts: mine, missing }
+    return opts.client === true ? { spec, state, accounts: mine, missing, client: true } : { spec, state, accounts: mine, missing }
   })
 }
 
@@ -688,6 +692,8 @@ export function channelHealth(v: ChannelView, now: Date): ChannelHealth {
   const relink = { label: 'أعد الربط', href: `/oauth/${id}/start`, primary: true }
   if (v.state === 'unbuilt') return { kind: 'unbuilt', tone: 'idle', label: 'قريبًا', button: null }
   if (v.state === 'awaiting_owner') {
+    // ‏‏وحسابُ العميل لا يضبط تطبيقًا (D-459): ينتظر الوكالة، والزرُّ يشرح ولا يطلب سرًّا
+    if (v.client === true) return { kind: 'setup', tone: 'idle', label: CONNECT_SAY.waiting, button: { label: 'ما ينقص', href: setupHref(v.spec.id), primary: false } }
     return { kind: 'setup', tone: 'warn', label: 'تحتاج إعدادًا', button: { label: 'أكمل الإعداد', href: setupHref(v.spec.id), primary: true } }
   }
   if (v.state === 'connectable') {
