@@ -109,7 +109,7 @@ describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل 
     expect(box).toContain('data-surface="onboard"')
     expect(box).toContain('class="ob-top ob-grad m-guide"')
     expect(box).toMatch(/<svg class="ob-ring"[^>]*role="img" aria-label="تمّت 0 من 3"/)
-    expect(html).toMatch(/data-fr-count>الخطوة 1 من 3: اربط قناة</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count">1<\/span> من 3: اربط قناة</)
     expect(box.match(/btn-primary/g)?.length).toBe(1)
     for (const p of ['linkedin', 'x', 'instagram']) expect(html).toContain(`href="${setupHref(p)}"`)
     // ‏‏ورسومُ الخطوات ملفّاتٌ من «/a/» ببصمتها، بلا نصٍّ بديل (زخرف) — والمعنى في النصّ بجانبها
@@ -130,14 +130,14 @@ describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل 
   })
   it('حسابٌ مربوطٌ ولم يُكتب شيء: «الخطوة 2 من 3» وبابُ الفكرة', () => {
     const html = homeTop(zero({ channels: linked }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة 2 من 3: اكتب أوّل منشور واعتمده</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: اكتب أوّل منشور واعتمده</)
     expect(html).toContain('aria-label="تمّت 1 من 3"')
     expect(html).toContain('href="/panel#idea"')
   })
   it('مسوّدةٌ تنتظر: الخطوةُ «اعتمد أوّل منشور» وزرُّها إلى المسوّدة', () => {
     const html = homeTop(zero({ channels: linked, counts: { perPlatform: { linkedin: { draft: 2, approved: 0, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 },
       firsts: { waiting: 'p1', unscheduled: null, withoutImage: null } }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة 2 من 3: اعتمد أوّل منشور</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: اعتمد أوّل منشور</)
     expect(html).toContain('href="#d-p1"')
   })
   it('بعد أوّل اعتماد: لحظةُ «سيُنشر غدًا … على LinkedIn» بحركة celebrate، والخطوةُ الثالثة خطّةُ الشهر', () => {
@@ -146,7 +146,7 @@ describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل 
       counts: { perPlatform: { linkedin: { draft: 0, approved: 0, queued: 1, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)
     expect(html).toMatch(/<div class="card card-alert ob-win m-celebrate mt-3" data-tone="ok" role="status">/)
     expect(html).toMatch(/سيُنشر <bdi>غدًا 9:00 ص<\/bdi> على <bdi>LinkedIn<\/bdi>/)
-    expect(html).toMatch(/data-fr-count>الخطوة 3 من 3: ضع خطّة الشهر</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n3">3<\/span> من 3: ضع خطّة الشهر</)
     expect(html).toContain('href="/panel/new"')
   })
   it('معتمَدٌ بلا موعد: اللحظةُ لا تعِد بموعد', () => {

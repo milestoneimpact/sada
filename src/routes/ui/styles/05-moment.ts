@@ -112,6 +112,33 @@ export const MOMENT = `/* ══ لحظةُ العلامة: الدخولُ وا�
   :root:not([data-motion=reduced]) [data-surface="onboard"] .m-guide{animation:guide var(--dur-4) var(--ease-rise) backwards}
 }
 
+/* ‏**ثلاثُ لحظاتٍ بلا سكربت** (D-466) — تحت العلامة وحدَها، وتسكن لمن قلّل الحركة بالوسيط وبالمبدّل:
+   ١ · العدّادُ: رقمُ الخطوة يعدّ من الصفر إليه بخطواتٍ منفصلةٍ على «content» (لا رمزَ يُعلَن خارج الجذر، D-124)؛
+       والرقمُ نصٌّ في الوسم، فمن قلّل الحركة يقرؤه كما هو — والمرسومُ بنصٍّ بديلٍ فارغ فلا يُقرأ مرّتين.
+   ٢ · التتابعُ: بطاقاتُ الخطوات تدخل بـ«ob-reveal» (صعودُ «guide» باسمٍ لا يُعدّ معه) واحدةً بعد أخرى، وتقف عند الثالثة (D-444).
+   ٣ · لمعةُ الزرّ: الزرُّ الأوّليُّ يمرّ عليه ضوءٌ مرّةً واحدةً حين يُرسم، لا حلقةً تُشتّت */
+@keyframes ob-count-1{0%{content:"0"} 50%,to{content:"1"}}
+@keyframes ob-count-2{0%{content:"0"} 33%{content:"1"} 67%,to{content:"2"}}
+@keyframes ob-count-3{0%{content:"0"} 25%{content:"1"} 50%{content:"2"} 75%,to{content:"3"}}
+@keyframes ob-reveal{from{opacity:.92; transform:translateY(var(--s-2))}}
+@keyframes ob-shine{from{translate:calc(var(--dir) * -100%) 0} to{translate:calc(var(--dir) * 100%) 0}}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-count{position:relative; color:transparent}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-count::after{content:"1" / ""; position:absolute; inset:0; color:var(--on-grad);
+    animation:ob-count-1 var(--dur-4) steps(1,end) backwards}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-count.n2::after{content:"2" / ""; animation-name:ob-count-2}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-count.n3::after{content:"3" / ""; animation-name:ob-count-3}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-steps>*{animation:ob-reveal var(--dur-4) var(--ease-rise) backwards}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-steps>:nth-child(2){animation-delay:var(--stagger)}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .ob-steps>:nth-child(n+3){animation-delay:calc(2 * var(--stagger))}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .btn-primary{position:relative; overflow:hidden; isolation:isolate}
+  :root:not([data-motion=reduced]) [data-surface="onboard"] .btn-primary::after{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--on-brand) 22%,transparent) 50%,transparent 70%);
+    translate:calc(var(--dir) * 100%) 0; animation:ob-shine var(--dur-4) var(--ease-out) var(--stagger) backwards}
+}
+@media(forced-colors:active){[data-surface="onboard"] .btn-primary::after,[data-surface="onboard"] .ob-count::after{display:none}
+  [data-surface="onboard"] .ob-count{color:inherit}}
+
 /* ══ البدءُ الموجَّه (D-455) — أوّلُ سطحٍ تحت العلامة ════════════════════════════════════
    رأسٌ بالتدرّج: حلقةُ تقدّمٍ وعنوانٌ بنمط العرض؛ ثمّ ثلاثُ بطاقاتٍ مرسومةٍ عمودٌ على الهاتف وصفٌّ على الحاسوب.
    والخطوةُ الآن بإطار اللون وأرض «--selected»، وما تمّ يخفت رسمُه، ولحظةُ الاحتفاء كتلةٌ بإطار «--ok» تُقرأ بلا حركة */

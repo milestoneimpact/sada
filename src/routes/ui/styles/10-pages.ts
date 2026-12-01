@@ -64,7 +64,15 @@ export const PAGES = `/* ══ شاشةُ المنصّة ═══════�
 .site-brand .wordmark{height:var(--s-5)}
 .site-nav{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-4); font-size:var(--t-small); line-height:var(--lh-small)}
 .site-enter{display:inline-flex; align-items:center; min-block-size:var(--tap); padding:var(--s-1) var(--s-3); border:var(--bd); border-radius:var(--r-pill)}
-.site-hero{padding:var(--s-4) 0 var(--s-2)}
+.site-hero{padding:var(--s-4) 0 var(--s-2); position:relative; isolation:isolate}
+/* ‏**خلفيّةُ الواجهة العامّة** (D-466): شبكةُ خيوطٍ من «--line-soft» تخفت بقناعٍ شعاعيٍّ نحو الأطراف — ساكنةٌ، خلف البطل وحده،
+   ولا تمرّ تحت حرفٍ بأكثر من خيطٍ رفيع. لا تُطبع، ولا تُرسم في الألوان القسريّة */
+.site-hero::before{content:""; position:absolute; inset:calc(-1 * var(--s-6)) 0 0; z-index:-1; pointer-events:none;
+  background-image:linear-gradient(var(--line-soft) var(--ul),transparent var(--ul)),linear-gradient(90deg,var(--line-soft) var(--ul),transparent var(--ul));
+  background-size:var(--s-8) var(--s-8); opacity:.6;
+  mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,#000 20%,transparent 75%)}
+@media print{.site-hero::before{display:none}}
+@media(forced-colors:active){.site-hero::before{display:none}}
 /* ‏‏الشاشةُ الأولى (D-457): زرٌّ واحدٌ بارز ثمّ رابطان هادئان، ولقطةُ اللوحة بإطار البطاقة تملأ العرضَ ولا تفيض */
 .site-cta{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-3); margin:var(--s-4) 0 var(--s-6)}
 .doc .site-cta a.btn-primary{color:var(--on-brand); text-decoration:none}

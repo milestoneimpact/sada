@@ -4231,7 +4231,7 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     const home = html.slice(html.indexOf('<section data-pane="overview"'), html.indexOf('<div class="ov mt-3">'))
     // ‏لا منصّةَ متّصلة: الفعلُ الأوّلُ الربطُ لا المسوّدات — وتحمله بطاقةُ البدء الموجَّه (D-455) لا صفُّ «خطوتُك التالية»
     expect(home).toContain('id="first-run"')
-    expect(home).toMatch(/data-fr-count>الخطوة 1 من 3: اربط قناة</)
+    expect(home).toMatch(/data-fr-count>الخطوة <span class="ob-count">1<\/span> من 3: اربط قناة</)
     expect(home).toContain('تنتظر قرارك مسوّدتان')
     // ‏والرحلةُ خطُّ مراحلَ عموديّ بسبع (D-381 · SPEC-v1 §6.1)
     expect(home).toContain('<ol class="jsteps">')
