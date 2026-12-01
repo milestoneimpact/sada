@@ -8,7 +8,7 @@
 import type { Db } from './tokens'
 import { orgAllowed, whoNow } from './access'
 
-export const WEEK_DAYS = 7
+export const WEEK_DAYS = 7 // ‏‏= FEED_WEEK_DAYS في feedView (D-483)
 
 export interface AgencyRow {
   readonly id: string

@@ -44,18 +44,27 @@ export const FEED_FILTERS = [
   { key: 'published', label: 'نُشر' },
 ] as const
 /** ‏و`failed` شريحةٌ بلا رقاقة (D-482): تُبلَغ من رقم «فشل» في «كل العملاء»، ولا تزيد صفَّ الرقائق الأربع. */
-export type FeedFilter = (typeof FEED_FILTERS)[number]['key'] | 'failed'
+export type FeedFilter = (typeof FEED_FILTERS)[number]['key'] | 'failed' | 'week'
+
+/** ‏‏أيّامُ شريحة `week` — مرآةُ `WEEK_DAYS` في `lib/agency.ts` (D-483)، فالرقمُ والقائمةُ بحدٍّ واحد. */
+export const FEED_WEEK_DAYS = 7
 
 /** ‏`?s=` إلى شريحةٍ معروفة، وما سواها الكلّ. */
 export function parseFeedFilter(q: string | undefined): FeedFilter | null {
-  if (q === 'failed') return 'failed'
+  if (q === 'failed' || q === 'week') return q
   return FEED_FILTERS.find((f) => f.key === q)?.key ?? null
 }
 
 /** ‏**التصفيةُ في الخادم** (D-446): الصفحةُ تُرسَم بما في الشريحة وحدَه — بلا سكربت يخفي ما سواه. */
-function keep(c: FeedCard, f: FeedFilter): boolean {
+function keep(c: FeedCard, f: FeedFilter, now: Date): boolean {
   if (f === 'writing') return c.kind === 'item'
   if (c.kind === 'item') return false
+  // ‏‏«مجدولٌ هذا الأسبوع» (D-483): المجدولُ في [الآن، الآن + سبعة أيّام) — حدُّ `agencyOverview` نفسُه
+  if (f === 'week') {
+    if (c.status !== 'queued' || c.at === null) return false
+    const d = parseSqliteUtc(c.at)
+    return d !== null && d.getTime() >= now.getTime() && d.getTime() < now.getTime() + FEED_WEEK_DAYS * 86_400_000
+  }
   if (f === 'awaiting') return c.status === 'draft'
   if (f === 'queued') return c.status === 'queued'
   if (f === 'failed') return c.status === 'failed'
@@ -308,7 +317,7 @@ export function failedFirst(cards: readonly FeedCard[]): FeedCard[] {
 
 export function feedScreen(v: FeedView): string {
   const f = v.filter ?? null
-  const base = f === null ? v.model : { ...v.model, upcoming: v.model.upcoming.filter((c) => keep(c, f)), past: v.model.past.filter((c) => keep(c, f)) }
+  const base = f === null ? v.model : { ...v.model, upcoming: v.model.upcoming.filter((c) => keep(c, f, v.now)), past: v.model.past.filter((c) => keep(c, f, v.now)) }
   // ‏‏**ما فشل أوّلًا** (D-476): بطاقةُ الفشل تطلب يدَك قبل كلّ موعد، والباقي بترتيبه (الفرزُ مستقرّ)
   const m = { ...base, upcoming: failedFirst(base.upcoming) }
   const today = dayKey(v.now, v.zone)

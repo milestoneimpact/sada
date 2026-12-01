@@ -133,7 +133,7 @@ export function agencyScreen(rows: readonly AgencyRow[], active: string, zone: s
     variant: 'inset', classes: 'oc',
     attrs: 'data-agency="' + escapeHtml(r.id) + '"' + (r.id === active ? ' aria-current="true"' : ''),
     body: html`<div class="oc-h"><b><bdi>${r.name}</bdi></b>${r.demo ? raw('<span class="chip">تجريبي</span>') : ''}${r.id === active ? raw('<span class="chip">الحاليّة</span>') : ''}</div>
-      <div class="oc-fs">${fact(r, 'ينتظر قرارك', r.decide, 'warn', 'awaiting')}${fact(r, 'ينتظر العميل', r.client, '', null)}${fact(r, 'مجدولٌ هذا الأسبوع', r.week, '', 'queued')}${fact(r, 'فشل', r.failed, 'bad', 'failed')}</div>
+      <div class="oc-fs">${fact(r, 'ينتظر قرارك', r.decide, 'warn', 'awaiting')}${fact(r, 'ينتظر العميل', r.client, '', null)}${fact(r, 'مجدولٌ هذا الأسبوع', r.week, '', 'week')}${fact(r, 'فشل', r.failed, 'bad', 'failed')}</div>
       <p class="hint" data-next>${r.next === null ? 'لا منشورَ مجدولًا' : raw(whenTag(r.next, { label: 'التالي:', zone, now }))}</p>
       <form method="POST" action="/panel/orgs/switch"><input type="hidden" name="org" value="${r.id}"><input type="hidden" name="next" value="/panel">${raw(button({ label: 'افتح ' + r.name, variant: r.decide + r.failed > 0 ? 'primary' : 'secondary', size: 'sm', type: 'submit' }))}</form>`.value,
   })))
