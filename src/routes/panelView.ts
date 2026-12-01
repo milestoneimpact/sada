@@ -924,6 +924,22 @@ function demoCard(orgs: readonly OrgRow[]): string {
  * «المنظّمات» (D-225): حسابُ الدخول الحاليّ حسابُ المشغّل — يرى كلَّ المنظّمات وينشئها وينتقل بينها.
  * وصلاحيّاتُ كلّ منظّمةٍ والحساباتُ الإشرافيّة في المرحلة الثانية (وثيقةُ الرؤية §الوصول).
  */
+/**
+ * ‏**هويّةُ الوكالة على صفحة العميل** (D-478): اسمٌ وشعارٌ ورقمُ واتساب للمنظّمة النشطة. فارغُها يعيد الصفحةَ إلى اسم المنظّمة.
+ */
+function brandCard(o: NonNullable<ShellData['orgs']>[number] | undefined): string {
+  if (o === undefined) return ''
+  return html`<div class="mt-3">${raw(card({ id: 'org-brand', title: 'هويّتك على صفحة العميل',
+    desc: html`ما يراه عميلُ «${o.name}» في رأس صفحة مراجعته. اتركها فارغةً فيظهر اسمُ المنظّمة.`.value,
+    body: html`<form method="POST" action="/panel/orgs/brand">
+      <input type="hidden" name="org" value="${o.id}">
+      ${raw(field({ id: 'brand-name', label: 'اسمُ الوكالة', control: html`<input id="brand-name" type="text" name="brand_name" maxlength="80" autocomplete="organization" value="${o.brandName ?? ''}">`.value }))}
+      ${raw(field({ id: 'brand-logo', label: 'رابطُ الشعار', hint: 'عنوانٌ يبدأ بـ https.', control: html`<input id="brand-logo" type="url" name="brand_logo_url" dir="ltr" maxlength="500" value="${o.brandLogoUrl ?? ''}">`.value }))}
+      ${raw(field({ id: 'brand-wa', label: 'واتساب الوكالة', hint: 'رقمٌ دوليّ — يظهر به «راسلنا على واتساب» للعميل.', control: html`<input id="brand-wa" type="text" name="brand_whatsapp" dir="ltr" inputmode="tel" maxlength="20" value="${o.brandWhatsapp ?? ''}">`.value }))}
+      ${raw(button({ label: 'احفظ الهويّة', variant: 'primary', type: 'submit' }))}
+    </form>`.value }))}</div>`.value
+}
+
 function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
   const orgs = d.orgs ?? []
   const rows = orgs.map((o) => {
@@ -966,6 +982,7 @@ function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
     <p class="hint">تدير كلّ المنظّمات من حسابك هذا. <b>وبيانات كلّ منظّمة معزولة عن غيرها</b>.</p>
     <div class="scroll"><table><thead><tr><th>المنظّمة</th><th>النوع</th><th>العلامات</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div></div>
+  ${brandCard(orgs.find((o) => o.id === d.org))}
   <div class="card mt-3"><h2>منظّمة جديدة</h2>
     <form method="POST" action="/panel/orgs">
       <div class="field"><label for="org-name">الاسم</label>

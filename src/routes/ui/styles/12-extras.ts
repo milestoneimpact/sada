@@ -907,6 +907,20 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-thanks .ob-art{width:calc(var(--s-16) + var(--s-16))}
 .cr-sum{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-1); text-align:start; justify-self:stretch}
 .cr-sum li{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.cr-when{display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2)}
+.cr-when b{font-size:var(--t-ui); line-height:var(--lh-ui)}
+.cr-edit{display:grid; gap:var(--s-3)}
+.cr-edit>summary{list-style:none; justify-self:start}
+.cr-edit>summary::-webkit-details-marker{display:none}
+.cr-edit-body{display:grid; gap:var(--s-2)}
+.cr-noimg{display:grid; place-items:center; aspect-ratio:1200/627; margin:0 0 var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface-2); color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
+.cr-logo{inline-size:var(--s-10); block-size:var(--s-10); flex:none; object-fit:contain; border-radius:var(--r-control)}
+.cr-next{margin:var(--s-4) 0 0}
+.cr-next .btn{display:flex; justify-content:center; inline-size:100%; min-block-size:var(--tap)}
+.cr-all-confirm>summary{list-style:none}
+.cr-all-confirm>summary::-webkit-details-marker{display:none}
+.cr-all-confirm[open]{display:grid; gap:var(--s-3); inline-size:100%}
+@media${atLeast('tab')}{.cr-page{max-width:60em}.cr-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:var(--s-6); align-items:start}}
 .rv-client{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2)}
 .rv-client q{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 /* (rv-share: قاعدتُه الواحدة مع شريط الحال) */

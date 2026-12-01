@@ -38,6 +38,7 @@ import { enrolPage, resumePage, secondFactorPage, stepUpPage } from '../src/rout
 import { notFoundPage, serverErrorPage } from '../src/routes/ui/errorView'
 import { landingBody } from '../src/routes/landing'
 import { clientReviewScreen, CLIENT_TZ_SCRIPT, type ClientCard } from '../src/routes/ui/clientReviewView'
+import { cafeCards } from '../src/test/cafeFixture'
 import type { Journey } from '../src/lib/journey'
 import { platformNeeds } from '../src/lib/platform/needs'
 import type { PlatformCounts, TimelineRow } from '../src/lib/platform/timeline'
@@ -558,10 +559,10 @@ writeAudited(
     }), 'n', PLAN_DOC_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
   // ‏صفحةُ العميل (D-457): منشورٌ واحدٌ بالتنقّل، ثمّ «شكرًا» — بالدالّة التي يخدمها `/r/:token`
-  const clientCards = (cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
+  const clientCards = cafeCards(cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
   const clientBase = {
     token: 'T'.repeat(43), orgName: 'مقهى النخلة', initials: 'م', authors: { linkedin: 'مقهى النخلة', x: '@nakhla_cafe' },
-    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false, now: new Date('2026-11-07T10:00:00Z'),
+    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false, now: new Date('2026-11-07T10:00:00Z'), whatsapp: '966501234567',
   }
   const clientMedia = { m0: fixtureImage(1200, 627, 30), m3: fixtureImage(1200, 627, 160) }
   writeAudited('/tmp/screen-client.html',

@@ -4,7 +4,7 @@
  */
 import { html, raw, type Html } from './html'
 import { nativePost } from './nativePost'
-import { button } from './components/button'
+import { btnClass, button } from './components/button'
 import { field } from './components/field'
 import { cardClass } from './components/card'
 import { ICON } from './icons'
@@ -47,6 +47,10 @@ export interface ClientReviewData {
   readonly orgName: string
   /** حرفا العلامة — علامتُها حين لا شعار (D-428). */
   readonly initials: string
+  /** ‏شعارُ الوكالة بعنوان https (D-478) — أو `null`/غائبٌ فالحرفُ علامتُها. */
+  readonly logoUrl?: string | null
+  /** ‏رقمُ واتساب الوكالة أرقامًا (D-478) — يظهر به «راسلنا على واتساب» في «شكرًا». */
+  readonly whatsapp?: string | null
   /** اسمُ الحساب لكلّ منصّة — رأسُ المنشور كما في المراجعة. */
   readonly authors: Readonly<Record<string, string>>
   readonly cards: readonly ClientCard[]
@@ -77,6 +81,10 @@ export function clientAt(at: ClientReviewData['at'], shown: readonly ClientCard[
   return first === -1 ? 'end' : first
 }
 
+/** ‏‏`<summary>` بهيئة زرّ (D-478) — الإفصاحُ بلا سكربت. */
+const EDIT_BTN = btnClass('secondary')
+const ALL_BTN = btnClass('primary')
+
 const baseOf = (d: ClientReviewData): string => d.base ?? '/r/' + d.token
 
 const SAID: Readonly<Record<VerdictRow['verdict'], string>> = { approve: 'وافقتَ عليه', changes: 'طلبتَ تعديله' }
@@ -86,36 +94,94 @@ function item(c: ClientCard, d: ClientReviewData, n: number): Html {
   const post = c.card.post
   if (post === null) return html``
   const when = clientWhen(it.day, it.time, d.zone, d.clientZone)
-  const local = when.time
   const v = d.verdicts.get(c.card.key)
   const media = c.card.mediaId === null || c.mediaSrc === null ? null
     : { id: c.card.mediaId, mime: c.card.mediaMime ?? 'image/png', composed: true, width: c.card.mediaWidth ?? null, height: c.card.mediaHeight ?? null, src: c.mediaSrc }
-  const action = baseOf(d)
-  const at = scheduledAt(it.day, it.time, d.zone)
-  const late = at !== null && at.getTime() < (d.now ?? new Date()).getTime()
+  const late = isLate(c, d)
   const err = d.noteError?.key === c.card.key
   const noteId = 'cr-note-' + String(n)
+  const off = late ? ' disabled' : ''
   return html`<article class="${cardClass()} cr-item" id="i${String(n)}"${v === undefined ? '' : raw(' data-verdict="' + v.verdict + '"')}>
-    <div class="cr-head"><b>${platformLabel(it.platform as never)}</b><span class="ago">${dayLabel(when.day)} · ${when.label}</span>
+    <div class="cr-head"><b>${platformLabel(it.platform as never)}</b>
       ${late ? html`<span class="cr-late">فات موعده</span>` : html``}
       ${v === undefined ? html`` : html`<span class="cr-said">${SAID[v.verdict]}</span>`}</div>
-    ${raw(nativePost({ platform: it.platform as never, id: post.id, author: { name: d.authors[it.platform] ?? d.orgName, kind: null }, text: post.text, when: local, media, poster: null, metrics: null, variant: 'feed' }))}
-    <form method="POST" action="${action}" class="cr-form">
-      <input type="hidden" name="key" value="${c.card.key}"><input type="hidden" name="at" value="i${String(n)}">
-      <label class="cr-note" for="${noteId}"><span>ملحوظةٌ للفريق — لازمةٌ مع «أطلب تعديلًا»</span></label>
-      <textarea id="${noteId}" class="cr-note-in" name="note" rows="2" maxlength="${String(NOTE_MAX)}" placeholder="${NOTE_HINT}"${err ? raw(' aria-invalid="true" aria-describedby="' + noteId + '-err"') : ''}>${v?.note ?? ''}</textarea>
-      ${err ? html`<p class="field-err" id="${noteId}-err" role="alert">${NOTE_REQUIRED}</p>` : html``}
-      <div class="cr-acts">
-        ${raw(button({ label: 'موافق', variant: 'primary', type: 'submit', icon: ICON.check, attrs: 'name="verdict" value="approve"' }))}
-        ${raw(button({ label: 'أطلب تعديلًا', variant: 'secondary', type: 'submit', attrs: 'name="verdict" value="changes"' }))}
+    <p class="cr-when m-0"><b>يُنشر: ${whenPhrase(when.day, when.time)}</b> <span class="hint">${when.label}</span></p>
+    <p class="hint m-0">${TIME_HINT}</p>
+    <div class="cr-split">
+      <div>
+        ${media === null ? html`<div class="cr-noimg"><span>${NO_IMAGE}</span></div>` : html``}
+        ${raw(nativePost({ platform: it.platform as never, id: post.id, author: { name: d.authors[it.platform] ?? d.orgName, kind: null }, text: post.text, when: when.time, media, poster: null, metrics: null, variant: 'feed' }))}
       </div>
-    </form>
+      <form method="POST" action="${baseOf(d)}" class="cr-form">
+        <input type="hidden" name="key" value="${c.card.key}"><input type="hidden" name="at" value="i${String(n)}">
+        <div class="cr-acts">
+          ${raw(button({ label: 'موافق', variant: 'primary', type: 'submit', icon: ICON.check, attrs: 'name="verdict" value="approve"' + off }))}
+        </div>
+        <details class="cr-edit"${err || v?.verdict === 'changes' ? raw(' open') : ''}>
+          <summary class="${EDIT_BTN} tap"${late ? raw(' aria-disabled="true"') : ''}>أطلب تعديلًا</summary>
+          <div class="cr-edit-body">
+            <label class="cr-note" for="${noteId}">${NOTE_LABEL}</label>
+            <textarea id="${noteId}" class="cr-note-in" name="note" rows="3" maxlength="${String(NOTE_MAX)}" placeholder="${NOTE_HINT}" autofocus${err ? raw(' aria-invalid="true" aria-describedby="' + noteId + '-err"') : ''}${raw(off)}>${v?.note ?? ''}</textarea>
+            ${err ? html`<p class="field-err" id="${noteId}-err" role="alert">${NOTE_REQUIRED}</p>` : html``}
+            ${raw(button({ label: 'أرسل طلب التعديل', variant: 'secondary', type: 'submit', attrs: 'name="verdict" value="changes"' + off }))}
+          </div>
+        </details>
+      </form>
+    </div>
   </article>`
+}
+
+/** ‏«الوقت غير مناسب؟» (D-478): العميلُ لا يغيّر الموعد، يكتبه للفريق. */
+export const TIME_HINT = 'الوقت غير مناسب؟ اكتبه في الملاحظة'
+export const NOTE_LABEL = 'ماذا تريد أن نغيّر؟'
+export const NO_IMAGE = 'الصورة قيد الإعداد'
+export const FOOT = 'صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها'
+export const EDIT_SOON = 'سيصلك رابطٌ جديد بالتعديل خلال يوم عمل'
+
+/** ‏«6 صباحاً» و«3:30 مساءً» (D-478). */
+export function hourPhrase(time: string): string {
+  // ‏‏`clock` يكتب «7:00 ص»/«3:30 م» — فيُردّ إلى ساعة اليوم أوّلًا
+  const ar = /^(\d{1,2}):(\d{2})\s*([صم])/u.exec(time)
+  if (ar !== null) time = String((Number(ar[1]) % 12) + (ar[3] === 'م' ? 12 : 0)) + ':' + ar[2]!
+  const [h, m] = time.split(':').map(Number)
+  if (h === undefined || m === undefined || Number.isNaN(h) || Number.isNaN(m)) return time
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return String(h12) + (m === 0 ? '' : ':' + String(m).padStart(2, '0')) + ' ' + (h < 12 ? 'صباحاً' : 'مساءً')
+}
+
+/** ‏«الأحد 8 نوفمبر، 6 صباحاً» (D-478). */
+export function whenPhrase(day: string, time: string): string {
+  return dayLabel(day).replace('،', '') + '، ' + hourPhrase(time)
+}
+
+/** ‏فات موعدُه (D-470): لحظتُه قبل «الآن» ولم يُنشر. */
+function isLate(c: ClientCard, d: ClientReviewData): boolean {
+  if (c.card.post?.status === 'published') return false
+  const at = scheduledAt(c.card.item.day, c.card.item.time, d.zone)
+  return at !== null && at.getTime() < (d.now ?? new Date()).getTime()
+}
+
+/**
+ * ‏**المهلةُ أقربُ الموعدين** (D-478): انتهاءُ الرابط، أو أقربُ منشورٍ لم يُنشر ولم يفت — فرأيٌ بعد موعد النشر لا ينفع.
+ */
+export function dueAt(expiresAt: string | null, cards: readonly ClientCard[], zone: string | null, now: Date): string | null {
+  let best = expiresAt === null ? Infinity : Date.parse(expiresAt)
+  for (const c of cards) {
+    if (c.card.post === null || c.card.post.status === 'published') continue
+    const at = scheduledAt(c.card.item.day, c.card.item.time, zone)
+    if (at !== null && at.getTime() > now.getTime() && at.getTime() < best) best = at.getTime()
+  }
+  return best === Infinity ? null : new Date(best).toISOString()
 }
 
 /**
  * ‏**التنقّلُ بلا سكربت** (D-457): «السابق» و«التالي» رابطان إلى `?i=` — يعملان في كلّ متصفّح، ويُحفظ الموضعُ في العنوان.
  */
+function nextButton(d: ClientReviewData, n: number, total: number): Html {
+  const href = baseOf(d) + '?i=' + (n + 1 < total ? String(n + 1) : 'end')
+  return html`<div class="cr-next">${raw(button({ label: n + 1 < total ? 'التالي' : 'إنهاء', href, variant: 'secondary' }))}</div>`
+}
+
 function pager(d: ClientReviewData, n: number, total: number): Html {
   const href = (i: number | 'end'): string => baseOf(d) + '?i=' + String(i)
   return html`<nav class="cr-pager" aria-label="التنقّل بين المنشورات">
@@ -134,8 +200,10 @@ function thanks(d: ClientReviewData, shown: readonly ClientCard[]): Html {
     <p class="m-0">${left === -1 ? 'وصل رأيُك في كلّ المنشورات إلى الفريق.' : 'وصل ما قلتَه إلى الفريق، وبقيت منشوراتٌ بلا رأي.'} ${NOT_NOW}</p>
     <ol class="cr-sum">${shown.map((c, n) => {
       const v = d.verdicts.get(c.card.key)
-      return html`<li><a class="tap" href="${baseOf(d) + '?i=' + String(n)}">المنشور ${String(n + 1)} · ${platformLabel(c.card.item.platform as never)}</a> — ${v === undefined ? 'بلا رأيٍ بعد' : SAID[v.verdict]}</li>`
+      return html`<li><a class="tap" href="${baseOf(d) + '?i=' + String(n)}">افتح المنشور ${String(n + 1)} على ${platformLabel(c.card.item.platform as never)}</a> — ${v === undefined ? 'بلا رأيٍ بعد' : SAID[v.verdict]}</li>`
     })}</ol>
+    ${[...d.verdicts.values()].some((v) => v.verdict === 'changes') ? html`<p class="m-0"><b>${EDIT_SOON}</b></p>` : html``}
+    ${d.whatsapp === undefined || d.whatsapp === null ? html`` : html`<p class="m-0">${raw(button({ label: 'راسلنا على واتساب', href: 'https://wa.me/' + d.whatsapp, variant: 'secondary', attrs: 'rel="noopener"' }))}</p>`}
     ${left === -1 ? html`` : html`<p class="m-0">${raw(button({ label: 'أكمل المراجعة', href: baseOf(d) + '?i=' + String(left), variant: 'primary' }))}</p>`}
   </section>`
 }
@@ -181,42 +249,62 @@ const NOT_NOW = 'موافقتك لا تنشر شيئًا الآن: يُنشر ا
 export function clientReviewScreen(d: ClientReviewData): string {
   const shown = d.cards.filter((c) => c.card.post !== null)
   const done = shown.filter((c) => d.verdicts.has(c.card.key)).length
-  const pending = shown.length - done
   const errAt = d.noteError === undefined ? -1 : shown.findIndex((c) => c.card.key === d.noteError?.key)
   const at = errAt === -1 ? clientAt(d.at ?? null, shown, d.verdicts) : errAt
-  const due = d.expiresAt === null ? null : deadline(d.expiresAt, d.now ?? new Date(), d.clientZone ?? d.zone)
+  const now = d.now ?? new Date()
+  const dueIso = dueAt(d.expiresAt, shown, d.zone, now)
+  const due = dueIso === null ? null : deadline(dueIso, now, d.clientZone ?? d.zone)
   const cur = at === 'end' ? null : shown[at]!
+  const left = shown.filter((c) => !d.verdicts.has(c.card.key))
+  const logo = d.logoUrl ?? null
   return html`<main class="cr-page" data-surface="onboard">
     <header class="ph-hero cr-hero">
-      <span class="cr-brand"><span class="cr-mark" aria-hidden="true">${d.initials}</span><b>${d.orgName}</b></span>
+      <span class="cr-brand">${logo === null ? html`<span class="cr-mark" aria-hidden="true">${d.initials}</span>` : html`<img class="cr-logo" src="${logo}" alt="" width="40" height="40" referrerpolicy="no-referrer">`}<b>${d.orgName}</b></span>
       <h1 class="ph-title">راجع منشوراتك</h1>
       <p class="ph-lede m-0">كلُّ منشورٍ كما سيظهر في منصّته، واحدًا بعد واحد. قل «موافق» أو «أطلب تعديلًا» واكتب ما تريد تغييره — يصل إلى الفريق فورًا.</p>
       <div class="ph-kpis">
-        <div class="ph-kpi"><b>${String(done)}<em> / ${String(shown.length)}</em></b><span>قلتَ فيها رأيك</span></div>
-        ${d.expiresAt === null ? html`<div class="ph-kpi"><b>دائم</b><span>رابطُك يفتح كلَّ خطّةٍ جديدة</span></div>`
-          : html`<div class="ph-kpi cr-due"${due?.warn === true ? raw(' data-tone="warn"') : ''}><b>${due?.text ?? ''}</b><span>مهلةُ الرابط</span></div>`}
+        <div class="ph-kpi"><b>راجعتَ ${String(done)} من ${String(shown.length)}</b><span>قلتَ فيها رأيك</span></div>
+        ${due === null ? html`<div class="ph-kpi"><b>دائم</b><span>رابطُك يفتح كلَّ خطّةٍ جديدة</span></div>`
+          : html`<div class="ph-kpi cr-due"${due.warn ? raw(' data-tone="warn"') : ''}><b>${due.text}</b><span>آخرُ موعدٍ لرأيك</span></div>`}
       </div>
     </header>
     ${d.saved && at !== 'end' ? html`<p class="cr-saved" role="status">حُفظ رأيك. شكرًا لك.</p>` : html``}
     ${shown.length === 0
       ? html`<div class="${cardClass()}"><h2 class="m-0">لا منشوراتَ مكتوبةً بعد</h2><p class="hint m-0">افتح الرابطَ نفسَه لاحقًا: تظهر هنا حين تُكتب.</p></div>`
       : cur === null || at === 'end' ? thanks(d, shown)
-      : html`${pager(d, at, shown.length)}<p class="cr-not-now">${NOT_NOW}</p><div class="cr-list">${item(cur, d, at)}</div>`}
-    ${pending === 0 ? html`` : approveAll(baseOf(d), pending)}
-    <p class="cr-foot">صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها.</p>
+      : html`${pager(d, at, shown.length)}<p class="cr-not-now">${NOT_NOW}</p><div class="cr-list">${item(cur, d, at)}</div>${nextButton(d, at, shown.length)}`}
+    ${left.length === 0 ? html`` : approveAll(baseOf(d), left, at === 'end' || at === shown.length - 1)}
+    <p class="cr-foot">${FOOT}</p>
     <p class="cr-powered">بإدارة صدى</p>
   </main>`.value
 }
 
+/** ‏عنوانُ المنشور في تأكيد «وافقتُ على الكلّ»: أوّلُ سطرٍ منه مقصوصًا. */
+function titleOf(c: ClientCard): string {
+  const t = Array.from(((c.card.post?.text ?? '').trim().split('\n')[0] ?? ''))
+  return t.length > 60 ? t.slice(0, 60).join('') + '…' : t.join('')
+}
+
 /**
- * **«وافقتُ على الكلّ (N)»** (D-453، D-470: تحت آخر بطاقةٍ وبعدد ما لم يُقَل فيه رأي، ويختفي عند الصفر): نموذجٌ واحدٌ بلا سكربت يكتب «موافق» لكلّ بندٍ لم يقل فيه العميلُ رأيًا بعد — وما طلب تعديلَه
- * يبقى كما هو. والقرارُ على بصمة كلّ بندٍ كما لو ضُغط «موافق» عليه، فحارسُ الجدولة (D-412/D-425) يقرؤه كما يقرأ الواحد.
+ * **«وافقتُ على الكلّ (N)»** (D-453، D-470، D-478): يُرسم معطَّلًا حتّى يبلغ العميلُ آخرَ منشور — بلا سكربت يُفعَّل في الصفحة
+ * الأخيرة وحدها (و«شكرًا»). ويفتح تأكيدًا بعناوين المنشورات قبل الإرسال، ويكتب «موافق» لكلّ بندٍ لم يُقَل فيه رأي.
  */
-function approveAll(action: string, pending: number): Html {
-  return html`<form method="POST" action="${action}" class="${cardClass()} cr-all">
+function approveAll(action: string, left: readonly ClientCard[], last: boolean): Html {
+  const label = 'وافقتُ على الكلّ (' + String(left.length) + ')'
+  if (!last) {
+    return html`<div class="${cardClass()} cr-all" data-approve-all="locked">
+      <p class="m-0 hint">بلغ آخرَ منشورٍ لتوافق عليها كلِّها مرّةً واحدة.</p>
+      ${raw(button({ label, variant: 'secondary', type: 'button', icon: ICON.check, attrs: 'disabled' }))}
+    </div>`
+  }
+  return html`<form method="POST" action="${action}" class="${cardClass()} cr-all" data-approve-all="open">
     <input type="hidden" name="all" value="1"><input type="hidden" name="verdict" value="approve">
-    <p class="m-0"><b>بقي ${String(pending)} بلا رأي.</b> إن رضيتَها كلَّها فوافق عليها بضغطةٍ واحدة — وما طلبتَ تعديلَه يبقى كما هو.</p>
-    ${raw(button({ label: 'وافقتُ على الكلّ (' + String(pending) + ')', variant: 'primary', type: 'submit', icon: ICON.check }))}
+    <details class="cr-all-confirm"><summary class="${ALL_BTN} tap">${label}</summary>
+      <p class="m-0"><b>توافق على هذه المنشورات:</b></p>
+      <ol class="cr-sum">${left.map((c) => html`<li>${titleOf(c)}</li>`)}</ol>
+      <p class="m-0 hint">وما طلبتَ تعديلَه يبقى كما هو.</p>
+      ${raw(button({ label: 'نعم، وافق عليها', variant: 'primary', type: 'submit', icon: ICON.check }))}
+    </details>
   </form>`
 }
 

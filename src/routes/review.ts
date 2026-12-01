@@ -87,7 +87,7 @@ async function show(c: C, o: Opened, now: Date, noteError?: { readonly key: stri
     mediaSrc: card.mediaId === null ? null : '/m/' + await signMediaToken(c.env.TOKEN_ENC_KEY, card.mediaId, now).catch(() => ''),
   })))
   const body = clientReviewScreen({
-    token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
+    token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, logoUrl: identity.logoUrl, whatsapp: identity.whatsapp, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
     expiresAt: o.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')), now,
     ...(noteError === undefined ? {} : { noteError }),

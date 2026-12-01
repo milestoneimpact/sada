@@ -31,6 +31,10 @@ export interface OrgRow {
   readonly brands: number
   /** ‏العميلُ التجريبيّ (D-462): يُعلَّم «تجريبي» حيث يُذكر. */
   readonly demo?: boolean
+  /** ‏هويّةُ الوكالة على صفحة العميل (D-478) — `null` ما لم تُملأ. */
+  readonly brandName?: string | null
+  readonly brandLogoUrl?: string | null
+  readonly brandWhatsapp?: string | null
 }
 
 /** المنظّمةُ النشطة في جلسة — وجلسةٌ بلا منظّمةٍ تعمل في منظّمة المالك. */
@@ -43,14 +47,14 @@ const asKind = (v: unknown): OrgKind => (ORG_KINDS as readonly unknown[]).includ
 /** المنظّماتُ بترتيب إنشائها — **كلُّها للمالك، وشركاتُ المدعوّ وحدَها له** (D-272). */
 export async function listOrgs(db: Db): Promise<OrgRow[]> {
   const { results } = await db
-    .prepare(`SELECT o.id, o.name, o.kind, o.is_demo,
+    .prepare(`SELECT o.id, o.name, o.kind, o.is_demo, o.brand_name, o.brand_logo_url, o.brand_whatsapp,
                 (SELECT COUNT(*) FROM brands b WHERE b.org_id = o.id) AS brands
               FROM orgs o ORDER BY o.created_at, o.id`)
-    .all<{ id: string; name: string; kind: string; brands: number; is_demo: number }>()
+    .all<{ id: string; name: string; kind: string; brands: number; is_demo: number; brand_name: string | null; brand_logo_url: string | null; brand_whatsapp: string | null }>()
   const who = whoNow()
   return results
     .filter((r) => who === undefined || orgAllowed(who, r.id))
-    .map((r) => ({ id: r.id, name: r.name, kind: asKind(r.kind), brands: Number(r.brands), ...(r.is_demo === 1 ? { demo: true } : {}) }))
+    .map((r) => ({ id: r.id, name: r.name, kind: asKind(r.kind), brands: Number(r.brands), brandName: r.brand_name ?? null, brandLogoUrl: r.brand_logo_url ?? null, brandWhatsapp: r.brand_whatsapp ?? null, ...(r.is_demo === 1 ? { demo: true } : {}) }))
 }
 
 export async function orgExists(db: Db, id: string): Promise<boolean> {
@@ -98,4 +102,24 @@ export function objectKey(org: string, path: string): string {
 export async function orgOfPost(db: Db, postId: string): Promise<string> {
   const row = await db.prepare('SELECT org_id FROM posts WHERE id = ?').bind(postId).first<{ org_id: string }>()
   return row?.org_id ?? OWNER_ORG
+}
+
+/** ‏أرقامُ واتساب وحدَها (D-478): ‏«+966 50-123» ← «96650123» — أو `null` إن قصرت عن رقمٍ يُتّصل به. */
+export function whatsappDigits(raw: string | null | undefined): string | null {
+  const d = (raw ?? '').replace(/\D/g, '')
+  return d.length >= 8 && d.length <= 15 ? d : null
+}
+
+/** ‏شعارٌ بعنوان https وحده (D-478) — غيرُه يُسقط فلا يُحقن في الصفحة مخطّطٌ آخر. */
+export function safeLogoUrl(raw: string | null | undefined): string | null {
+  const v = (raw ?? '').trim()
+  if (v === '' || v.length > 500) return null
+  try { return new URL(v).protocol === 'https:' ? v : null } catch { return null }
+}
+
+/** ‏حفظُ هويّة الوكالة (D-478): الفارغُ يعيد العمودَ إلى `null` فتعود الصفحةُ إلى اسم المنظّمة. */
+export async function setOrgBrand(db: Db, org: string, b: { readonly name: string; readonly logo: string; readonly whatsapp: string }): Promise<void> {
+  const name = b.name.trim().slice(0, 80)
+  await db.prepare('UPDATE orgs SET brand_name = ?, brand_logo_url = ?, brand_whatsapp = ? WHERE id = ?')
+    .bind(name === '' ? null : name, safeLogoUrl(b.logo), whatsappDigits(b.whatsapp), org).run()
 }
