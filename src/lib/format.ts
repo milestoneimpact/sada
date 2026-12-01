@@ -222,14 +222,3 @@ export const NOUNS = {
   tweet: { one: 'تغريدة واحدة', two: 'تغريدتان', few: 'تغريدات', many: 'تغريدةً', oneGen: 'تغريدة واحدة', twoObl: 'تغريدتَين' },
 } as const satisfies Readonly<Record<string, Noun>>
 
-const MONTH_NAMES = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] as const
-
-/**
- * ‏**الشهرُ باسمه لا برقمه** (D-451): «2026-12» مفتاحُ الملفّ والمخزن، والمالكُ يقرأ «ديسمبر 2026». وما ليس شهرًا صالحًا يعود كما هو.
- */
-export function monthLabel(period: string): string {
-  const m = /^(\d{4})-(\d{2})$/.exec(period)
-  const name = m === null ? undefined : MONTH_NAMES[Number(m[2]) - 1]
-  return m === null || name === undefined ? period : `${name} ${m[1]}`
-}

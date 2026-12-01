@@ -19,7 +19,7 @@ import { html, raw } from './html'
 import { pageHead } from './parts'
 import { filterBar } from './components/filterbar'
 import { platformLabel } from '../../lib/oauth/providers'
-import { monthLabel } from '../../lib/format'
+import { fmtDay, fmtMonth, fmtMonthName } from '../../lib/fmtMonth'
 import {
   CAL_STATUSES, CAL_STATUS_SAY, CAL_STATUS_TONE, CAL_VIEW_SAY, bulkPick, calHref, calSpan, matches, toggle,
   type CalItem, type CalQuery, type CalView,
@@ -42,7 +42,7 @@ export function importsScreen(rows: readonly ImportRow[], canRecheck: boolean): 
     <thead><tr><th>المصدر</th><th>الشهر</th><th>الحال</th><th>البصمة</th><th>ما تغيّر</th><th>الإجراء</th></tr></thead>
     <tbody>${rows.map((r) => html`<tr>
       <td><span class="chip">${SOURCE_SAY[r.sourceKind] ?? r.sourceKind}</span>${r.sourceRef === null ? '' : html` <span class="mono">${r.sourceRef}</span>`}</td>
-      <td>${r.period === null ? '—' : monthLabel(r.period)}</td>
+      <td>${r.period === null ? '—' : fmtMonth(r.period)}</td>
       <td>${raw(statusBadge(STATUS_TONE[r.status] ?? 'idle', r.status === 'failed' ? '×' : '•', STATUS_SAY[r.status] ?? r.status))}${(r.reseen ?? 0) === 0 ? '' : html`
         ${raw(statusBadge('idle', '○', 'أُعيد رفعُه بلا تغيير ' + String(r.reseen)))}${r.lastSeenAt == null ? '' : html` <span class="ago">آخرُها <bdi dir="ltr">${r.lastSeenAt.slice(0, 16)}</bdi></span>`}`}</td>
       <td class="mono">${r.contentHash.slice(0, 10)}</td>
@@ -86,6 +86,8 @@ export interface MonthScreenData {
   readonly prev: string
   readonly next: string
   /** التقويمُ الموحّد (D-410): الفرزُ من العنوان، والبنودُ بحالها، والمنصّاتُ المعروفة. وبلاه يبقى تقويمُ الحمل وحده. */
+  /** ‏رحلةُ الشهرين (D-474): شاراتٌ في سطر الشهر، وتنبيهاتُها في شريط الملاحظات. */
+  readonly journey?: readonly MonthJourney[]
   readonly cal?: { readonly q: CalQuery; readonly canWrite?: boolean; readonly items: readonly CalItem[]; readonly platforms: readonly string[] }
 }
 
@@ -137,7 +139,7 @@ function dayItems(items: readonly CalItem[]): string {
 function monthCell(q: CalQuery, day: string, items: readonly CalItem[], cap: number): string {
   const lv = loadLevel(items.length, cap)
   const pfs = [...new Set(items.map((i) => i.platform))]
-  return html`<a class="tap mono" href="${calHref(q, { view: 'day', day })}" aria-label="${'افتح يوم ' + day + '، ' + String(items.length) + ' بند'}">${String(Number(day.slice(8)))}</a>
+  return html`<a class="tap mono" href="${calHref(q, { view: 'day', day })}" aria-label="${'افتح ' + fmtDay(day) + '، ' + String(items.length) + ' بند'}">${String(Number(day.slice(8)))}</a>
     ${lv === null ? '' : raw(statusBadge(lv, String(items.length), LOAD_SAY[lv]))}
     ${pfs.map((p) => html` <span class="chip">${pfSay(p)} ${String(items.filter((i) => i.platform === p).length)}</span>`)}
     ${CAL_STATUSES.map((s) => { const n = items.filter((i) => i.status === s).length; return n === 0 ? '' : raw(statusBadge(CAL_STATUS_TONE[s], String(n), CAL_STATUS_SAY[s])) })}`.value
@@ -187,7 +189,7 @@ export function unifiedCalendar(c: CalBlock): string {
   const nav = html`<div class="row gap-2">${raw(button({ label: '‹ السابق', href: calHref(c.q, { day: span.prev }), size: 'sm', variant: 'quiet' }))}
     ${raw(button({ label: 'التالي ›', href: calHref(c.q, { day: span.next }), size: 'sm', variant: 'quiet' }))}</div>`.value
   if (!any) return nav + calEmpty(c.q, c.canWrite === true)
-  return nav + span.days.map((day) => html`<section class="mt-2" aria-label="${day}"><h3 class="m-0"><a class="tap mono" href="${calHref(c.q, { view: 'day', day })}">${WEEKDAYS[new Date(day + 'T00:00:00Z').getUTCDay()]!} ${day}</a></h3>
+  return nav + span.days.map((day) => html`<section class="mt-2" aria-label="${fmtDay(day)}"><h3 class="m-0"><a class="tap" href="${calHref(c.q, { view: 'day', day })}">${fmtDay(day)}</a></h3>
     ${raw(dayItems(on(day)))}</section>`.value).join('')
 }
 
@@ -203,15 +205,23 @@ export function bulkForm(c: CalBlock, planId: string): string {
     ${raw(button({ label, type: 'submit', variant: 'secondary' }))}</form>`.value
 }
 
+/**
+ * ‏**التقويمُ أوّلًا** (D-474): بعد رأس الصفحة سطرُ الشهر (السابقُ والتالي ورحلةُ الشهرين شاراتٍ)، ثمّ التقويم، ثمّ شريطٌ واحدٌ
+ * ‏مطويٌّ «N ملاحظات قبل الاعتماد · اعرض» يضمّ التحذيراتِ والفرقَ وتنبيهاتِ الرحلة والخططَ المستوردة — `<details>` بلا سكربت.
+ */
 export function monthScreen(d: MonthScreenData): string {
-  const head = pageHead('الخطّة', 'شهر ' + monthLabel(d.period), 'كلّ يوم بشارة حمله، والتحذيرات فوقه، والفرق قبل الاعتماد.')
+  const head = pageHead('الخطّة', 'شهر ' + fmtMonth(d.period), 'كلّ يوم بشارة حمله، وملاحظاتُ ما قبل الاعتماد تحته.')
   const go = (p: string): string => d.cal === undefined ? '/panel/plan/month?p=' + p : calHref(d.cal.q, { view: 'month', period: p })
-  const nav = html`<div class="row gap-2">${raw(button({ label: '‹ ' + d.prev, href: go(d.prev), size: 'sm', variant: 'quiet' }))}
-    ${raw(button({ label: d.next + ' ›', href: go(d.next), size: 'sm', variant: 'quiet' }))}
-    ${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div>`.value
+  const journey = d.journey ?? []
+  const nav = html`<div class="row gap-2">${raw(button({ label: '‹ ' + fmtMonthName(d.prev), href: go(d.prev), size: 'sm', variant: 'quiet' }))}
+    ${raw(button({ label: fmtMonthName(d.next) + ' ›', href: go(d.next), size: 'sm', variant: 'quiet' }))}${raw(journeyPills(journey))}</div>`.value
+  const alerts = journey.flatMap((m) => m.alerts)
+  const notes = (inner: string, n: number): string => html`<details class="mt-3" id="month-notes"><summary>${String(n)} ملاحظات قبل الاعتماد · اعرض</summary>
+    <div class="stack mt-2">${alerts.length === 0 ? '' : html`<ul class="plain stack">${alerts.map((a) => html`<li class="row gap-2">${raw(statusBadge('warn', '!', 'تنبيه'))}<span>${a}</span></li>`)}</ul>`}${raw(inner)}
+    <div class="row">${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div></div></details>`.value
   if (d.planId === null) {
-    return head + nav + card({ title: 'لا خطّة لهذا الشهر', body: html`<p class="hint">ضع ملفّ ${monthLabel(d.period)} (<bdi dir="ltr">${d.period}</bdi>) في «مجلّد الخطّة في Drive»، أو ابدأ خطّة جديدة.</p>
-      <div class="row">${raw(button({ label: 'خطّة جديدة', href: '/panel/plan/new' }))}</div>`.value })
+    return head + nav + card({ title: 'لا خطّة لهذا الشهر', body: html`<p class="hint">ضع ملفّ ${fmtMonth(d.period)} في «مجلّد الخطّة في Drive»، أو ابدأ خطّة جديدة.</p>
+      <div class="row">${raw(button({ label: 'خطّة جديدة', href: '/panel/plan/new' }))}</div>`.value }) + notes('', alerts.length)
   }
   const ids = html`<input type="hidden" name="id" value="${d.planId}"><input type="hidden" name="p" value="${d.period}">`
   const rollback = d.canRollback === true && !d.canApprove
@@ -226,19 +236,17 @@ export function monthScreen(d: MonthScreenData): string {
   const cal = d.cal === undefined ? monthCalendar(d)
     : calFilters(d.cal.q, d.cal.platforms) + calKey() + unifiedCalendar({ ...d.cal, dailyCap: d.dailyCap }) +
       (d.canApprove ? '<div class="mt-2">' + bulkForm({ ...d.cal, dailyCap: d.dailyCap }, d.planId) + '</div>' : '')
-  return head + nav + checksStrip(d.checks) + '<div class="mt-3">' + card({ title: 'التقويم', body: cal }) + '</div>' +
-    (d.diff.length === 0 ? '' : '<div class="mt-3">' + diffCard(d.diff) + '</div>') +
+  const n = d.checks.findings.length + d.diff.length + alerts.length
+  return head + nav + '<div class="mt-3" id="month-cal">' + card({ title: 'التقويم', body: cal }) + '</div>' +
+    notes(checksStrip(d.checks) + diffCard(d.diff), n) +
     '<div class="mt-3">' + card({ title: 'الاعتماد', body: approve.value }) + '</div>'
 }
 
-/** رحلةُ الشهر الحاليّ والقادم في الرئيسيّة: المحطّاتُ الخمس بأعدادها، والتنبيهاتُ فوقها. */
-export function monthJourneyCard(months: readonly MonthJourney[]): string {
-  const alerts = months.flatMap((m) => m.alerts)
-  const body = html`${alerts.length === 0 ? '' : html`<ul class="plain stack">${alerts.map((a) => html`<li class="row gap-2">${raw(statusBadge('warn', '!', 'تنبيه'))}<span>${a}</span></li>`)}</ul>`}
-    ${months.map((m) => html`<div class="row gap-2"><a class="tap" href="/panel/plan/month?p=${m.period}">${monthLabel(m.period)}</a>
+/** ‏رحلةُ الشهرين شاراتٍ في سطر الشهر (D-474): اسمُ الشهر رابطٌ، ثمّ المحطّاتُ الخمس بأعدادها. */
+export function journeyPills(months: readonly MonthJourney[]): string {
+  return months.map((m) => html`<span class="row gap-2"><a class="tap" href="/panel/plan/month?p=${m.period}">${fmtMonth(m.period)}</a>
       ${STATIONS.map((s) => {
         const done = m.reached !== null && STATIONS.indexOf(s) <= STATIONS.indexOf(m.reached)
         return raw(statusBadge(done ? 'ok' : 'idle', String(m.counts[s]), STATION_SAY[s]))
-      })}</div>`)}`
-  return card({ title: 'رحلة الشهرين', body: body.value })
+      })}</span>`.value).join('')
 }

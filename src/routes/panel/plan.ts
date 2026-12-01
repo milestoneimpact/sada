@@ -51,7 +51,8 @@ import { PLAN_NEW_SCRIPT, planNewScreen } from '../ui/planNewView'
 import { taskReadyAlone } from './home'
 import { allows, SPEND_LOCKED, SPEND_ROLE } from '../../lib/access'
 import { seatedIdeaPosts } from '../../lib/plan/seatedWrite'
-import { counted, NOUNS, money, monthLabel } from '../../lib/format'
+import { counted, NOUNS, money } from '../../lib/format'
+import { fmtMonth } from '../../lib/fmtMonth'
 import { platformLabel } from '../../lib/oauth/providers'
 import { estimateLine, estimatePlan, unitCosts } from '../../lib/estimate'
 import { buildEstimateLine, estimateBuild } from '../../lib/buildCost'
@@ -72,7 +73,7 @@ import { approvalLine, isPeriod, localDay, monthJourney, nextPeriod, prevPeriod 
 import { calendarItems, itemsPerDay, monthFacts, readDiff, readImports } from '../../lib/plan/monthStore'
 import { bulkPick, parseCalQuery, spanPeriods } from '../../lib/plan/calendar'
 import { PLATFORM_IDS } from '../../lib/oauth/providers'
-import { importsScreen, monthJourneyCard, monthScreen } from '../ui/planMonthView'
+import { importsScreen, monthScreen } from '../ui/planMonthView'
 import { d1BuildStore, readBuild, running, shownBuild, writeBuild, type PlanBuild } from '../../lib/plan/build'
 import { PLAN_BUILD_SCRIPT, planBuildScreen, planningLine } from '../ui/planBuildView'
 import type { PlanDeps } from '../../lib/plan/job'
@@ -1150,8 +1151,8 @@ plan.get('/panel/plan/month', async (c) => {
   }))
   const calItems = [...own, ...others.flat()]
   const firstBlock = findings.find((f) => f.severity === 'block')
-  const body = monthJourneyCard(facts.map((f) => monthJourney(f, today))) + '<div class="mt-3"></div>' + monthScreen({
-    period, planId: stored?.id ?? null,
+  const body = monthScreen({
+    period, journey: facts.map((f) => monthJourney(f, today)), planId: stored?.id ?? null,
     perDay: stored === null ? {} : await itemsPerDay(c.env.DB, org, stored.id),
     dailyCap: rules.dailyTotalCap,
     checks: stored === null ? { findings, canFix } : { findings, planId: stored.id, canFix, back: period },
@@ -1163,7 +1164,7 @@ plan.get('/panel/plan/month', async (c) => {
     cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
   })
   // ‏وتقويمُ الشهر عرضٌ ثانٍ يُبلَغ من رأس جدول النشر (D-388)، فرافدتُه تعلِّم جدولَ النشر أبًا
-  return page((nonce) => soloPage('صدى — شهر ' + monthLabel(period), { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
+  return page((nonce) => soloPage('صدى — شهر ' + fmtMonth(period), { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('plan')))
 })
 
