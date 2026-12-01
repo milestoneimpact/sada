@@ -24,6 +24,8 @@ import { record } from '../../lib/audit'
 import { loginPage, type PanelFlash } from '../panelView'
 import { say, type ErrorId } from '../../lib/errors/catalog'
 import { recordReject } from '../../lib/forms'
+import { activeOrg, listOrgs } from '../../lib/tenancy'
+import type { Scope } from '../ui/scope'
 import { enqueueAhead } from '../../lib/schedule/job'
 
 /** أسماء أسرار المدمَجين — سرٌّ في البيئة يغلب ما في الجدول. */
@@ -378,4 +380,13 @@ export async function rejectForm(
 ): Promise<void> {
   await recordReject(c.env.DB, { org, path: new URL(c.req.raw.url).pathname, field, id }, c.req.raw)
   await setFlash(c.env, c.req.raw, { kind: 'bad', text: say(id) })
+}
+
+/**
+ * ‏العميلُ النشطُ ومساحاتُ العمل لصفحةٍ مستقلّة (D-482): من `listOrgs` المقصورة على من يراه (D-272) — فلا يظهر في المبدّل
+ * ‏عميلٌ لا يفتحه الزائر. والقراءةُ تفشل فلا مبدّل، ولا تسقط الصفحة.
+ */
+export async function soloScope(db: Env['DB'], record: { readonly org?: string }, next: string): Promise<Scope> {
+  const orgs = await listOrgs(db).catch(() => [])
+  return { orgs, active: activeOrg(record), next }
 }

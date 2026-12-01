@@ -30,7 +30,8 @@ import { record } from '../../lib/audit'
 import { mayDo } from '../../lib/plan/rights'
 import { seesInternals } from '../../lib/access'
 import { html } from '../ui/html'
-import { page, loginResponse, setFlash, takeFlash, guardPost, ownerFacts } from './shared'
+import { page, loginResponse, setFlash, takeFlash, guardPost, ownerFacts, soloScope } from './shared'
+import { titled } from '../ui/scope'
 
 export const reports = new Hono<{ Bindings: Env }>()
 
@@ -127,6 +128,7 @@ reports.get('/panel/report', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
 
+  const scope = await soloScope(c.env.DB, session.record, '/panel/report')
   const reports = await listReports(c.env.DB, activeOrg(session.record))
   const settings = await readSettings(c.env.DB)
   const zone = await ownerZone(c.env.DB, c.req.header('Cookie') ?? null)
@@ -143,8 +145,8 @@ reports.get('/panel/report', async (c) => {
   })
 
   return page((nonce) =>
-    soloPage(`صدى — ${sectionLabel('results')}`, { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, '',
-      buildCommands({ onPanel: false }), soloNav('results'), session.record.role ?? 'owner'),
+    soloPage('صدى — ' + titled(sectionLabel('results'), scope), { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('results', undefined, { scope }), session.record.role ?? 'owner', scope),
   )
 })
 

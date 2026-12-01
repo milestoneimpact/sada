@@ -424,6 +424,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .oc-ch{margin-inline-start:auto; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .oc-fs{display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-4)}
 .oc-f{display:inline-flex; align-items:baseline; gap:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.oc-f button{display:inline-flex; align-items:baseline; gap:var(--s-1); min-height:var(--tap); background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:.2em}
 .oc-f b{font-size:var(--t-h3); line-height:var(--lh-h3); color:var(--ink)}
 .oc-f[data-tone="warn"] b{color:var(--warn)}
 .oc-f[data-tone="bad"] b{color:var(--bad)}

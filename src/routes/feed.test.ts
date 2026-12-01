@@ -49,12 +49,22 @@ const form = (fields: Record<string, string>): FormData => {
 }
 
 describe('جدول النشر (D-386)', () => {
+  it('«?s=failed» شريحةُ الفاشل وحدَه (D-482)', async () => {
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/feed?s=failed', { headers: { Cookie: cookie } }, env)).text()
+    expect(html).toContain('الفاشل')
+    expect(html).not.toContain('المنشور</')
+    expect(html).not.toContain(`${TEXT} الثاني`)
+  })
+
   it('بطاقةٌ لكلّ حال، و«ما سيُنشر» قبل «الآن» قبل «ما نُشر»، والمجدولُ 06:00Z يُقرأ 9:00 ص بالرياض', async () => {
     const { cookie } = await session()
     const res = await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain('<h1>جدول النشر</h1>')
+    // ‏والعنوانُ باسم العميل النشط (D-482)
+    expect(html).toContain('<title>صدى — جدول النشر · منظّمتي</title>')
     // ‏بابُ «منشور جديد» واحدٌ في جدول النشر: رأسُه يحمله، فلا يُكرَّر في رأس الصفحة (D-420)
     expect(html.match(/<summary[^>]*>[^]*?منشور جديد/g)?.length ?? 0).toBeLessThanOrEqual(1)
     expect(html).not.toContain('data-tb-new')

@@ -43,10 +43,12 @@ export const FEED_FILTERS = [
   { key: 'queued', label: 'مجدول' },
   { key: 'published', label: 'نُشر' },
 ] as const
-export type FeedFilter = (typeof FEED_FILTERS)[number]['key']
+/** ‏و`failed` شريحةٌ بلا رقاقة (D-482): تُبلَغ من رقم «فشل» في «كل العملاء»، ولا تزيد صفَّ الرقائق الأربع. */
+export type FeedFilter = (typeof FEED_FILTERS)[number]['key'] | 'failed'
 
 /** ‏`?s=` إلى شريحةٍ معروفة، وما سواها الكلّ. */
 export function parseFeedFilter(q: string | undefined): FeedFilter | null {
+  if (q === 'failed') return 'failed'
   return FEED_FILTERS.find((f) => f.key === q)?.key ?? null
 }
 
@@ -56,6 +58,7 @@ function keep(c: FeedCard, f: FeedFilter): boolean {
   if (c.kind === 'item') return false
   if (f === 'awaiting') return c.status === 'draft'
   if (f === 'queued') return c.status === 'queued'
+  if (f === 'failed') return c.status === 'failed'
   return c.status === 'published'
 }
 

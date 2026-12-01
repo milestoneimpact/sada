@@ -6,6 +6,7 @@ import { escapeHtml } from './escape'
 import { button } from './components/button'
 import { card } from './components/card'
 import { pageHead } from './parts'
+import { whenTag } from './time'
 import { filterBar, pctChange, statTile } from './components/filterbar'
 import { LOGOS } from './logos'
 import { money } from '../../lib/format'
@@ -120,18 +121,23 @@ export function portfolioScreen(rows: readonly PortfolioRow[], orgs: readonly Or
  * **نظرةُ الوكالة** (D-463): بطاقةٌ لكلّ عميلٍ بأرقامها الأربعة دائمًا — الصفرُ يُكتب، فالعميلُ الهادئُ يُرى هادئًا لا ناقصًا —
  * و«افتحه» يبدّل الشركةَ النشطة إلى لوحته بنموذجٍ بلا سكربت (`/panel/orgs/switch`).
  */
-export function agencyScreen(rows: readonly AgencyRow[], active: string): string {
-  const fact = (k: string, n: number, tone: string) =>
-    html`<span class="oc-f"${n > 0 && tone !== '' ? raw(' data-tone="' + tone + '"') : ''}><b class="num">${String(n)}</b>${k}</span>`
+export function agencyScreen(rows: readonly AgencyRow[], active: string, zone: string | null = null, now: Date = new Date()): string {
+  // ‏كلُّ رقمٍ بابٌ إلى جدول نشر عميله مصفًّى (D-482): نموذجُ الانتقال القائم (`/panel/orgs/switch`) بـ`next` — لا مسارَ دخولٍ جديد
+  const fact = (r: AgencyRow, k: string, n: number, tone: string, s: string | null) => {
+    const label = html`<b class="num">${String(n)}</b>${k}`
+    if (s === null) return html`<span class="oc-f"${n > 0 && tone !== '' ? raw(' data-tone="' + tone + '"') : ''}>${label}</span>`
+    return html`<form method="POST" action="/panel/orgs/switch" class="oc-f"${n > 0 && tone !== '' ? raw(' data-tone="' + tone + '"') : ''}><input type="hidden" name="org" value="${r.id}"><input type="hidden" name="next" value="${'/panel/feed?s=' + s}"><button type="submit" class="tap" data-count="${s}" aria-label="${k} عند ${r.name}: ${String(n)}">${label}</button></form>`
+  }
   const sum = (k: 'decide' | 'client' | 'week' | 'failed'): number => rows.reduce((t, r) => t + r[k], 0)
   const cards = byNeed(rows).map((r) => raw(card({
     variant: 'inset', classes: 'oc',
     attrs: 'data-agency="' + escapeHtml(r.id) + '"' + (r.id === active ? ' aria-current="true"' : ''),
     body: html`<div class="oc-h"><b><bdi>${r.name}</bdi></b>${r.demo ? raw('<span class="chip">تجريبي</span>') : ''}${r.id === active ? raw('<span class="chip">الحاليّة</span>') : ''}</div>
-      <div class="oc-fs">${fact('ينتظر قرارك', r.decide, 'warn')}${fact('ينتظر العميل', r.client, '')}${fact('مجدولٌ هذا الأسبوع', r.week, '')}${fact('فشل', r.failed, 'bad')}</div>
+      <div class="oc-fs">${fact(r, 'ينتظر قرارك', r.decide, 'warn', 'awaiting')}${fact(r, 'ينتظر العميل', r.client, '', null)}${fact(r, 'مجدولٌ هذا الأسبوع', r.week, '', 'queued')}${fact(r, 'فشل', r.failed, 'bad', 'failed')}</div>
+      <p class="hint" data-next>${r.next === null ? 'لا منشورَ مجدولًا' : raw(whenTag(r.next, { label: 'التالي:', zone, now }))}</p>
       <form method="POST" action="/panel/orgs/switch"><input type="hidden" name="org" value="${r.id}"><input type="hidden" name="next" value="/panel">${raw(button({ label: 'افتح ' + r.name, variant: r.decide + r.failed > 0 ? 'primary' : 'secondary', size: 'sm', type: 'submit' }))}</form>`.value,
   })))
-  return html`${raw(pageHead('الوكالة', 'كلُّ عملائك', ''))}
+  return html`${raw(pageHead('كل العملاء', 'ما ينتظر وما فشل وما جُدول لكلّ عميل', ''))}
   <div class="kpis">
     ${raw(statTile({ label: 'ينتظر قرارك', value: String(sum('decide')), note: 'مسوّداتٌ عند كلّ العملاء' }))}
     ${raw(statTile({ label: 'ينتظر العميل', value: String(sum('client')), note: 'خططٌ أُرسلت ولم يُردّ عليها' }))}

@@ -303,6 +303,8 @@ export function soloPage(
    * لا بابَ**: صفحةٌ لم تُمرِّر الدورَ لا تَعِد بكتابةٍ لا يملكها الزائر. وجدولُ النشر لا يمرّره: رأسُه يحمل البابَ.
    */
   role?: Role,
+  /** العميلُ النشطُ ومساحاتُ العمل (D-482): مبدّلُه في قائمة الحساب على الهاتف حيث لا رأسَ رافدة. */
+  scope?: Scope,
 ): string {
   // ‏الجسدُ والرافدةُ مرسومان في وحداتٍ لم تُحوَّل بعدُ إلى القالب: يُوثَقان عند الحدّ (D-281)
   const inner = html`<main id="main">${raw(back.at === undefined ? '' : familyTabs(back.at))}${raw(body)}</main>`
@@ -310,8 +312,8 @@ export function soloPage(
     title,
     html`<a class="skip" href="#main">تخطّي إلى المحتوى</a>
        ${rail === undefined
-         ? html`${raw(pageTop(role))}<div class="wrap">${inner}</div>`
-         : html`<div class="app">${raw(rail)}<div class="main">${raw(pageTop(role))}<div class="wrap">${inner}</div></div></div>`}`.value,
+         ? html`${raw(pageTop(role, scope))}<div class="wrap">${inner}</div>`
+         : html`<div class="app">${raw(rail)}<div class="main">${raw(pageTop(role, scope))}<div class="wrap">${inner}</div></div></div>`}`.value,
     nonce,
     script,
     commands === undefined ? {} : { commands },
@@ -337,13 +339,13 @@ export function bell(unread: number | null): string {
  * حقلٍ ومعه `Ctrl K`، ثمّ الإشعاراتُ والحساب. و«منشور جديد ▾» قبلها (D-419): بابُ الكتابة من كلّ صفحةٍ مفردة. **والعنوانُ `h1` أوّلُ ما في المحتوى تحته**: رأسُ الصفحة
  * (`.page-head`) يحمل معه وصفَه وفعلَه، فنقلُه إلى الشريط يفصل العنوانَ عن فعله.
  */
-export function pageTop(role?: Role): string {
+export function pageTop(role?: Role, scope?: Scope): string {
   // ‏D-420: البابُ لمن يكتب وحدَه، وبـ`data-tb-new` يُخفى دون md كرأس اللوحة (D-216): هناك الزرُّ العائم
   const door = role !== undefined && allows(role, 'editor') ? newPostMenu('data-tb-new', 'primary') : ''
   // ‏العلامةُ والرمزُ ثابتان في الشيفرة، وزرُّ الأوامر والقائمةُ من العُدّة: تُوثَق عند الحدّ (D-281)
   return html`<header class="topbar page-top">
     <a class="home glyph tb" href="/panel" aria-label="صدى — الرئيسيّة">${raw(GLYPH_SVG)}</a>
-    <span class="grow"></span>${raw(door)}${raw(commandTrigger())}${raw(bell(null))}${raw(accountMenu())}
+    <span class="grow"></span>${raw(door)}${raw(commandTrigger())}${raw(bell(null))}${raw(accountMenu(scope === undefined ? {} : { scope }))}
   </header>`.value
 }
 

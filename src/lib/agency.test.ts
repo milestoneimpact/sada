@@ -48,6 +48,23 @@ describe('نظرةُ الوكالة (D-463)', () => {
     expect(n).toBe(1)
   })
 
+  it('موعدُ المنشور التالي لكلّ عميل (D-482)', async () => {
+    const rows = await agencyOverview(seed(), NOW)
+    expect(rows.find((r) => r.id === 'org_a')?.next).toBe('2026-12-02 09:00:00')
+    expect(rows.find((r) => r.id === 'org_b')?.next).toBe('2026-12-01 10:00:00')
+  })
+
+  it('لا تذكر عميلًا لا يفتحه الزائر، ولا في أرقامها ولا في روابطها (D-482)', async () => {
+    const { agencyScreen } = await import('../routes/ui/portfolioView')
+    const mine = await runAs({ email: 'e@x.com', role: 'editor', orgs: ['org_a'] }, () => agencyOverview(seed(), NOW))
+    const page = agencyScreen(mine, 'org_a', null, NOW)
+    expect(page).not.toContain('org_b')
+    expect(page).not.toContain('شركة ب')
+    expect(page).toContain('name="next" value="/panel/feed?s=awaiting"')
+    expect(page).toContain('name="next" value="/panel/feed?s=failed"')
+    expect(page).toContain('data-next')
+  })
+
   it('مقصورةٌ على شركات من يراها، والأحوجُ أوّلًا', async () => {
     const db = seed()
     const mine = await runAs({ email: 'v@x.com', role: 'viewer', orgs: ['org_b'] }, () => agencyOverview(db, NOW))
