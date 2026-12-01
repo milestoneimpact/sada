@@ -20,14 +20,16 @@ import { escapeHtml } from './shell'
 import { platformLabel } from '../../lib/oauth/providers'
 import { historyBars } from './chart'
 import { toHijri } from '../../lib/analyze/hijri'
-import { counted, money, num as fmtNum, NOUNS, relativeTime } from '../../lib/format'
+import { counted, fmtMoney, num as fmtNum, localeOf, NOUNS, numIn, relativeTime, type DisplayPrefs } from '../../lib/format'
 import type { PlatformSlice, ReportPost, StoredReport, WeeklyReport } from '../../lib/report/weekly'
 import type { OpenSuggestion } from '../../lib/report/promote'
 import { LOGOS } from './logos'
 import { windowLabel } from '../../lib/metrics/job'
 import { dayMonth, dayRange } from '../../lib/time/zone'
 import { ON_TIME_MINUTES, type SuccessMetrics } from '../../lib/report/success'
-import { html } from './html'
+import { html, raw, type Html } from './html'
+import { button } from './components/button'
+import { card } from './components/card'
 
 
 /** رقمٌ ومعه من كم صفٍّ جُمع — والفراغُ يُقال ولا يُصفَّر. */
@@ -103,15 +105,78 @@ export interface MonthSpend {
   readonly utc: boolean
 }
 
-function monthLine(m: MonthSpend | undefined): string {
+/** ‏**طريقةُ الحساب مطويّةٌ** (D-484): المالكُ يقرأ الأرقام، ومن سأل «كيف؟» فتح. */
+function how(inner: Html): string {
+  return html`<details class="rp-how"><summary>كيف حسبنا</summary>${inner}</details>`.value
+}
+
+/** ‏كلفةُ هذا العميل هذا الشهر (D-484) — من دفتر مساحته وحدَها، بعملة المالك. */
+function clientLine(d: ReportScreenData): string {
+  return d.clientMonthUsd === undefined ? ''
+    : html`<div class="sub">كلفة هذا العميل هذا الشهر: <b>${fmtMoney(d.clientMonthUsd, d.prefs)}</b></div>`.value
+}
+
+/** ‏أسبوعٌ أو شهر، و«احفظ PDF» (D-484). والمبدّلُ رابطان يعملان بلا سكربت؛ والزرُّ وحدَه يحتاجه. */
+function tools(d: ReportScreenData): string {
+  const at = d.period === 'month' ? 'month' : 'week'
+  const a = (k: 'week' | 'month', label: string): Html =>
+    html`<a class="fd-chip" href="${k === 'week' ? '/panel/report' : '/panel/report?p=month'}"${raw(at === k ? ' aria-current="page"' : '')}>${label}</a>`
+  return html`<div class="row rp-tools mb-3"><nav aria-label="المدّة" class="row">${a('week', 'الأسبوع')}${a('month', 'الشهر')}</nav>
+    <span class="grow"></span>${raw(button({ label: 'احفظ PDF', attrs: 'data-print' }))}</div>`.value
+}
+
+/** ‏اسمُ الوكالة أو شعارُها على الورقة المطبوعة وحدَها (D-484). */
+function printBrand(d: ReportScreenData): string {
+  if (d.brand === undefined || (d.brand.name === null && d.brand.logo === null)) return ''
+  const logo = d.brand.logo === null ? '' : html`<img src="${d.brand.logo}" alt="" height="40">`
+  const name = d.brand.name === null ? '' : html`<b>${d.brand.name}</b>`
+  return html`<div class="rp-brand">${logo}${name}</div>`.value
+}
+
+/** ‏سكربتُ «احفظ PDF» — سطرٌ واحد بـ`nonce` القشرة (D-484). */
+export const PRINT_SCRIPT = "document.querySelectorAll('[data-print]').forEach(function(b){b.addEventListener('click',function(){window.print()})})"
+
+/**
+ * ‏**الشهرُ** (D-484): مجموعُ تقارير الأسابيع التي تمسّ شهر `now` (UTC، كما تُحدّ الأسابيع). الأرقامُ الثلاثةُ أوّلًا،
+ * ‏ثمّ أفضلُ منشورٍ بين أوائل الأسابيع بتفاعله، ثمّ كلفةُ العميل.
+ */
+function monthBody(d: ReportScreenData): string {
+  const ym = d.now.toISOString().slice(0, 7)
+  // ‏وأسبوعٌ يعبر حدَّ الشهر يُحسب للشهر الذي ينتهي فيه أو يبدأ
+  const weeks = d.reports.filter((r) => r.body.from.slice(0, 7) === ym || r.body.to.slice(0, 7) === ym).map((r) => r.body)
+  const add = (k: 'impressions' | 'interactions'): number | null => {
+    const v = weeks.map((w) => total(w, k)).filter((x): x is number => x !== null)
+    return v.length === 0 ? null : v.reduce((a, b) => a + b, 0)
+  }
+  const tile = (k: string, v: Html): string => card({ classes: 'tile', body: html`<div class="kv-k">${k}</div><div class="kv-v">${v}</div>`.value })
+  const n = (x: number | null): Html => (x === null ? raw('<span class="kv-none">—</span><span class="kv-un">لم يُقَس بعد</span>') : raw(numIn(x, d.prefs)))
+  const published = weeks.reduce((a, w) => a + w.published, 0)
+  const tops = weeks.map((w) => w.top?.post ?? w.only).filter((x): x is ReportPost => x !== undefined && x !== null)
+  const best = tops.reduce<ReportPost | null>((a, b) => (a === null || (b.interactions ?? 0) > (a.interactions ?? 0) ? b : a), null)
+  const month = new Intl.DateTimeFormat(localeOf(d.prefs), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d.now)
+  const pick = best === null
+    ? html`<p class="hint">لا منشور يُرتَّب بعد هذا الشهر.</p>`
+    : html`<div class="outcome ok"><span class="kv-v">${firstLine(best.text)} ${raw(recordLink(best))}</span></div>`
+  return html`<div class="page-head"><div class="txt">
+      <div class="eyebrow"><span class="ln"></span>تقرير شهريّ</div>
+      <h1>${month}</h1>
+      ${raw(monthLine(d.month, d.prefs))}${raw(clientLine(d))}
+    </div></div>
+    ${raw(card({ classes: 'grid tiles c3 mb-4', attrs: 'data-headline',
+      body: tile('الوصول', n(add('impressions'))) + tile('التفاعل', n(add('interactions'))) + tile('منشورات نُشرت', raw(numIn(published, d.prefs))) }))}
+    ${raw(card({ title: 'أفضل منشور هذا الشهر', body: pick.value +
+      how(html`<p class="hint">الشهرُ مجموعُ تقارير الأسابيع التي تمسّه، والأفضلُ أكثرُ أوائلها تفاعلًا.</p>`) }))}`.value
+}
+
+function monthLine(m: MonthSpend | undefined, p: DisplayPrefs = {}): string {
   if (m === undefined) return ''
   return `<div class="sub">هذا الشهر حتّى اليوم:
-    <a class="tap" href="/panel/settings#c2">${escapeHtml(money(m.total))}</a>${m.utc ? ' بتوقيت الرياض' : ''}${
-      (m.estimated ?? 0) > 0 ? ' · ومقاطع بالتقدير: ' + escapeHtml(money(m.estimated ?? 0)) + ' (تقدير)' : ''}</div>`
+    <a class="tap" href="/panel/settings#c2">${escapeHtml(fmtMoney(m.total, p))}</a>${m.utc ? ' بتوقيت الرياض' : ''}${
+      (m.estimated ?? 0) > 0 ? ' · ومقاطع بالتقدير: ' + escapeHtml(fmtMoney(m.estimated ?? 0, p)) + ' (تقدير)' : ''}</div>`
 }
 
 /** جسدُ تقريرٍ واحد. */
-export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis = ''): string {
+export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis = '', p: DisplayPrefs = {}, extra = ''): string {
   const span = `أسبوع ${escapeHtml(weekOf(r.from, r.to, now))}`
 
   /*
@@ -154,25 +219,25 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
           ${sum('ظهور', lone.impressions, lone.impressions === null ? 0 : 1, 1)}
           ${sum('تفاعل', lone.interactions, lone.interactions === null ? 0 : 1, 1)}
         </div>`}
-        <p class="hint">خرج وحدَه هذا الأسبوع، <b>فلا ترتيب</b>: الترتيب يحتاج منشورَين
-          فأكثر في نافذة واحدة.</p>`
+        ${how(html`<p class="hint">خرج وحدَه هذا الأسبوع، <b>فلا ترتيب</b>: الترتيب يحتاج منشورَين
+          فأكثر في نافذة واحدة.</p>`)}`
       : r.top === null
-      ? `<p class="hint"><b>لا ترتيب في هذا الأسبوع.</b> الترتيب يقع داخل نافذة
-         واحدة، ويحتاج <b>اثنين فأكثر</b> فيها — وواحد وحده ليس ترتيبا.</p>`
+      ? `<p class="hint"><b>لا ترتيب في هذا الأسبوع.</b></p>${how(html`<p class="hint">الترتيب يقع داخل نافذة
+         واحدة، ويحتاج <b>اثنين فأكثر</b> فيها — وواحد وحده ليس ترتيبا.</p>`)}`
       : `<div class="outcome ok">
           <span class="kv-k">الأوّل في نافذة ${escapeHtml(windowLabel(r.top.window))}</span>
           <span class="kv-v">${escapeHtml(r.top.post.text.slice(0, 160))}${
             r.top.post.text.length > 160 ? '…' : ''
           } ${recordLink(r.top.post)}</span>
         </div>
-        <p class="hint">رُتِّب <b>${
+        ${how(html`<p class="hint">رُتِّب <b>${
           r.top.basis === 'rate' ? 'بنسبة التفاعل إلى الظهور' : 'بعدد التفاعل'
-        }</b> بين <b>${escapeHtml(counted(r.top.cohort, NOUNS.post, 'gen'))}</b> في النافذة نفسِها.${
+        }</b> بين <b>${counted(r.top.cohort, NOUNS.post, 'gen')}</b> في النافذة نفسِها.${
           r.top.basis === 'count'
-            ? ' <b>والنسبة لم تُستعمَل</b> لأنّ الظهور ناقص عند بعضهم، ' +
-              'ونسبة على ظهور ناقص تكافئ من لم يُقَس.'
+            ? raw(' <b>والنسبة لم تُستعمَل</b> لأنّ الظهور ناقص عند بعضهم، ' +
+              'ونسبة على ظهور ناقص تكافئ من لم يُقَس.')
             : ''
-        }</p>`
+        }</p>`)}`
 
   const notes = r.notes
     .map((n) => `<div class="outcome warn"><span class="kv-k">ملاحظة</span>
@@ -192,7 +257,7 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
             : `خرج ${escapeHtml(counted(r.published, NOUNS.post))}، قِيس ${
               r.published === 2 ? 'منهما' : 'منها'} <b>${fmtNum(r.measured)}</b>.`
       }</p>
-      ${monthLine(month)}
+      ${monthLine(month, p)}${extra}
     </div>
   </div>
   ${kpis}
@@ -209,7 +274,7 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
       <h2>ما خرج</h2>
       <div class="grow"></div>
       <span class="chip" tabindex="0" data-tip="من سجلّ الكلفة في هذه المدّة وحدها">
-        أُنفق ${escapeHtml(money(r.spendUsd))}</span>
+        أُنفق ${escapeHtml(fmtMoney(r.spendUsd, p))}</span>
     </div>
     ${r.platforms.length === 0 ? '' : `<div class="slices">${r.platforms.map(sliceCard).join('')}</div>`}
     ${r.platforms.length === 0 ? '<p class="hint">لا شيء يُعرَض — ولا أصفار تُختلَق.</p>' : ''}
@@ -217,12 +282,12 @@ export function reportBody(r: WeeklyReport, now: Date, month?: MonthSpend, kpis 
 
   ${notes === '' ? '' : `<div class="card"><h2>ما لا يقوله الرقم وحده</h2>${notes}</div>`}
 
-  <p class="hint m-0 mt-4">
+  ${how(html`<p class="hint m-0">
     كُتب هذا التقرير مرّة ولا تتغيّر أرقامه بعدها.
     ${
-      r.version === 1 ? '' : `<b>نسخة البنية ${r.version}.</b>`
+      r.version === 1 ? '' : html`<b>نسخة البنية ${String(r.version)}.</b>`
     }
-  </p>`
+  </p>`)}`
 }
 
 export interface ReportScreenData {
@@ -235,6 +300,14 @@ export interface ReportScreenData {
   readonly month?: MonthSpend
   /** مقاييسُ النجاح هذا الشهر (D-324) — تُرسَم بعد التقرير حين تُمرَّر. */
   readonly success?: SuccessMetrics
+  /** ‏تفضيلاتُ عرض المساحة (D-484): عملةُ المالك ونظامُ أرقامه. */
+  readonly prefs?: DisplayPrefs
+  /** ‏أسبوعٌ أو شهر (D-484) — `?p=month`. */
+  readonly period?: 'week' | 'month'
+  /** ‏كلفةُ هذا العميل هذا الشهر من دفتر مساحته (D-484). */
+  readonly clientMonthUsd?: number
+  /** ‏هويّةُ الوكالة على الورقة المطبوعة (D-478 · D-484). */
+  readonly brand?: { readonly name: string | null; readonly logo: string | null }
 }
 
 /** نسبةٌ صحيحة بعلامتها — والمقامُ الصفرُ لا يصل هنا. */
@@ -247,7 +320,7 @@ function pct(n: number, of: number): string {
  * ‏التقرير: اعتمادٌ بلا تعديل (≥ ‏60٪)، ونُشر في موعده بلا تدخّل (‏100٪)، وكلفةُ المنشور الكاملة. كانت معرَّفةً في الخطّة ولا
  * ‏تُرى في المنتج. **وما لا مقامَ له «لم يُقَس»** بسببه، لا ‏0٪ يُقرأ فشلًا (سنّةُ هذه الشاشة).
  */
-export function successCard(m: SuccessMetrics): string {
+export function successCard(m: SuccessMetrics, p: DisplayPrefs = {}): string {
   const tile = (k: string, v: string, note: string) =>
     html`<div class="card tile"><div class="kv-k">${k}</div><div class="kv-v">${v}</div><div class="note">${note}</div></div>`
   const none = 'لم يُقَس'
@@ -263,10 +336,10 @@ export function successCard(m: SuccessMetrics): string {
         ' دقيقة منه بلا محاولة فاشلة قبله، والفاشل والعالق من المقام. الهدف 100٪.')
   const cost = m.cost.posts === 0
     ? tile('كلفة المنشور', none, 'لم يُنشر شيء هذا الشهر، فلا قسمة.')
-    : tile('كلفة المنشور', money(m.cost.direct / m.cost.posts),
+    : tile('كلفة المنشور', fmtMoney(m.cost.direct / m.cost.posts, p),
       // ‏والعددُ بعربيّةٍ صحيحة (D-177): «متوسّط 9 منشورات» لا «9 منشورًا»
       'متوسّط ' + counted(m.cost.posts, NOUNS.post, 'gen') +
-        ': الكتابة والصورة والنشر والقياس. ومع كلّ ما أُنفق هذا الشهر ' + money(m.cost.all / m.cost.posts) + ' لكلّ منشور.')
+        ': الكتابة والصورة والنشر والقياس. ومع كلّ ما أُنفق هذا الشهر ' + fmtMoney(m.cost.all / m.cost.posts, p) + ' لكلّ منشور.')
   return html`<section class="mb-4" id="success" aria-labelledby="success-h">
     <div class="card">
       <div class="card-head"><h2 id="success-h">مقاييس النجاح هذا الشهر</h2></div>
@@ -277,11 +350,11 @@ export function successCard(m: SuccessMetrics): string {
 }
 
 /** بطاقةُ توصيةٍ — **ومعها المبلغُ ومصدرُه، وزرّان لا زرُّ إنفاق.** */
-function suggestionCard(s: OpenSuggestion): string {
+function suggestionCard(s: OpenSuggestion, p: DisplayPrefs = {}): string {
   return `<div class="card mb-3">
     <div class="card-head">
       <div class="plat-logo">${LOGOS[s.platform] ?? ''}</div>
-      <h2>${escapeHtml(money(s.budgetUsd))}</h2>
+      <h2>${escapeHtml(fmtMoney(s.budgetUsd, p))}</h2>
       <div class="grow"></div>
       <span class="ago">اقتُرح ${escapeHtml(relativeTime(s.createdAt))}</span>
     </div>
@@ -331,7 +404,7 @@ function delta(cur: number | null, prev: number | null, hasPrev: boolean): strin
  * لا تكرّر فرقَ البلاطات ولا عددَ ما خرج (الرأسُ يقوله، D-235)، **ولا تقول ما لم يُقَس**: منصّةٌ بلا قياسٍ لا تُعَدّ،
  * وكلفةُ التفاعل لا تُحسب بلا إنفاقٍ وتفاعل. و`null` إن لم يبقَ ما يُقال.
  */
-export function weekSentence(cur: WeeklyReport): string | null {
+export function weekSentence(cur: WeeklyReport, p: DisplayPrefs = {}): string | null {
   if (cur.published === 0) return null
   const measured = cur.platforms.filter((p) => p.impressions !== null && p.impressions > 0)
   const imp = total(cur, 'impressions'), act = total(cur, 'interactions')
@@ -344,23 +417,24 @@ export function weekSentence(cur: WeeklyReport): string | null {
       : `أكثرُ الظهور من ${platformLabel(lead.platform)} (${share}٪)`)
   }
   if (act !== null && act > 0 && cur.spendUsd > 0) {
-    parts.push(`وكلّف التفاعلُ الواحد نحو ${money(cur.spendUsd / act)}`)
+    parts.push(`وكلّف التفاعلُ الواحد نحو ${fmtMoney(cur.spendUsd / act, p)}`)
   }
   if (parts.length === 0) return null
   return `<p class="lede m-0 mb-4">${escapeHtml(parts.join('، '))}.</p>`
 }
 
-export function weekKpis(cur: WeeklyReport, prev: WeeklyReport | null): string {
+export function weekKpis(cur: WeeklyReport, prev: WeeklyReport | null, p: DisplayPrefs = {}): string {
   const tile = (k: string, v: string, note: string): string =>
     `<div class="card tile"><div class="kv-k">${k}</div><div class="kv-v">${v}</div><div class="note">${escapeHtml(note)}</div></div>`
   // ‏وما لم يُقَس لا يُرسَم بذهب العرض: سطرٌ هادئ بحبر ثالث (SPEC-v1 §6.4)
-  const num = (n: number | null): string => (n === null ? '<span class="kv-none">—</span><span class="kv-un">لم يُقَس بعد</span>' : fmtNum(n))
+  const num = (n: number | null): string => (n === null ? '<span class="kv-none">—</span><span class="kv-un">لم يُقَس بعد</span>' : numIn(n, p))
   const imp = total(cur, 'impressions'), act = total(cur, 'interactions')
-  return `<div class="card grid tiles c3 mb-4">
-    ${tile('الظهور', num(imp), delta(imp, prev === null ? null : total(prev, 'impressions'), prev !== null))}
+  // ‏**ثلاثةُ أرقامٍ أوّلًا** (D-484): الوصولُ والتفاعلُ وما نُشر — والإنفاقُ في «ما خرج» وفي سطر الكلفة
+  return `<div class="card grid tiles c3 mb-4" data-headline>
+    ${tile('الوصول', num(imp), delta(imp, prev === null ? null : total(prev, 'impressions'), prev !== null))}
     ${tile('التفاعل', num(act), delta(act, prev === null ? null : total(prev, 'interactions'), prev !== null))}
-    ${tile('الإنفاق', escapeHtml(money(cur.spendUsd)), delta(cur.spendUsd, prev?.spendUsd ?? null, prev !== null))}
-  </div>${weekSentence(cur) ?? ''}`
+    ${tile('منشورات نُشرت', numIn(cur.published, p), delta(cur.published, prev?.published ?? null, prev !== null))}
+  </div>${weekSentence(cur, p) ?? ''}`
 }
 
 /** التقريرُ الذي قبله في القائمة (الأحدثُ أوّلًا) — و`null` إن لم يكن، أو لم يُعرف موضعُه. */
@@ -381,7 +455,9 @@ export function reportScreen(d: ReportScreenData): string {
           ${monthLine(d.month)}
         </div></div>`
       // ‏والأسبوعُ الذي قبله التقريرُ التالي في القائمة (الأحدثُ أوّلًا) — لا استعلامَ جديد
-      : reportBody(d.current.body, d.now, d.month, weekKpis(d.current.body, previousOf(d.reports, d.current.id)))
+      : d.period === 'month'
+        ? monthBody(d)
+        : reportBody(d.current.body, d.now, d.month, weekKpis(d.current.body, previousOf(d.reports, d.current.id), d.prefs), d.prefs, clientLine(d))
 
   const promo =
     d.promoCapUsd <= 0
@@ -397,13 +473,13 @@ export function reportScreen(d: ReportScreenData): string {
         ? `<div class="card">
             <h2>توصية الترويج</h2>
             <p class="hint">لا توصية تنتظر. والسقف الموضوع
-              <b>${escapeHtml(money(d.promoCapUsd))}</b> أسبوعيّا، ولا يُنفَق منه
+              <b>${escapeHtml(fmtMoney(d.promoCapUsd, d.prefs))}</b> أسبوعيّا، ولا يُنفَق منه
               شيء بلا قبولك.</p>
           </div>`
         : `<div class="card">
             <div class="card-head"><h2>توصية الترويج</h2><div class="grow"></div>
               <span class="chip">${d.suggestions.length} تنتظر بتّك</span></div>
-            ${d.suggestions.map(suggestionCard).join('')}
+            ${d.suggestions.map((x) => suggestionCard(x, d.prefs)).join('')}
           </div>`
 
   const past =
@@ -427,13 +503,13 @@ export function reportScreen(d: ReportScreenData): string {
                   )}">${escapeHtml(weekOf(r.body.from, r.body.to, d.now))}</a></td>
                   <td data-label="خرج">${r.body.published}</td>
                   <td data-label="قِيس">${fmtNum(r.body.measured)}</td>
-                  <td data-label="أُنفق">${escapeHtml(money(r.body.spendUsd))}</td>
+                  <td data-label="أُنفق">${escapeHtml(fmtMoney(r.body.spendUsd, d.prefs))}</td>
                 </tr>`,
               )
               .join('')}</tbody></table></div>
         </div>`
 
   // ‏ومقاييسُ النجاح بعد التقرير وقبل التوصية (D-324): جوابُ «أينجح صدى؟» تحت جواب «ماذا جلب الأسبوع؟»
-  const success = d.success === undefined ? '' : successCard(d.success)
-  return `${head}${success}${promo}${past}`
+  const success = d.success === undefined ? '' : successCard(d.success, d.prefs)
+  return `${printBrand(d)}${tools(d)}${head}${success}${promo}${past}`
 }

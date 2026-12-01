@@ -298,7 +298,8 @@ describe('مقاييس النجاح (D-324)', () => {
     expect(card).toContain('50٪')
     expect(card).toContain('1 من 2')
     expect(card).toContain('100٪')
-    expect(card).toContain('0.035$')
+    // ‏بعملة المالك (D-484): 0.035$ × 3.75
+    expect(card).toMatch(/0\.131\sر\.س\./)
   })
 })
 

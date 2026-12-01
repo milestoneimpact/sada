@@ -22,6 +22,7 @@ import type { Db } from '../tokens'
 import { changedRows } from '../dbResult'
 import type { ReportPost } from './weekly'
 import { windowLabel, type WindowName } from '../metrics/job'
+import { fmtMoney } from '../format'
 
 /**
  * كم منشورا في النافذة يلزم قبل أن يُقال «هذا فوق المعتاد».
@@ -101,8 +102,8 @@ export function pick(posts: readonly ReportPost[], capUsd: number): PromoteOutco
         budgetUsd,
         reason:
           `تفاعلُه ${best.interactions} — ${times}× وسيط نافذة ${windowLabel(window)} ` +
-          `(${cohort.length} منشورات). والمبلغ ${budgetUsd}$ نصف سقف وضعتَه ` +
-          `(${money(capUsd)}$)، ولا يُنفَق حتّى تقبله.`,
+          `(${cohort.length} منشورات). والمبلغ ${fmtMoney(budgetUsd)} نصف سقف وضعتَه ` +
+          `(${fmtMoney(money(capUsd))})، ولا يُنفَق حتّى تقبله.`,
       },
     }
   }

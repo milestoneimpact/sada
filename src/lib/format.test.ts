@@ -136,3 +136,28 @@ describe('foldArabic', () => {
     expect(searchAssets(assets, 'غائب', false)).toHaveLength(0)
   })
 })
+
+describe('fmtMoney — المبلغُ بعملة المالك (D-484)', () => {
+  it('0.023$ بالريال: «ر.س.» بثلاث منازل، ولا «$»', async () => {
+    const { fmtMoney } = await import('./format')
+    const s = fmtMoney(0.023, { currency: 'SAR' })
+    expect(s).toContain('ر.س')
+    expect(s).toMatch(/0\.086/)
+    expect(s).not.toContain('$')
+  })
+  it('وما فوق الواحد بمنزلتين، والدولارُ لمن اختاره بلا تحويل', async () => {
+    const { fmtMoney } = await import('./format')
+    expect(fmtMoney(2, { currency: 'SAR' })).toMatch(/7\.50/)
+    expect(fmtMoney(2, { currency: 'USD' })).toMatch(/2\.00/)
+  })
+  it('والأرقامُ العربيّة المشرقيّة حين تُختار', async () => {
+    const { fmtMoney, numIn } = await import('./format')
+    expect(fmtMoney(0.023, { currency: 'SAR', numerals: 'arab' })).toMatch(/[٠-٩]/)
+    expect(fmtMoney(0.023, { currency: 'SAR', numerals: 'arab' })).not.toMatch(/[0-9]/)
+    expect(numIn(1200, { numerals: 'arab' })).toBe('١٬٢٠٠')
+    expect(numIn(1200)).toBe('1,200')
+  })
+  it('وmoney/moneyDigits تبقى بالدولار للدفتر والسجلّات', () => {
+    expect(moneyDigits(0.023)).toBe('0.023$')
+  })
+})

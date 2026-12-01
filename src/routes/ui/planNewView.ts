@@ -28,7 +28,10 @@ import { html, raw, type Html } from './html'
 import { pageHead } from './parts'
 import { planWays } from './planPackageView'
 import { LOGOS } from './logos'
-import { AR_LATN, money, num } from '../../lib/format'
+import { AR_LATN, fmtMoney, num } from '../../lib/format'
+
+/** ‏تقديرُ الكلفة للمالك بالريال (D-484) — والدفترُ بالدولار. */
+const money = (n: number): string => fmtMoney(n)
 import { platformLabel } from '../../lib/oauth/providers'
 import { panelHref } from '../../lib/nav/panes'
 import { UPLOAD_EXTENSIONS } from '../../lib/sources/ingest'
@@ -360,7 +363,7 @@ export const PLAN_NEW_SCRIPT = `(function(){
   prev.addEventListener('click',function(){show(at-1,true);});
   next.addEventListener('click',function(){show(at+1,true);});
   bar.forEach(function(b){b.addEventListener('click',function(){show(Number(b.getAttribute('data-to')),true);});});
-  function money(n){return '$'+(n<1?n.toFixed(3):n.toFixed(2));}
+  function money(n){var v=n*3.75;return new Intl.NumberFormat('ar-SA',{style:'currency',currency:'SAR',numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:v<1?3:2}).format(v);}
   function upd(){
     var span=f.querySelector('input[name="span"]:checked'), weeks=span?Number(span.getAttribute('data-weeks'))||1:4;
     var per=0, names=[];

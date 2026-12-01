@@ -111,4 +111,16 @@ export const PAGES = `/* ══ شاشةُ المنصّة ═══════�
 .auth footer{border:0; justify-content:center}
 .note{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); margin-top:var(--s-2)}
 
+
+/* ── التقرير للعميل (D-484) ── أرقامٌ ثلاثةٌ أوّلًا، و«كيف حسبنا» مطويّة، والهويّةُ على الورق وحدَه. */
+.rp-how{margin-top:var(--s-3)}
+.rp-how>summary{cursor:pointer; min-height:var(--tap); display:flex; align-items:center; color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
+.rp-brand{display:none}
+@media print{
+  .rp-tools,.rp-tools *{display:none!important}
+  .rp-brand{display:flex; align-items:center; gap:var(--s-3); margin-bottom:var(--s-4)}
+  .rp-how{display:block}
+  .rp-how>summary{display:none}
+  .rp-how>*{display:block!important}
+}
 `

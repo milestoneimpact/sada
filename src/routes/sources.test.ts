@@ -191,6 +191,7 @@ describe('نفدت الحصّةُ المجّانيّة — والقرارُ لل
     for (const v of ['none', 'infographic', 'illustration']) expect(html).toContain(`name="image_style" value="${v}"`)
     expect(html).toContain('بقي 173 اليوم')
     expect(html).toContain('بقي 7 اليوم، ثمّ')
-    expect(html).toContain('0.015$')
+    // ‏بعملة المالك (D-484): 0.015$ × 3.75
+    expect(html).toMatch(/0\.056\sر\.س\./)
   })
 })

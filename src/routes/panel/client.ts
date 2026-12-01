@@ -22,7 +22,7 @@ import { inviteMail } from '../../lib/mail/invite'
 import { clearSetting, isOrgKey, ORG_KEYS, readSettings, readSettingsBoth, writeSetting } from '../../lib/settings'
 import { pivot, readCols, readDimension, readMeasure, toCsv } from '../../lib/pivot'
 import { loadFacts } from '../../lib/pivotStore'
-import { activeOrg, listOrgs, OWNER_ORG } from '../../lib/tenancy'
+import { activeOrg, listOrgs, OWNER_ORG, readDisplayPrefs } from '../../lib/tenancy'
 import { loadSession } from '../../lib/session'
 import { waiting } from '../../lib/platform/timeline'
 import { ownerZone } from '../../lib/time/ownerZone'
@@ -303,15 +303,16 @@ client.get('/panel/client/report', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
   const org = activeOrg(session.record)
-  const [orgRow, zone] = await Promise.all([
+  const [orgRow, zone, prefs] = await Promise.all([
     c.env.DB.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>().catch(() => null),
     ownerZone(c.env.DB, c.req.header('Cookie') ?? null),
+    readDisplayPrefs(c.env.DB, org),
   ])
   const report = await monthlyReport(c.env.DB, org, monthOf(c.req.query('month'), new Date(), zone), zone)
   const flash = await takeFlash(c.env, c.req.raw)
   return page((nonce) =>
     soloPage(`صدى — تقرير ${report.month}`, { href: '/panel/client', label: 'رحلة العميل' },
-      injectCsrf(monthlyScreen(report, orgRow?.name ?? 'منظّمتي', flash), session.record.csrf), nonce, MONTHLY_SCRIPT,
+      injectCsrf(monthlyScreen(report, orgRow?.name ?? 'منظّمتي', flash, prefs), session.record.csrf), nonce, MONTHLY_SCRIPT,
       buildCommands({ onPanel: false }), soloNav('results'), session.record.role ?? 'owner'),
   )
 })

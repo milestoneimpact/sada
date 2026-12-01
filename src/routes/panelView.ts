@@ -936,6 +936,8 @@ function brandCard(o: NonNullable<ShellData['orgs']>[number] | undefined): strin
       ${raw(field({ id: 'brand-name', label: 'اسمُ الوكالة', control: html`<input id="brand-name" type="text" name="brand_name" maxlength="80" autocomplete="organization" value="${o.brandName ?? ''}">`.value }))}
       ${raw(field({ id: 'brand-logo', label: 'رابطُ الشعار', hint: 'عنوانٌ يبدأ بـ https.', control: html`<input id="brand-logo" type="url" name="brand_logo_url" dir="ltr" maxlength="500" value="${o.brandLogoUrl ?? ''}">`.value }))}
       ${raw(field({ id: 'brand-wa', label: 'واتساب الوكالة', hint: 'رقمٌ دوليّ — يظهر به «راسلنا على واتساب» للعميل.', control: html`<input id="brand-wa" type="text" name="brand_whatsapp" dir="ltr" inputmode="tel" maxlength="20" value="${o.brandWhatsapp ?? ''}">`.value }))}
+      ${raw(field({ id: 'disp-cur', label: 'عملةُ العرض', hint: 'ما تراه في التقرير وشارات الكلفة. الدفترُ يبقى بالدولار.', control: html`<select id="disp-cur" name="currency"><option value="SAR"${o.prefs?.currency === 'USD' ? '' : ' selected'}>ريال سعوديّ</option><option value="USD"${o.prefs?.currency === 'USD' ? ' selected' : ''}>دولار</option></select>`.value }))}
+      ${raw(field({ id: 'disp-num', label: 'الأرقام في التقرير', control: html`<select id="disp-num" name="numerals"><option value="latn"${o.prefs?.numerals === 'arab' ? '' : ' selected'}>غربيّة (123)</option><option value="arab"${o.prefs?.numerals === 'arab' ? ' selected' : ''}>عربيّة مشرقيّة</option></select>`.value }))}
       ${raw(button({ label: 'احفظ الهويّة', variant: 'primary', type: 'submit' }))}
     </form>`.value }))}</div>`.value
 }

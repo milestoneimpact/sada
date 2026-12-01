@@ -5,20 +5,20 @@
  */
 import { Hono } from 'hono'
 import type { Env } from '../../env'
-import { spendThisMonth } from '../../lib/ai/spend'
+import { orgSpendThisMonth, spendThisMonth } from '../../lib/ai/spend'
 import { decide } from '../../lib/draft/store'
 import { soloNav } from '../ui/rail'
 import { buildCommands, sectionLabel } from '../ui/command'
 import { readJourney } from '../../lib/journey'
 import { journeyBody } from '../ui/journeyView'
 import { readSettings } from '../../lib/settings'
-import { activeOrg } from '../../lib/tenancy'
+import { activeOrg, listOrgs, readDisplayPrefs, safeLogoUrl } from '../../lib/tenancy'
 import { loadSession } from '../../lib/session'
 import { ownerZone } from '../../lib/time/ownerZone'
 import { listReports, readReport } from '../../lib/report/weekly'
 import { successThisMonth } from '../../lib/report/success'
 import { decide as decidePromotion, openSuggestions } from '../../lib/report/promote'
-import { reportScreen } from '../ui/reportView'
+import { PRINT_SCRIPT, reportScreen, type ReportScreenData } from '../ui/reportView'
 import { ownerRows, TASKS_LATER, TASKS_PAGE } from '../../lib/owner'
 import { gatesScreen, laterScreen, laterTitle, tasksScreen } from '../ui/tasksView'
 import { vitalsSummary } from '../../lib/vitals'
@@ -142,10 +142,13 @@ reports.get('/panel/report', async (c) => {
     month: await spendThisMonth(c.env.DB, zone, new Date()),
     // ‏ومقاييسُ النجاح هذا الشهر (D-324) — والقراءةُ تفشل فتسكت البطاقةُ ولا تسقط الصفحة
     ...(await successOrNothing(c.env.DB, activeOrg(session.record), zone)),
+    // ‏أسبوعٌ أو شهر، وعملةُ المالك، وكلفةُ العميل، وهويّةُ الورقة (D-484)
+    ...(await ownerView(c.env.DB, activeOrg(session.record), zone)),
+    period: c.req.query('p') === 'month' ? 'month' : 'week',
   })
 
   return page((nonce) =>
-    soloPage('صدى — ' + titled(sectionLabel('results'), scope), { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, '',
+    soloPage('صدى — ' + titled(sectionLabel('results'), scope), { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, PRINT_SCRIPT,
       buildCommands({ onPanel: false }), soloNav('results', undefined, { scope }), session.record.role ?? 'owner', scope),
   )
 })
@@ -199,13 +202,23 @@ reports.get('/panel/report/:week', async (c) => {
     now: new Date(),
     month: await spendThisMonth(c.env.DB, zone, new Date()),
     ...(await successOrNothing(c.env.DB, activeOrg(session.record), zone)),
+    ...(await ownerView(c.env.DB, activeOrg(session.record), zone)),
   })
 
   return page((nonce) =>
-    soloPage(`صدى — تقرير ${stored.id}`, { href: '/panel/report', label: sectionLabel('results') }, injectCsrf(body, session.record.csrf), nonce, '',
+    soloPage(`صدى — تقرير ${stored.id}`, { href: '/panel/report', label: sectionLabel('results') }, injectCsrf(body, session.record.csrf), nonce, PRINT_SCRIPT,
       buildCommands({ onPanel: false }), soloNav('results')),
   )
 })
+
+/** ‏ما يُعرَض للمالك بعملته (D-484): التفضيلات، وكلفةُ العميل هذا الشهر، وهويّةُ الوكالة للطباعة. */
+async function ownerView(db: Env['DB'], org: string, zone: string | null): Promise<Pick<ReportScreenData, 'prefs' | 'clientMonthUsd' | 'brand'>> {
+  const [prefs, clientMonthUsd, orgs] = await Promise.all([
+    readDisplayPrefs(db, org), orgSpendThisMonth(db, org, zone, new Date()), listOrgs(db).catch(() => []),
+  ])
+  const o = orgs.find((x) => x.id === org)
+  return { prefs, clientMonthUsd, brand: { name: o?.brandName ?? null, logo: safeLogoUrl(o?.brandLogoUrl) } }
+}
 
 /** مقاييسُ النجاح هذا الشهر (D-324) — أو لا شيء إن فشلت القراءة: البطاقةُ تسكت والتقريرُ يُقرأ. */
 async function successOrNothing(db: Env['DB'], org: string, zone: string | null): Promise<{ success?: Awaited<ReturnType<typeof successThisMonth>> }> {

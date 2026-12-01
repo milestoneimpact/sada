@@ -156,3 +156,25 @@ describe('لغةُ المطوّر خارج شاشات المالك (D-472)', () 
     expect(tasks).toContain('href="/panel/tasks/later"')
   })
 })
+
+describe('لا «$» فيما يراه المالك (D-484)', () => {
+  it('التقريرُ وشارتا الكلفة في «منشورات جديدة» وجدول النشر بلا «$»', async () => {
+    const { reportScreen } = await import('./routes/ui/reportView')
+    const { newScreen } = await import('./routes/ui/newView')
+    const { feedScreen } = await import('./routes/ui/feedView')
+    const now = new Date('2026-09-06T09:00:00Z')
+    const post = { id: 'a', platform: 'x', text: 'افتتحنا فرعنا الجديد', publishedAt: '2026-09-02 10:00:00', window: '24h', impressions: 900, interactions: 30 } as const
+    const body = summarize([post, { ...post, id: 'b', interactions: 10 }], new Date('2026-08-31T00:00:00Z'), new Date('2026-09-07T00:00:00Z'), 0.42)
+    const stored = { id: '2026-08-31', from: body.from, to: body.to, createdAt: '2026-09-06 04:00:00', body }
+    const base = {
+      reports: [stored], current: stored, promoCapUsd: 20, now, month: { total: 1.2, utc: false }, clientMonthUsd: 0.5,
+      success: { clean: { n: 1, of: 2 }, onTime: { n: 1, of: 1 }, cost: { posts: 2, direct: 0.1, all: 0.4 }, utc: false },
+      suggestions: [{ postId: 'a', platform: 'x', text: 'نصّ', budgetUsd: 10, currency: 'USD', reason: 'لأنّه', createdAt: '2026-09-06 04:00:00' }],
+    } as const
+    for (const period of ['week', 'month'] as const) expect(reportScreen({ ...base, period })).not.toContain('$')
+    expect(newScreen({ hasPackage: true })).not.toContain('$')
+    const feed = feedScreen({ model: { upcoming: [], past: [], counts: { published: 0, queued: 0, awaiting: 0, writing: 0 }, plan: null, awaitingIds: [],
+      window: { from: '2026-09-01', to: '2026-09-30', older: null } } as never, zone: null, now, role: 'owner' })
+    expect(feed).not.toContain('$')
+  })
+})

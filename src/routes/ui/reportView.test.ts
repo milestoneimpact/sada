@@ -114,14 +114,14 @@ describe('هذا الشهر تحت الرأس (ر-10)', () => {
       reports: [], current: stored('2026-09-21', FROM, TO, []), suggestions: [],
       promoCapUsd: 0, now: NOW, month: { total: 0.39, utc: false },
     })
-    expect(html).toMatch(/<div class="sub">هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u20660\.390\$\u2069<\/a><\/div>/)
+    expect(html).toMatch(/<div class="sub">هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u200f?1\.46\sر\.س\.\u200f?<\/a><\/div>/)
   })
 
   it('ويُرسَم ولو لم يُكتب تقرير بعد، ويقول «بتوقيت الرياض» حين غابت منطقة المالك (D-201)', () => {
     const html = reportScreen({
       reports: [], current: null, suggestions: [], promoCapUsd: 0, now: NOW, month: { total: 0, utc: true },
     })
-    expect(html).toContain('href="/panel/settings#c2">⁦0.00$⁩</a> بتوقيت الرياض')
+    expect(html).toMatch(/href="\/panel\/settings#c2">\u200f?0\.00\sر\.س\.\u200f?<\/a> بتوقيت الرياض/)
   })
 })
 
@@ -172,7 +172,7 @@ describe('ثلاثة أرقام بفرقها في رأس «النتائج» (D-2
   it('الظهور والتفاعل والإنفاق بفرقها عن الأسبوع الذي قبله، كلمةً لا لونًا', async () => {
     const { weekKpis } = await import('./reportView')
     const html = weekKpis(week(1200, 30, 1.5), week(1000, 40, 1.5))
-    expect(html).toContain('<div class="kv-k">الظهور</div><div class="kv-v">1,200</div><div class="note">أكثر بـ20٪ من الأسبوع الماضي</div>')
+    expect(html).toContain('<div class="kv-k">الوصول</div><div class="kv-v">1,200</div><div class="note">أكثر بـ20٪ من الأسبوع الماضي</div>')
     expect(html).toContain('أقلّ بـ25٪ من الأسبوع الماضي')
     expect(html).toContain('كالأسبوع الماضي')
   })
@@ -187,7 +187,7 @@ describe('ثلاثة أرقام بفرقها في رأس «النتائج» (D-2
 
   it('وجملةٌ تقرأ الأرقام: من أين الظهور وبكم التفاعل — ولا تقول ما لم يُقَس (EASE-PLAN هـ)', async () => {
     const { weekSentence } = await import('./reportView')
-    expect(weekSentence(week(1200, 30, 1.5))).toBe('<p class="lede m-0 mb-4">الظهورُ كلُّه من X، وكلّف التفاعلُ الواحد نحو \u20660.050$\u2069.</p>')
+    expect(weekSentence(week(1200, 30, 1.5))).toBe('<p class="lede m-0 mb-4">الظهورُ كلُّه من X، وكلّف التفاعلُ الواحد نحو \u200f0.188\u00a0ر.س.\u200f.</p>')
     const two = {
       ...(week(0, 0, 0) as object), spendUsd: 0,
       platforms: [
@@ -208,5 +208,58 @@ describe('ثلاثة أرقام بفرقها في رأس «النتائج» (D-2
     ] as never as StoredReport[]
     const html = reportScreen({ reports, current: reports[0]!, suggestions: [], promoCapUsd: 0, now: new Date('2026-10-13T08:00:00Z') })
     expect(html).toContain('أكثر بـ100٪ من الأسبوع الماضي')
+  })
+})
+
+describe('تقريرٌ يُسلَّم للعميل (D-484)', () => {
+  const s1 = stored('2026-09-21', FROM, TO, [post('a', '24h', 900, 30), post('b', '24h', 400, 9)])
+  const base = { reports: [s1], current: s1, suggestions: [], promoCapUsd: 0, now: NOW } as const
+
+  it('ثلاثةُ أرقامٍ أوّلًا: الوصول والتفاعل وما نُشر — قبل أفضل منشور', () => {
+    const html = reportScreen(base)
+    const head = html.indexOf('data-headline')
+    expect(head).toBeGreaterThan(-1)
+    expect(head).toBeLessThan(html.indexOf('الأفضل داخل نافذته'))
+    const tiles = html.slice(head, html.indexOf('</div>\n  </div>', head) + 1)
+    expect(tiles.indexOf('الوصول')).toBeLessThan(tiles.indexOf('التفاعل'))
+    expect(tiles).toContain('منشورات نُشرت')
+    // ‏وأفضلُ منشورٍ بنصّه الحقيقيّ
+    expect(html).toContain('السطر الأوّل من a')
+  })
+
+  it('وطريقةُ الحساب داخل <details> «كيف حسبنا»', () => {
+    const html = reportScreen(base)
+    const at = html.indexOf('رُتِّب')
+    const open = html.lastIndexOf('<details class="rp-how"><summary>كيف حسبنا</summary>', at)
+    expect(open).toBeGreaterThan(-1)
+    expect(html.indexOf('</details>', open)).toBeGreaterThan(at)
+    expect(html.indexOf('كُتب هذا التقرير مرّة')).toBeGreaterThan(html.lastIndexOf('<summary>كيف حسبنا</summary>', html.indexOf('كُتب هذا التقرير مرّة')))
+  })
+
+  it('ومبدّلُ أسبوعٍ/شهر، والشهرُ يجمع، وكلفةُ العميل بعملته', () => {
+    const week = reportScreen({ ...base, clientMonthUsd: 2 })
+    expect(week).toContain('href="/panel/report?p=month"')
+    expect(week).toMatch(/كلفة هذا العميل هذا الشهر: <b>\u200f?7\.50\sر\.س\./)
+    const month = reportScreen({ ...base, period: 'month', now: new Date('2026-09-25T09:00:00Z') })
+    expect(month).toContain('تقرير شهريّ')
+    expect(month).toContain('<a class="fd-chip" href="/panel/report?p=month" aria-current="page">')
+    expect(month).toContain('<div class="kv-k">الوصول</div><div class="kv-v">1,300</div>')
+    expect(month).toContain('السطر الأوّل من a')
+  })
+
+  it('و«احفظ PDF» يطبع، والهويّةُ على الورق، وللطباعة قاعدةٌ في الورقة', async () => {
+    const { PRINT_SCRIPT } = await import('./reportView')
+    const { PAGES } = await import('./styles/10-pages')
+    const html = reportScreen({ ...base, brand: { name: 'وكالة الأثر', logo: null } })
+    expect(html).toMatch(/<button [^>]*data-print[^>]*><span>احفظ PDF<\/span><\/button>/)
+    expect(PRINT_SCRIPT).toContain('window.print()')
+    expect(html).toContain('<div class="rp-brand"><b>وكالة الأثر</b></div>')
+    expect(PAGES).toMatch(/@media print\{[^}]*\.rp-tools/)
+    expect(PAGES).toMatch(/\.rp-brand\{display:none\}/)
+  })
+
+  it('والأرقامُ المشرقيّة في عنوان الشهر حين تُختار', () => {
+    const month = reportScreen({ ...base, period: 'month', prefs: { numerals: 'arab' } })
+    expect(month).toMatch(/<h1>[^<]*[٠-٩]{4}[^<]*<\/h1>/)
   })
 })

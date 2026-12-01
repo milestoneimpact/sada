@@ -88,6 +88,22 @@ export async function spendThisMonth(
   return { ...(await spendSince(db, monthStart(now, zone))), utc: zone === null }
 }
 
+/**
+ * ‏**كلفةُ العميل هذا الشهر** (D-484) — دفترُ مساحةٍ واحدة من أوّل الشهر بتوقيت المالك، بلا التقدير. للتقرير الذي يُسلَّم للعميل؛
+ * ‏و`spendThisMonth` يبقى للسقف العامّ.
+ */
+export async function orgSpendThisMonth(db: Db, org: string, zone: string | null, now: Date): Promise<number> {
+  try {
+    const row = await db
+      .prepare(`SELECT coalesce(sum(CASE WHEN ${ESTIMATE} THEN 0 ELSE total END), 0) AS total FROM cost_ledger WHERE org_id = ? AND at >= ?`)
+      .bind(org, monthStart(now, zone).toISOString().slice(0, 19).replace('T', ' '))
+      .first<{ total: number | null }>()
+    return row?.total ?? 0
+  } catch {
+    return 0
+  }
+}
+
 /** صفٌّ في «أين يذهب المال» — جهةٌ في الدفتر باسمها، وما أُنفق عليها. */
 export interface SpendRow {
   readonly key: string
