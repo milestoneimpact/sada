@@ -204,6 +204,7 @@ export const NOUNS = {
   request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا', oneAcc: 'طلبًا واحدًا', oneGen: 'طلب واحد', twoObl: 'طلبَين' },
   service: { one: 'خدمة واحدة', two: 'خدمتان', few: 'خدمات', many: 'خدمةً', oneAcc: 'خدمةً واحدة', oneGen: 'خدمة واحدة', twoObl: 'خدمتَين' },
   cycle: { one: 'دورة واحدة', two: 'دورتان', few: 'دورات', many: 'دورةً', oneAcc: 'دورةً واحدة', oneGen: 'دورة واحدة', twoObl: 'دورتَين' },
+  note: { one: 'ملاحظة واحدة', two: 'ملاحظتان', few: 'ملاحظات', many: 'ملاحظةً' },
   channel: { one: 'قناة واحدة', two: 'قناتان', few: 'قنوات', many: 'قناةً' },
   account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حسابًا' },
   scope: { one: 'نطاق واحد', two: 'نطاقان', few: 'نطاقات', many: 'نطاقًا' },

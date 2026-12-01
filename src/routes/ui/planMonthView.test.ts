@@ -53,11 +53,27 @@ describe('D-474 · شهرُ الخطّة: التقويمُ أوّلًا والت
     expect(cal).toBeGreaterThan(0)
     expect(notes).toBeGreaterThan(cal)
     expect(h.match(/<details class="mt-3" id="month-notes">/g)).toHaveLength(1)
-    expect(h).toMatch(/<summary>\d+ ملاحظات قبل الاعتماد · اعرض<\/summary>/)
+    expect(h).toMatch(/<summary>[^<]+ قبل الاعتماد · اعرض<\/summary>/)
     // ‏التحذيرُ والفرقُ والخططُ المستوردة داخل الشريط لا فوق التقويم
     for (const s of ['قبل الاعتماد', 'الفرق قبل الاعتماد', 'خطط مستوردة']) expect(h.lastIndexOf(s)).toBeGreaterThan(notes)
     // ‏ورحلةُ الشهرين في سطر الشهر قبل التقويم
     expect(h.indexOf('/panel/plan/month?p=2026-12')).toBeLessThan(cal)
     expect(h).not.toContain('رحلة الشهرين')
+  })
+
+  it('D-475 · عددُ الملاحظات بالعربيّة، ولا شريطَ إن لم تكن ملاحظة', () => {
+    const clean = { planId: 'pl1', canFix: true, findings: [] }
+    const zero = monthScreen(base({ checks: clean, diff: [], journey: [] }))
+    expect(zero).not.toContain('<details')
+    expect(zero).not.toContain('0 ملاحظات')
+    expect(zero).toContain('خطط مستوردة')
+    expect(monthScreen(base({ planId: null, journey: [] }))).not.toContain('<details')
+    const one = monthScreen(base({ diff: [], journey: [] }))
+    expect(one).toContain('<summary>ملاحظة واحدة قبل الاعتماد · اعرض</summary>')
+    const two = monthScreen(base({ journey: [] }))
+    expect(two).toContain('<summary>ملاحظتان قبل الاعتماد')
+    const f = base().checks.findings[0]!
+    const eleven = monthScreen(base({ checks: { ...clean, findings: Array(11).fill(f) }, diff: [], journey: [] }))
+    expect(eleven).toContain('<summary>11 ملاحظةً قبل الاعتماد')
   })
 })

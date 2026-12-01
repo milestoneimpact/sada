@@ -17,6 +17,7 @@ import { ICON } from './icons'
 import { card } from './components/card'
 import { html, raw } from './html'
 import { pageHead } from './parts'
+import { NOUNS, counted } from '../../lib/format'
 import { filterBar } from './components/filterbar'
 import { platformLabel } from '../../lib/oauth/providers'
 import { fmtDay, fmtMonth, fmtMonthName } from '../../lib/fmtMonth'
@@ -207,7 +208,7 @@ export function bulkForm(c: CalBlock, planId: string): string {
 
 /**
  * ‏**التقويمُ أوّلًا** (D-474): بعد رأس الصفحة سطرُ الشهر (السابقُ والتالي ورحلةُ الشهرين شاراتٍ)، ثمّ التقويم، ثمّ شريطٌ واحدٌ
- * ‏مطويٌّ «N ملاحظات قبل الاعتماد · اعرض» يضمّ التحذيراتِ والفرقَ وتنبيهاتِ الرحلة والخططَ المستوردة — `<details>` بلا سكربت.
+ * ‏مطويٌّ «N ملاحظات قبل الاعتماد · اعرض» (يُعدّ بـ counted، ويغيب إن لم تكن ملاحظة — D-475) يضمّ التحذيراتِ والفرقَ وتنبيهاتِ الرحلة والخططَ المستوردة — `<details>` بلا سكربت.
  */
 export function monthScreen(d: MonthScreenData): string {
   const head = pageHead('الخطّة', 'شهر ' + fmtMonth(d.period), 'كلّ يوم بشارة حمله، وملاحظاتُ ما قبل الاعتماد تحته.')
@@ -216,9 +217,13 @@ export function monthScreen(d: MonthScreenData): string {
   const nav = html`<div class="row gap-2">${raw(button({ label: '‹ ' + fmtMonthName(d.prev), href: go(d.prev), size: 'sm', variant: 'quiet' }))}
     ${raw(button({ label: fmtMonthName(d.next) + ' ›', href: go(d.next), size: 'sm', variant: 'quiet' }))}${raw(journeyPills(journey))}</div>`.value
   const alerts = journey.flatMap((m) => m.alerts)
-  const notes = (inner: string, n: number): string => html`<details class="mt-3" id="month-notes"><summary>${String(n)} ملاحظات قبل الاعتماد · اعرض</summary>
+  const imports = html`<div class="row">${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div>`
+  // ‏بلا ملاحظةٍ لا شريطَ مطويًّا يَعِد بما ليس فيه (D-475): «خطط مستوردة» وحدها؛ والعددُ بـ counted (D-182) لا «1 ملاحظات»
+  const notes = (inner: string, n: number): string => n === 0
+    ? html`<div class="mt-3" id="month-notes">${imports}</div>`.value
+    : html`<details class="mt-3" id="month-notes"><summary>${counted(n, NOUNS.note)} قبل الاعتماد · اعرض</summary>
     <div class="stack mt-2">${alerts.length === 0 ? '' : html`<ul class="plain stack">${alerts.map((a) => html`<li class="row gap-2">${raw(statusBadge('warn', '!', 'تنبيه'))}<span>${a}</span></li>`)}</ul>`}${raw(inner)}
-    <div class="row">${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div></div></details>`.value
+    ${imports}</div></details>`.value
   if (d.planId === null) {
     return head + nav + card({ title: 'لا خطّة لهذا الشهر', body: html`<p class="hint">ضع ملفّ ${fmtMonth(d.period)} في «مجلّد الخطّة في Drive»، أو ابدأ خطّة جديدة.</p>
       <div class="row">${raw(button({ label: 'خطّة جديدة', href: '/panel/plan/new' }))}</div>`.value }) + notes('', alerts.length)
