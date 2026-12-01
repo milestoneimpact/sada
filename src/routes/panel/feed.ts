@@ -16,6 +16,7 @@ import { notice, toastRegion } from '../ui/components/toast'
 import { escapeHtml } from '../ui/escape'
 import { injectCsrf, soloPage } from '../ui/shell'
 import { soloNav } from '../ui/rail'
+import { fabNew } from '../panelView'
 import { buildCommands } from '../ui/command'
 import { loginResponse, page, takeFlash } from './shared'
 
@@ -31,6 +32,8 @@ feed.get('/panel/feed', async (c) => {
   const [zone, flash] = await Promise.all([ownerZone(c.env.DB, c.req.header('Cookie') ?? null), takeFlash(c.env, c.req.raw)])
   const model = await feedModel(c.env.DB, org, zone, now, before)
   const body = feedScreen({ model, zone, now, role: session.record.role ?? 'owner', filter: parseFeedFilter(c.req.query('s')) }) +
+    // ‏الزرُّ العائم بابُ الكتابة على الهاتف (D-480)، فيخفى «+ جديد» من الرأس هناك؛ وعلى العريض لا يُرسم
+    fabNew(session.record.role) +
     (flash === null ? '' : toastRegion(notice({ tone: flash.kind, html: escapeHtml(flash.text), alert: flash.kind === 'bad' })))
   return page((nonce) => soloPage('صدى — جدول النشر', { href: '/panel', label: 'الرئيسيّة' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('feed')))

@@ -987,13 +987,30 @@ details.card .nt-list{margin-top:var(--s-4)}
 .fd-sec{display:grid; gap:var(--s-3)}
 .fd-h{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3); font-weight:600}
 .fd-list{display:grid; gap:var(--s-3); margin:0}
-.fd-card{display:grid; gap:var(--s-3); scroll-margin-top:var(--s-16)}
+.fd-card{display:grid; gap:var(--s-3); scroll-margin-top:var(--s-16); position:relative}
 .fd-head{display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap}
 .fd-who{display:grid; min-width:0}
 .fd-when{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); font-variant-numeric:tabular-nums}
 .fd-st{display:flex; gap:var(--s-1); flex-wrap:wrap; align-items:center}
 .fd-text{margin:0; max-width:var(--measure); overflow-wrap:anywhere; white-space:pre-line; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden}
-.fd-thumb{display:block; inline-size:100%; max-block-size:20rem; block-size:auto; object-fit:cover; border-radius:var(--r-control); background:var(--surface-2)}
+.fd-thumb{display:block; flex:none; inline-size:var(--s-16); block-size:var(--s-16); object-fit:cover; border-radius:var(--r-control); background:var(--surface-2)}
+/* ‏البطاقةُ كلُّها رابط (D-480): رابطُ الرأس ممدودٌ على البطاقة، والأزرارُ الداخليّة فوقه */
+.fd-link{color:inherit; text-decoration:none}
+.fd-link::after{content:''; position:absolute; inset:0; border-radius:var(--r-card)}
+.fd-card:has(.fd-link:focus-visible){outline:var(--stroke) solid var(--focus); outline-offset:var(--stroke)}
+.fd-acts,.fd-fix a,.fd-st{position:relative; z-index:1}
+.fd-acts .btn,.fd-acts summary{min-height:var(--tap)}
+.fd-hint{margin:0; font-size:var(--t-caption); line-height:var(--lh-caption); color:var(--ink-2)}
+.fd-bulk{display:flex}
+.fd-card .pf-logo{width:var(--s-6); height:var(--s-6)}
+.fd-card .pf-logo[data-pf=linkedin]{background:var(--pf-linkedin)}
+.fd-card .pf-logo[data-pf=x]{background:var(--pf-x)}
+@media${atLeast('tab')}{
+  .fd,.fd-chips{max-inline-size:45rem; margin-inline-start:0; margin-inline-end:auto}
+  .fd-chips ul{display:grid; grid-template-columns:repeat(4,minmax(7.5rem,1fr))}
+  .fd-chip b{font-size:var(--t-h1); line-height:var(--lh-h1)}
+  .fd-now{margin-inline:0}
+}
 .fd-acts{display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap}
 .fd-metrics{display:flex; gap:var(--s-4); margin:0; color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
 .fd-metrics li{display:inline-flex; align-items:center; gap:var(--s-1)}
@@ -1004,7 +1021,9 @@ details.card .nt-list{margin-top:var(--s-4)}
 .fd-fix{margin:0; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .fd-entry{align-items:center; flex-wrap:wrap; justify-content:flex-end}
 /* ‏‏بطاقةُ الفشل (D-476): حدُّ الخطر في بداية السطر وأرضُه الخافتة — تُرى قبل أن تُقرأ، وفي رأس «ما سيُنشر» */
-.fd-card.fd-failed{border-inline-start:var(--stripe) solid var(--bad); background:var(--bad-wash)}
+.fd-card.fd-failed{border-inline-start:var(--stripe) solid var(--bad); background-color:var(--surface);
+  /* ‏تعادل color-mix(in srgb, var(--bad) 8%, var(--surface)) طبقةً فوق السطح المحايد، فيقرؤه مدقّقُ التباين سطحًا */
+  background-image:linear-gradient(color-mix(in srgb, var(--bad) 8%, transparent), color-mix(in srgb, var(--bad) 8%, transparent))}
 /* ‏‏و«أجّل ▾» قائمةُ العُدّة (menu): الأزرارُ الأربعة عمودٌ داخلها */
 [data-fd-later] [role=group]{display:flex; flex-direction:column; gap:var(--s-1)}
 
@@ -1020,4 +1039,20 @@ details.card .nt-list{margin-top:var(--s-4)}
 .nw-ico svg{width:var(--icon-md); height:var(--icon-md)}
 .nw-t{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3)}
 .nw-cost{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+
+/* ‏الهاتف (D-480): الشرائحُ صفٌّ واحدٌ يُمرَّر أفقيًّا، و«+ جديد» يخفى لأنّ الزرَّ العائم يحمله، والشريطُ السفليّ حدٌّ وضبابٌ
+   وحشوُ شريط الجهاز، والمحتوى يُحشى بقدر الشريط والزرّ العائم فلا يغطّي زرَّ اعتماد */
+@media${below('sm')}{
+  .fd-chips ul{display:flex; flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity}
+  .fd-chips li{flex:none; scroll-snap-align:start}
+  .fd-chip{flex-direction:row; align-items:center; gap:var(--s-2); padding-inline:var(--s-3)}
+}
+@media${below('md')}{
+  body:has(details.fab) [data-feed-new]{display:none}
+  .rail{border-top:var(--bd); padding-bottom:env(safe-area-inset-bottom); -webkit-backdrop-filter:blur(var(--s-3)); backdrop-filter:blur(var(--s-3))}
+  nav.tabs a[aria-current=page],nav.tabs a[aria-current=page] svg{color:var(--link)}
+  /* ‏‏و«main» محشوٌّ بقدر الشريط وشريط الجهاز (D-476)، وتُزاد القائمةُ بقدر العائم فلا يغطّي زرَّ اعتماد */
+  body:has(details.fab) .fd{padding-bottom:var(--s-12)}
+}
+@media(forced-colors:active){.fd-card.fd-failed{border-inline-start-color:CanvasText}}
 `

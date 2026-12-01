@@ -160,7 +160,9 @@ describe('جدول النشر (D-386)', () => {
     expect(html).not.toContain('action="/panel/plan/approve-all"')
     expect(html).not.toContain('action="/panel/drafts/requeue"')
     expect(html).not.toContain('اعتمد كلّ ما ينتظر')
-    expect(html).toContain('href="/panel/plan/post/0a1b2c3d-0001-4000-8000-000000000001">افتح</a>')
+    // ‏والبطاقةُ كلُّها رابطٌ إلى شاشتها (D-480)، بلا زرّ «افتح»
+    expect(html).toContain('class="fd-who fd-link" href="/panel/plan/post/0a1b2c3d-0001-4000-8000-000000000001"')
+    expect(html).not.toMatch(/>\s*افتح\s*</)
     expect((await app.request('/panel/feed', {}, env)).status).toBe(401)
   })
 
@@ -191,11 +193,19 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     const { cookie } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     const h = head(html)
-    expect(h.indexOf('اعتمد كلّ ما ينتظر')).toBeLessThan(h.indexOf('data-feed-new'))
+    // ‏«اعتمد كلّ ما ينتظر» خرج من الرأس إلى ما فوق أوّل بطاقةٍ تنتظر مباشرةً (D-480)، والرأسُ بلا أوّليّ
+    expect(h).not.toContain('اعتمد كلّ ما ينتظر')
+    const bulk = html.indexOf('<li class="fd-bulk">')
+    const firstAwaiting = html.lastIndexOf('<li', html.indexOf('data-status="draft"'))
+    expect(bulk).toBeGreaterThan(-1)
+    expect(bulk).toBeLessThan(firstAwaiting)
+    expect(html.slice(bulk, firstAwaiting)).not.toContain('class="card')
+    expect(html.slice(bulk, firstAwaiting)).toContain('اعتمد كلّ ما ينتظر')
+    expect((html.match(/btn-primary/g) ?? []).length).toBeGreaterThan(0)
     expect(h.indexOf('data-feed-new')).toBeLessThan(h.indexOf('data-feed-more'))
     expect(h).toMatch(/<details[^>]*data-feed-new[^>]*>\s*<summary class="btn btn-secondary/)
     expect(h).toMatch(/<details[^>]*data-feed-more[^>]*>\s*<summary class="btn btn-secondary/)
-    expect((h.match(/btn-primary/g) ?? []).length).toBe(1)
+    expect((h.match(/btn-primary/g) ?? []).length).toBe(0)
     expect(h).toContain('href="/panel/plan/review"')
     expect(h).toContain('href="/panel/plan/month"')
     // ‏والأبوابُ كلُّها في القائمتين بمساراتها
@@ -241,6 +251,15 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     expect(writing).not.toContain('class="card fd-card" id="f-p')
     expect(await get('?s=published')).not.toContain('id="fd-up"')
     expect(await get('?s=x')).toContain('id="f-q8"')
+  })
+
+  it('شارةُ حالٍ واحدةٌ لكلّ بطاقة، ولا زرَّ «افتح»، والأعلامُ الثانويّة تلميحٌ تحت النصّ (D-480)', async () => {
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
+    const cards = html.split('<li class="').filter((x) => /^[^"]*fd-card/.test(x))
+    expect(cards.length).toBeGreaterThan(0)
+    for (const c of cards) expect((c.match(/class="st[ "]/g) ?? []).length).toBeLessThanOrEqual(1)
+    expect(html).not.toMatch(/>\s*افتح\s*</)
   })
 
   it('«افتح» على مجدولٍ ليس من خطّةٍ يفتح بطاقتَه في لوح المنشورات، ومنشورُ الخطّة شاشةَ التعديل', async () => {

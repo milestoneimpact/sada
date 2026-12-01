@@ -94,11 +94,11 @@ function excerpt(text: string): string {
 function thumb(c: FeedCard): Html {
   if (c.media === null) return html``
   const video = c.media.mime.startsWith('video/')
-  const src = '/panel/media/' + encodeURIComponent(c.media.id) + (video ? '' : '?w=800')
-  const dims = c.media.width !== null && c.media.height !== null ? html` width="${String(c.media.width)}" height="${String(c.media.height)}"` : html``
+  // ‏مصغّرةٌ ‏64×64 في طرف سطر الرأس (D-480): المعاينةُ الكاملة في المنشور المفتوح وحدَه
+  const src = '/panel/media/' + encodeURIComponent(c.media.id) + (video ? '' : '?w=128')
   return video
-    ? html`<video class="fd-thumb" src="${src}" preload="metadata" muted playsinline aria-hidden="true"></video>`
-    : html`<img class="fd-thumb" src="${src}" alt="" loading="lazy"${dims}>`
+    ? html`<video class="fd-thumb" src="${src}" width="64" height="64" preload="metadata" muted playsinline aria-hidden="true"></video>`
+    : html`<img class="fd-thumb" src="${src}" alt="" width="64" height="64" loading="lazy">`
 }
 
 /** الفعلُ الواحد بحال البطاقة — ولمن يملكه (`mayDo`)، وما سواه رابطٌ إلى حيث يُقرأ. */
@@ -123,10 +123,10 @@ function publishAttrs(c: FeedCard, v: FeedView): string {
 
 function action(c: FeedCard, v: FeedView): Html {
   const role = v.role
-  if (c.kind === 'item') return html`<a class="tap" href="/panel/plan">افتح الخطّة</a>`
+  if (c.kind === 'item') return html``
   const next = html`<input type="hidden" name="next" value="${nextOf(c, v)}">`
   if (c.status === 'draft') {
-    if (!mayDo(role, 'approve', 'draft').ok) return html`<a class="tap" href="/panel/plan/post/${c.id}">افتح</a>`
+    if (!mayDo(role, 'approve', 'draft').ok) return html``
     const approve = { label: 'اعتمد وجدوِل', variant: 'primary' as const, size: 'sm' as const, type: 'submit' as const, icon: ICON.check, attrs: publishAttrs(c, v) }
     // ‏مسوّدةُ الخطّة تُعتمَد بمسار المراجعة (D-327: الاعتمادُ يجدول في موعد بندها)، وما سواها بقرار المسوّدات
     return c.planId !== null
@@ -142,7 +142,7 @@ function action(c: FeedCard, v: FeedView): Html {
       ? html`<form class="inline" method="POST" action="/panel/drafts/requeue" data-busy="يُعاد…">
         <input type="hidden" name="id" value="${c.id}"><input type="hidden" name="back" value="feed">${next}
         ${raw(button({ label: 'أعد المحاولة', variant: 'primary', size: 'sm', type: 'submit' }))}</form>`
-      : html`<a class="tap" href="/panel/journey/${c.id}">افتح</a>`
+      : html``
   }
   if (c.status === 'published') {
     const fix = correctAction(c, v)
@@ -157,8 +157,8 @@ function action(c: FeedCard, v: FeedView): Html {
   }
   // ‏مجدولٌ أو معتمَدٌ بلا موعد: منشورُ الخطّة إلى شاشة التعديل والسجلّ (D-383 المرحلة ٧)، وما سواه إلى بطاقته في لوح
   // ‏المنشورات (D-388): فيها «انقلها إلى» بضغطةٍ (D-200) والمحرّرُ — واللوحُ خرج من الرافدة، وهذا بابُه
-  const open = raw(button({ label: 'افتح', variant: c.status === 'queued' ? 'secondary' : 'primary', size: 'sm', href: c.planId !== null ? '/panel/plan/post/' + encodeURIComponent(c.id) : '/panel#d-' + encodeURIComponent(c.id) }))
-  return c.status === 'queued' && mayDo(role, 'approve', 'draft').ok ? html`${open}${laterMenu(c.id)}` : open
+  // ‏والبطاقةُ كلُّها رابطُه (D-480)، فلا «افتح»؛ ويبقى «أجّل» شبحًا
+  return c.status === 'queued' && mayDo(role, 'approve', 'draft').ok ? laterMenu(c.id) : html``
 }
 
 /**
@@ -177,7 +177,7 @@ function quickMove(id: string): Html {
  * ‏الهاتف. فصارت النماذجُ نفسُها داخل `<details>` يعمل بلا سكربت، ويبقى «افتح» الفعلَ الظاهر.
  */
 function laterMenu(id: string): Html {
-  return raw(menu({ label: 'أجّل', variant: 'secondary', size: 'sm', caret: ICON.chevron, attrs: 'data-fd-later', items: [quickMove(id).value] }))
+  return raw(menu({ label: 'أجّل', variant: 'quiet', size: 'sm', caret: ICON.chevron, attrs: 'data-fd-later', items: [quickMove(id).value] }))
 }
 
 /**
@@ -209,12 +209,27 @@ function correctionLine(c: FeedCard): Html {
   return html`<p class="fd-fix">${k.deleted ? 'حُذف من X وأُعيد نشرُه' : 'صُحّح'}${to}</p>`
 }
 
+/** ‏**شارةُ حالٍ أوّليّةٌ واحدة** لكلّ بطاقة (D-480). */
 function badges(c: FeedCard): Html {
   const face = c.kind === 'item' ? { tone: 'pending' as const, glyph: '○', label: 'يُكتب الآن' } : postStatus(c.status)
-  return html`${raw(statusBadge(face.tone, face.glyph, face.label))}${
-    c.warning === null ? '' : raw(statusBadge(c.warning.tone, c.warning.tone === 'bad' ? '×' : '!', c.warning.label))}${
-    c.edited ? raw(statusBadge('warn', '!', EDITED_MARK)) : ''}${
-    c.correction !== null && (c.correction.corrected || c.correction.deleted) ? raw(statusBadge('warn', '!', 'صُحّح')) : ''}`
+  return raw(statusBadge(face.tone, face.glyph, face.label))
+}
+
+/** ‏والأعلامُ الثانويّة (التكرار، التعديل، التصحيح) نصٌّ تلميحٌ صغير تحت النصّ لا شاراتٌ (D-480). */
+export function hints(c: FeedCard): string[] {
+  const out: string[] = []
+  if (c.warning !== null) out.push(c.warning.label)
+  if (c.edited) out.push(EDITED_MARK)
+  if (c.correction !== null && (c.correction.corrected || c.correction.deleted)) out.push('صُحّح')
+  return out
+}
+
+/** ‏وجهةُ البطاقة (D-480): الرابطُ الممدود يحلّ محلّ «افتح». */
+export function cardHref(c: FeedCard): string {
+  if (c.kind === 'item') return '/panel/plan'
+  if (c.planId !== null && c.status !== 'published' && c.status !== 'failed') return '/panel/plan/post/' + encodeURIComponent(c.id)
+  if (c.status === 'published' || c.status === 'failed') return '/panel/journey/' + encodeURIComponent(c.id)
+  return '/panel#d-' + encodeURIComponent(c.id)
 }
 
 function card(c: FeedCard, v: FeedView): Html {
@@ -224,12 +239,12 @@ function card(c: FeedCard, v: FeedView): Html {
   return html`<li class="${cardClass()} fd-card${c.status === 'failed' ? ' fd-failed' : ''}" id="${id}" data-status="${c.status}">
     <div class="fd-head">
       <span class="pf-logo rv-pf" data-pf="${c.platform}" aria-hidden="true">${raw(LOGOS[c.platform] ?? '')}</span>
-      <span class="fd-who"><b>${platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></span>
+      <a class="fd-who fd-link" href="${cardHref(c)}"><b>${platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></a>
       <span class="grow"></span>
-      <span class="fd-st">${badges(c)}</span>
+      <span class="fd-st">${badges(c)}</span>${thumb(c)}
     </div>
     <p class="fd-text">${excerpt(c.text)}</p>
-    ${thumb(c)}${correctionLine(c)}
+    ${hints(c).length === 0 ? '' : html`<p class="fd-hint">${hints(c).join(' · ')}</p>`}${correctionLine(c)}
     <div class="fd-acts">${action(c, v)}</div>
   </li>`
 }
@@ -256,7 +271,6 @@ function approveAll(v: FeedView): Html {
  */
 function entry(v: FeedView, approve: string): Html {
   const parts: Html[] = []
-  if (approve !== '') parts.push(raw(approve))
   const editor = allows(v.role, 'editor')
   if (editor) parts.push(raw(newFeedMenu('data-feed-new', approve === '' ? 'primary' : 'secondary')))
   const more: string[] = []
@@ -295,11 +309,15 @@ export function feedScreen(v: FeedView): string {
   // ‏‏**ما فشل أوّلًا** (D-476): بطاقةُ الفشل تطلب يدَك قبل كلّ موعد، والباقي بترتيبه (الفرزُ مستقرّ)
   const m = { ...base, upcoming: failedFirst(base.upcoming) }
   const today = dayKey(v.now, v.zone)
-  const head = pageHead(monthName(today), 'جدول النشر', '', entry(v, approveAll(v).value).value) + chips(v)
+  const bulk = approveAll(v).value
+  const head = pageHead(monthName(today), 'جدول النشر', '', entry(v, bulk).value) + chips(v)
+  // ‏«اعتمد كلّ ما ينتظر» فوق أوّل بطاقةٍ تنتظر مباشرةً لا في الرأس (D-480)
+  const first = m.upcoming.findIndex((c) => c.kind === 'post' && c.status === 'draft')
+  const bulkLi = bulk === '' ? '' : html`<li class="fd-bulk">${raw(bulk)}</li>`.value
   const upcoming = m.upcoming.length === 0
     ? emptyState({ title: 'لا شيء ينتظر النشر', html: 'اعتمد مسوّدةً أو ابنِ خطّةً فيظهر هنا ما سيُنشر بموعده.', echo: true,
         action: button({ label: 'منشورات جديدة', size: 'sm', href: '/panel/new' }) })
-    : html`<ol class="plain fd-list">${m.upcoming.map((c) => card(c, v))}</ol>`.value
+    : html`<ol class="plain fd-list">${m.upcoming.map((c, i) => html`${i === first ? raw(bulkLi) : ''}${card(c, v)}`)}</ol>`.value
   const past = m.past.length === 0
     ? emptyState({ title: 'لم يُنشر شيءٌ في هذه الأيّام', html: m.window.older === null ? 'ما يُنشر يظهر هنا بنتائجه.' : 'وما قبلها يُفتح من «أقدم».' })
     : html`<ol class="plain fd-list">${m.past.map((c) => card(c, v))}</ol>`.value
