@@ -113,8 +113,8 @@ export const RULE_LABEL: Readonly<Record<RuleId, string>> = {
 
 /** ما يُفعل بضغطة: الثلاثةُ أزرارٌ تُرسل POST، وما سواها رابط. */
 export const FIX_LABEL: Readonly<Record<FixId, string>> = {
-  shift: 'أزِح',
-  spread: 'وزّع',
+  shift: 'انقل لوقت آخر',
+  spread: 'وزّع على الأسبوع',
   merge: 'ادمج',
   quiet: 'انقل إلى 08:00',
   next_day: 'انقل إلى أقرب يوم',

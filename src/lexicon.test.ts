@@ -9,6 +9,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ownerRows, type OwnerFacts } from './lib/owner'
+import { laterScreen, tasksScreen } from './routes/ui/tasksView'
+import { journeyBody } from './routes/ui/journeyView'
+import { reportBody } from './routes/ui/reportView'
+import { importsScreen } from './routes/ui/planMonthView'
+import { summarize } from './lib/report/weekly'
 
 const ROOT = join(__dirname)
 
@@ -63,5 +69,75 @@ describe('المعجم في ثوابت الشيفرة', () => {
     const planted = quoted("// الوجهة في تعليق\nconst a = 'لا وجهة حيّة'\n/* الرمز وحده */")
     const found = planted.filter((t) => BANNED.some(([p]) => p.test(t)))
     expect(found).toEqual(['لا وجهة حيّة'])
+  })
+})
+
+/**
+ * ‏**لغةُ المطوّر لا تصل إلى المالك** (D-472): ما يُرسَم لصاحب الحساب يُقرأ بعد الرسم، وما بين `<details>` مستثنًى — هناك
+ * ‏«تفاصيل تقنيّة» مطويّةٌ عمدًا. والساعةُ ثابتة (D-467).
+ */
+const JARGON = /wrangler|staging|claude-|gemini-|قاعدة البيانات|\bM-\d\d\b/
+
+/** ما يبقى ظاهرًا: بلا `<details>…</details>` (متداخلةً أيضًا)، وبلا وسومٍ وسماتها. */
+export function visible(html: string): string {
+  let out = html
+  for (let prev = ''; prev !== out;) {
+    prev = out
+    out = out.replace(/<details\b[^>]*>(?:(?!<details\b)[\s\S])*?<\/details>/g, ' ')
+  }
+  return out.replace(/<[^>]*>/g, ' ')
+}
+
+const NOW = new Date('2026-11-20T09:00:00Z')
+
+const FACTS: OwnerFacts = {
+  secrets: new Set(), linked: new Set(['linkedin']), appsConfigured: new Set(['x']), appsVerified: new Set(), vars: new Set(),
+  anyPublished: false, videoPriced: false, tilesChosen: 0, promoCapUsd: 0, linkedInVersionDue: false,
+}
+
+function ownerViews(): Record<string, string> {
+  const rows = ownerRows(FACTS)
+  const report = summarize([], new Date('2026-11-09T00:00:00Z'), new Date('2026-11-16T00:00:00Z'), 0)
+  return {
+    tasks: tasksScreen({ rows, phase: '0', env: 'staging', internals: false }),
+    later: laterScreen({ rows, env: 'staging', internals: false }),
+    journey: journeyBody({
+      postId: 'p1', platform: 'linkedin', text: 'نصّ', status: 'published', spent: 0.02,
+      stations: [
+        { kind: 'analysis', title: 'قُرئ وحُلّل', at: '2026-11-19T08:00:00Z', detail: 'eligibility 0.86', cost: null, model: 'gemini-2.5-flash', state: 'done' },
+        { kind: 'draft', title: 'كُتبت المسوّدة', at: '2026-11-19T09:00:00Z', detail: 'تعليل', cost: 0.02, model: 'claude-sonnet-4-5', state: 'done' },
+      ] as never,
+    }, NOW),
+    report: reportBody({ ...report, notes: [...report.notes, 'لينكدإن لا يعطي أرقام الظهور للحسابات الشخصيّة.'] }, NOW),
+    imports: importsScreen([], true),
+  }
+}
+
+describe('لغةُ المطوّر خارج شاشات المالك (D-472)', () => {
+  it('لا wrangler ولا staging ولا معرّفَ نموذج ولا رمزَ مهمّة خارج «تفاصيل تقنيّة»', () => {
+    const hits = Object.entries(ownerViews())
+      .map(([name, html]) => [name, visible(html).match(JARGON)?.[0]] as const)
+      .filter(([, m]) => m !== undefined)
+    expect(hits).toEqual([])
+  })
+
+  it('والمالكُ يرى ما يفعله بزرٍّ واحد: «اربط حساب X»، والمربوطُ مربوط', () => {
+    const html = tasksScreen({ rows: ownerRows(FACTS), phase: '0', env: 'staging', internals: false })
+    expect(html).toContain('<a class="btn btn-secondary btn-sm" href="/oauth/x/start"><span>اربط حساب X</span></a>')
+    expect(html).not.toContain('اربط حساب LinkedIn')
+    expect(html).not.toContain('npx wrangler')
+  })
+
+  it('والمطوّرُ يرى المهامَّ الداخليّة كما كانت', () => {
+    const html = tasksScreen({ rows: ownerRows(FACTS), phase: '0', env: 'staging', internals: true })
+    expect(html).toMatch(/\bM-02\b/)
+    expect(html).toContain('npx wrangler')
+  })
+
+  it('والنموذجُ والدرجةُ في الرحلة مطويّان لا محذوفان', () => {
+    const html = ownerViews().journey ?? ''
+    expect(html).toContain('<summary>تفاصيل تقنيّة</summary>')
+    expect(html).toContain('claude-sonnet-4-5')
+    expect(visible(html)).not.toContain('eligibility')
   })
 })

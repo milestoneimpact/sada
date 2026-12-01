@@ -5558,7 +5558,7 @@ describe('«المصادر والقواعد» في الإعدادات (D-388)', 
     const limits = html.slice(html.indexOf('<div data-sub id="limits">'), html.indexOf('<div data-sub id="security-all">'))
     const card = limits.slice(limits.indexOf('id="sources-rules"'))
     expect(card).toContain('المصادر والقواعد')
-    for (const [href, label] of [['/panel/package', 'حزمة المحتوى'], ['/panel/plan/imports', 'الاستيرادات'], ['/panel/plan-rules', 'قواعد الجدولة']]) {
+    for (const [href, label] of [['/panel/package', 'حزمة المحتوى'], ['/panel/plan/imports', 'خطط مستوردة'], ['/panel/plan-rules', 'قواعد الجدولة']]) {
       expect(card).toContain(`href="${href}">${label}</a>`)
     }
     const rail = html.slice(html.indexOf('<aside class="rail">'), html.indexOf('</aside>'))

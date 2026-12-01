@@ -1173,7 +1173,7 @@ plan.get('/panel/plan/imports', async (c) => {
   if (session === null) return loginResponse(c.env, c.req.raw)
   const rows = await readImports(c.env.DB, activeOrg(session.record))
   const body = importsScreen(rows, allows(session.record.role ?? 'owner', 'publisher'))
-  return page((nonce) => soloPage('صدى — الاستيرادات', { href: '/panel/plan/month', label: 'الشهر' }, body, nonce,
+  return page((nonce) => soloPage('صدى — خطط مستوردة', { href: '/panel/plan/month', label: 'الشهر' }, body, nonce,
     '', buildCommands({ onPanel: false }), soloNav('posts')))
 })
 
@@ -1188,7 +1188,7 @@ plan.get('/panel/plan/versions', async (c) => {
   const b = pick(c.req.query('b'), versions[versions.length - 1]!)
   const a = pick(c.req.query('a'), versions[Math.max(0, versions.length - 2)]!)
   const body = versionsScreen({ planId, versions, a, b, changes: diffVersions(a, b) })
-  return page((nonce) => soloPage('صدى — قارن الإصدارات', { href: '/panel/plan/imports', label: 'الاستيرادات' }, body, nonce,
+  return page((nonce) => soloPage('صدى — قارن الإصدارات', { href: '/panel/plan/imports', label: 'خطط مستوردة' }, body, nonce,
     '', buildCommands({ onPanel: false }), soloNav('posts')))
 })
 

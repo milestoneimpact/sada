@@ -41,7 +41,7 @@ describe('صفحة LinkedIn بلا سرّي التطبيق الثاني', () => 
     expect(r.status).toBe(303)
     expect(r.headers.get('location')).toBe('/panel/channels/linkedin?tab=setup')
     const page = await (await app.request('/panel/channels/linkedin?tab=setup', { headers: { Cookie: cookie } }, env)).text()
-    expect(page).toContain('بانتظار موافقة LinkedIn على Community Management API (M-03)')
+    expect(page).toContain('بانتظار موافقة LinkedIn على النشر باسم الصفحات')
     expect(page).not.toContain('href="/oauth/linkedin-page/start"')
   })
 

@@ -30,7 +30,7 @@ export const PAGE_PLATFORM = 'linkedin-page'
 export const PAGE_CALLBACK_PATH = '/oauth/linkedin-page/callback'
 
 export const PAGE_SAY = {
-  pending: 'بانتظار موافقة LinkedIn على Community Management API (M-03)',
+  pending: 'بانتظار موافقة LinkedIn على النشر باسم الصفحات',
   scope: 'إذنُ صفحة LinkedIn لا يشمل w_organization_social، فلا يُنشر باسمها. اربط الصفحة من «الحسابات» ← LinkedIn ← «اربط صفحة LinkedIn» بحساب مديرٍ لها (M-03). لم يُرسَل شيء.',
   badId: 'معرّفُ صفحة LinkedIn في الحساب ليس رقمَ منظّمة، فلا يُبنى urn:li:organization — أعد ربط الصفحة من «الحسابات».',
   none: 'لا صفحةَ تديرها على LinkedIn بهذا الحساب — والنشرُ باسم الصفحة لمديرها (ADMINISTRATOR) وحده.',

@@ -1467,7 +1467,7 @@ const allowsRules = (role: Role | undefined): boolean => allows(role ?? 'owner',
 function sourcesRulesCard(): string {
   const rows = [
     ['/panel/package', 'حزمة المحتوى', 'وسائطُك وخطّتُك ونصوصُك من GitHub، وما تغيّر فيها'],
-    ['/panel/plan/imports', 'الاستيرادات', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
+    ['/panel/plan/imports', 'خطط مستوردة', 'سجلُّ كلّ ملفٍّ وحزمةٍ قُرئت: الشهرُ والبصمةُ وما تغيّر'],
     ['/panel/plan-rules', 'قواعد الجدولة', 'سقوفُ اليوم والفاصلُ وساعاتُ الهدوء التي يفحص بها «جدول النشر» و«تقويم الشهر»'],
     ['/panel/plan/month-template?f=md', 'نزّل قالب الشهر القادم', 'plans/YYYY-MM.md بأيّام الشهر وأوقاتٍ مقترحة، يُدفع إلى المستودع (وCSV وREADME من الحزمة)'],
   ] as const

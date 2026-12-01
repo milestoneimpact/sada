@@ -20,6 +20,8 @@ import { sectionLabel } from './command'
 import { secretCommand, taskDoc, TASKS_DOC, TASKS_LATER, type OwnerRow, type Unblocks } from '../../lib/owner'
 import type { Gate, ItemState } from '../../lib/gates'
 import { statusBadge, type Tone } from './components/badge'
+import { button } from './components/button'
+import { card } from './components/card'
 import { html, join, raw, type Html } from './html'
 import { DEVICES, formatVital, METRICS, MIN_SAMPLES, THRESHOLDS, type Metric, type Rating, type VitalsSummary } from '../../lib/vitals'
 
@@ -189,6 +191,11 @@ export interface TasksScreenData {
   readonly vitals?: VitalsSummary | null
   /** إرسالاتٌ رُدّت لعيبٍ في المُدخَل هذا الأسبوع (D-302). */
   readonly rejects?: number
+  /**
+   * ‏**مَن يرى الداخل** (D-472): مشغّلُ النسخة (جلسةُ `admin_token`) يرى المعرّفاتِ والبوّاباتِ والأوامر؛ وصاحبُ الحساب يرى
+   * ‏ما يفعله هو وحده بزرٍّ واحد. والغيابُ يعني المشغّل، كما كانت الشاشة.
+   */
+  readonly internals?: boolean
 }
 
 const METRIC_LABEL: Readonly<Record<Metric, string>> = {
@@ -325,7 +332,36 @@ function laterLine(rows: readonly OwnerRow[]): Html {
     n === 0 ? 'لا شيء عليك ممّا يُعرَف منها' : html`${n} عليك`}، ولا ينكسر شيء بتركها.</p>`
 }
 
+/**
+ * ‏**شاشةُ صاحب الحساب** (D-472): لا رمزَ مهمّة ولا بوّابةَ ولا أمرَ `wrangler` ولا اسمَ بيئة — ما يفعله هو وحده: حسابٌ
+ * ‏ينتظر ربطَه، بزرٍّ واحد. والباقي عند مشغّل النسخة.
+ */
+function ownerTasks(rows: readonly OwnerRow[], title: string): string {
+  const mine = rows.filter((r) => r.customer !== undefined)
+  const todo = mine.filter((r) => r.customer?.connected === false)
+  const done = mine.filter((r) => r.customer?.connected === true)
+  const row = (r: OwnerRow): Html => {
+    const c = r.customer!
+    return html`<li class="row gap-2"><span class="grow">حساب ${c.label}</span>${c.connected
+      ? raw(statusBadge('ok', '●', 'مربوط'))
+      : raw(button({ label: 'اربط حساب ' + c.label, href: c.href, size: 'sm', variant: 'secondary' }))}</li>`
+  }
+  return html`<div class="page-head">
+    <div class="txt">
+      <div class="eyebrow"><span class="ln"></span>ما يقع عليك أنت</div>
+      <h1>${title}</h1>
+      <p class="lede">${todo.length === 0
+        ? html`<b>لا شيء عليك الآن.</b>`
+        : html`<b>${todo.length}</b> ${todo.length === 1 ? 'حساب ينتظر' : 'حسابات تنتظر'} ربطك.`}</p>
+    </div>
+  </div>
+  ${raw(card({ body: mine.length === 0
+    ? html`<p class="hint m-0">لا شيء يحتاجك هنا.</p>`.value
+    : html`<ul class="plain stack">${[...todo, ...done].map(row)}</ul>`.value }))}`.value
+}
+
 export function tasksScreen(d: TasksScreenData): string {
+  if (d.internals === false) return ownerTasks(d.rows, sectionLabel('tasks'))
   // ‏**القائمةُ بنوعها** (متابعة D-324): البوّابةُ والحارسُ هنا، والقدرةُ في صفحتها وسطرُها في الرأس
   const here = d.rows.filter((r) => r.unblocks !== 'capability')
   const { todo, unknown } = tally(here)
@@ -359,6 +395,8 @@ export interface LaterScreenData {
   /** ‏المهامُّ كلُّها، والصفحةُ ترسم ما يفتح قدرةً منها وحدَه. */
   readonly rows: readonly OwnerRow[]
   readonly env: string
+  /** كما في «مهامّك» (D-472). */
+  readonly internals?: boolean
 }
 
 /**
@@ -370,6 +408,7 @@ export interface LaterScreenData {
  */
 export function laterScreen(d: LaterScreenData): string {
   const rows = d.rows.filter((r) => r.unblocks === 'capability')
+  if (d.internals === false) return ownerTasks(rows, LATER_LABEL)
   const { todo, unknown } = tally(rows)
   const lede = todo.length === 0
     ? idleLede(LATER_SCOPE, unknown.length)

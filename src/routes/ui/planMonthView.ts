@@ -34,9 +34,9 @@ const STATUS_SAY: Readonly<Record<string, string>> = {
 }
 
 export function importsScreen(rows: readonly ImportRow[], canRecheck: boolean): string {
-  const head = pageHead('الخطّة', 'الاستيرادات', 'كلّ ملفّ دخل صدى، بحاله وبصمته وشهره وما غيّر.')
+  const head = pageHead('الخطّة', 'خطط مستوردة', 'كلّ ملفّ دخل صدى، بحاله وبصمته وشهره وما غيّر.')
   if (rows.length === 0) {
-    return head + card({ title: 'لا استيراد بعد', body: html`<p class="hint">ضع ملفّ الشهر في «مجلّد الخطّة في Drive» أو ألصق جدولًا في «خطّة جديدة».</p>`.value })
+    return head + card({ title: 'لا خطط مستوردة بعد', body: html`<p class="hint">ضع ملفّ الشهر في «مجلّد الخطّة في Drive» أو ألصق جدولًا في «خطّة جديدة».</p>`.value })
   }
   const body = html`<div class="scroll"><table>
     <thead><tr><th>المصدر</th><th>الشهر</th><th>الحال</th><th>البصمة</th><th>ما تغيّر</th><th>الإجراء</th></tr></thead>
@@ -208,7 +208,7 @@ export function monthScreen(d: MonthScreenData): string {
   const go = (p: string): string => d.cal === undefined ? '/panel/plan/month?p=' + p : calHref(d.cal.q, { view: 'month', period: p })
   const nav = html`<div class="row gap-2">${raw(button({ label: '‹ ' + d.prev, href: go(d.prev), size: 'sm', variant: 'quiet' }))}
     ${raw(button({ label: d.next + ' ›', href: go(d.next), size: 'sm', variant: 'quiet' }))}
-    ${raw(button({ label: 'الاستيرادات', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div>`.value
+    ${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div>`.value
   if (d.planId === null) {
     return head + nav + card({ title: 'لا خطّة لهذا الشهر', body: html`<p class="hint">ضع ملفّ ${monthLabel(d.period)} (<bdi dir="ltr">${d.period}</bdi>) في «مجلّد الخطّة في Drive»، أو ابدأ خطّة جديدة.</p>
       <div class="row">${raw(button({ label: 'خطّة جديدة', href: '/panel/plan/new' }))}</div>`.value })
