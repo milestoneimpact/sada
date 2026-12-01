@@ -22,7 +22,8 @@ import { confirmTotp, startTotp } from '../../src/lib/security/factors'
 import { codeAt, counterFor, newSecret } from '../../src/lib/security/totp'
 import { OWNER_EMAIL } from '../../src/lib/ownerEmail'
 import { monthStart } from '../../src/lib/time/zone'
-import { money } from '../../src/lib/format'
+import { fmtMoney } from '../../src/lib/format'
+import { OWNER_ORG, prefsOf } from '../../src/lib/tenancy'
 
 export interface Verdict {
   readonly success: boolean
@@ -732,11 +733,14 @@ const R10: Journey = {
     const zone = q<{ v: string }>(stack, "SELECT value AS v FROM settings WHERE key = 'owner_tz' LIMIT 1")?.v ?? 'Asia/Riyadh'
     const since = monthStart(new Date(), zone).toISOString().slice(0, 19).replace('T', ' ')
     const t = q<{ t: number }>(stack, 'SELECT COALESCE(SUM(total),0) AS t FROM cost_ledger WHERE org_id IN (SELECT id FROM orgs) AND at >= ?', since)?.t ?? 0
-    const strip = (x: string): string => x.replace(/[\u2066-\u2069\s]/g, '')
+    // ‏والرقمُ بعملة المالك منذ D-484: الدفترُ بالدولار، ويُحوَّل بتفضيلات المساحة نفسِها التي يقرؤها الخادم (`prefsOf` · D-489)
+    const prefs = prefsOf(q<{ currency: string | null; usd_to_sar: number | null; numerals: string | null }>(stack, 'SELECT currency, usd_to_sar, numerals FROM orgs WHERE id = ?', OWNER_ORG))
+    const strip = (x: string): string => x.replace(/[\u2066-\u2069\u200e\u200f\u061c\s]/g, '')
     const shown = seen ? ((await figure.textContent()) ?? '') : ''
+    const want = fmtMoney(t, prefs)
     return {
-      success: seen && strip(shown) === strip(money(t)),
-      verified: `المعروض ${strip(shown) || '—'} · الدفتر ${strip(money(t))} منذ ${since} UTC (${zone})`,
+      success: seen && t > 0 && strip(shown) === strip(want),
+      verified: `المعروض ${strip(shown) || '—'} · الدفتر ${t.toFixed(4)}$ = ${strip(want)} (${prefs.currency ?? '—'}) منذ ${since} UTC (${zone})`,
     }
   },
 }
@@ -783,10 +787,10 @@ const R12: Journey = {
     return 'حُلّل العرضُ أيضًا: الخطّةُ تحتاج مصدرين محلَّلين'
   },
   async run({ page, m, stack }) {
-    // ‏البابُ الواحد (D-387): «منشورات جديدة» ثمّ «ابنِ لي خطّة» في بطاقة «يكتبها المساعد» — خطوةٌ زادت وبابٌ واحدٌ بدل ثلاثة
+    // ‏البابُ الواحد (D-387): «منشورات جديدة» ثمّ زرُّ «اكتبها لي» في بطاقتها (طريقان منذ D-487، D-489)
     await m.tap(link(page, 'منشورات جديدة'), '«منشورات جديدة» في بطاقة «خطّةُ الشهر»')
     await page.waitForURL(/\/panel\/new/)
-    await m.tap(link(page.locator('#nw-assistant'), 'ابنِ لي خطّة'), '«ابنِ لي خطّة» في «يكتبها المساعد»')
+    await m.tap(link(page.locator('#nw-assistant'), 'اكتبها لي'), '«اكتبها لي» في المختار')
     // ‏على الشاشة العريضة المنشئُ شاشةٌ واحدة (D-338): الخطواتُ كلُّها ظاهرةٌ ولا «التالي» — وعلى الهاتف خطوةٌ في كلّ شاشة
     const stepped = async (label: string): Promise<void> => { if (await page.locator('#wz-next').isVisible()) await m.tap(button(page, 'التالي'), label) }
     await stepped('«التالي» — الفترة: شهر، مختارةٌ سلفًا')
@@ -1185,24 +1189,26 @@ const R17: Journey = {
 }
 
 /**
- * ‏**ر-18 · منشورات جديدة من الرئيسيّة** (D-387): «منشورات جديدة» في بطاقة «خطّةُ الشهر» يفتح المختارَ (ثلاثُ بطاقات)، و«ابنِ لي
- * ‏خطّة» في «يكتبها المساعد» يفتح أوّلَ شاشة المعالج. النجاحُ من الصفحة: المختارُ ببطاقاته الثلاث، ثمّ المعالجُ بعنوانه «خطّة جديدة».
+ * ‏**ر-18 · منشورات جديدة من الرئيسيّة** (D-387): «منشورات جديدة» في بطاقة «خطّةُ الشهر» يفتح المختارَ (طريقان منذ D-487)، و«اكتبها
+ * ‏لي» يفتح أوّلَ شاشة المعالج. النجاحُ من الصفحة: المختارُ بطريقيه، ثمّ المعالجُ بعنوانه «خطّة جديدة».
  */
 const R18: Journey = {
   id: 'R-18',
-  title: 'منشورات جديدة من الرئيسيّة: «منشورات جديدة» ثمّ «يكتبها المساعد» إلى أوّل شاشة المعالج',
+  title: 'منشورات جديدة من الرئيسيّة: «منشورات جديدة» ثمّ «اكتبها لي» إلى أوّل شاشة المعالج',
   plan: { target: '3 = البابُ ثمّ الطريقُ في المختار (D-387) — والمعالجُ شاشتُه الأولى بلا خطوةٍ ثالثة' },
   async run({ page, m }) {
     await m.tap(link(page, 'منشورات جديدة'), '«منشورات جديدة» في بطاقة «خطّةُ الشهر»')
     await page.waitForURL(/\/panel\/new/)
+    // ‏والمختارُ طريقان منذ D-487: «اكتبها لي» و«عندي خطّة في ملف» (كان ثلاثَ بطاقات · D-489)
     const ways = await page.locator('.nw-way').count()
-    await m.tap(link(page.locator('#nw-assistant'), 'ابنِ لي خطّة'), '«ابنِ لي خطّة» في «يكتبها المساعد»')
+    const titles = (await page.locator('.nw-way .nw-t').allTextContents()).map((t) => t.trim().replace(/\s+/g, ' '))
+    await m.tap(link(page.locator('#nw-assistant'), 'اكتبها لي'), '«اكتبها لي» في المختار')
     await page.waitForURL(/\/panel\/plan\/new/)
     const h1 = ((await page.locator('h1').first().textContent().catch(() => '')) ?? '').trim()
     const at = new URL(page.url()).pathname
     return {
-      success: ways === 3 && at === '/panel/plan/new' && h1 === 'خطّة جديدة',
-      verified: `بطاقاتُ المختار: ${ways} · الصفحة ${at} · العنوان «${h1}»`,
+      success: ways === 2 && titles.some((t) => t.startsWith('اكتبها لي')) && titles.some((t) => t.startsWith('عندي خطّة في ملف')) && at === '/panel/plan/new' && h1 === 'خطّة جديدة',
+      verified: `بطاقاتُ المختار: ${ways} (${titles.join(' · ')}) · الصفحة ${at} · العنوان «${h1}»`,
     }
   },
 }

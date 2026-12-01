@@ -1050,7 +1050,10 @@ details.card .nt-list{margin-top:var(--s-4)}
 }
 @media${below('md')}{
   body:has(details.fab) [data-feed-new]{display:none}
-  .rail{border-top:var(--bd); padding-bottom:env(safe-area-inset-bottom); -webkit-backdrop-filter:blur(var(--s-3)); backdrop-filter:blur(var(--s-3))}
+  /* ‏‏والضبابُ على طبقةٍ خلف الشريط لا على الشريط نفسِه (D-489): «backdrop-filter» على «.rail» يجعلها كتلةَ احتواءٍ لـ«.more-panel»
+     الثابتة، و«overflow:auto» يقصّها — فتُفتح «المزيد» ولا تُرى، ولا يصل اللمسُ إلى «الحسابات» */
+  .rail{border-top:var(--bd); padding-bottom:env(safe-area-inset-bottom)}
+  .rail::before{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; -webkit-backdrop-filter:blur(var(--s-3)); backdrop-filter:blur(var(--s-3))}
   nav.tabs a[aria-current=page],nav.tabs a[aria-current=page] svg{color:var(--link)}
   /* ‏‏و«main» محشوٌّ بقدر الشريط وشريط الجهاز (D-476)، وتُزاد القائمةُ بقدر العائم فلا يغطّي زرَّ اعتماد */
   body:has(details.fab) .fd{padding-bottom:var(--s-12)}
