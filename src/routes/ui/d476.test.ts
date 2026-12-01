@@ -6,6 +6,7 @@ import { deskQueue } from './sections/desk'
 import { STYLE } from './styles'
 import { sheet } from '../../test/css'
 import { below } from './tokens'
+import { fabNew } from '../panelView'
 import type { DraftRow } from '../../lib/draft/store'
 import type { FeedCard, FeedModel } from '../../lib/feed'
 
@@ -67,5 +68,14 @@ describe('D-476 · صفُّ البتّ ومنشوراتٌ جديدة', () => {
     expect(h).toMatch(/data-paid="no">[\s\S]*?مجاني<\/span>/)
     expect(h).not.toMatch(/<a class="tap" href="\/panel\/plan\/month-template/)
     expect(h).toMatch(/class="btn btn-ghost[^"]*"[^>]*href="\/panel\/plan\/month-template/)
+  })
+})
+
+describe('D-477 · العائمُ بابُ كتابة، فلمن يكتب وحدَه', () => {
+  it('لا يُرسم للقارئ، ويُرسم للمحرّر والمالك ولصفحةٍ بلا دور', () => {
+    expect(fabNew('viewer')).toBe('')
+    expect(fabNew('editor')).toContain('<details class="fab">')
+    expect(fabNew('owner')).toContain('/panel#idea')
+    expect(fabNew(undefined)).toContain('<details class="fab">')
   })
 })

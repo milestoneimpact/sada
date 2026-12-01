@@ -1075,7 +1075,9 @@ function topNew(role: Role | undefined): string {
  * ‏زرُّ الترويسة (`topNew`) نفسُه ظاهرٌ هناك، فلا زرّان بالاسم نفسِه في شاشةٍ واحدة.
  */
 
-function fabNew(): string {
+export function fabNew(role: Role | undefined): string {
+  // ‏D-477: العائمُ بابُ الكتابة الوحيد على الهاتف، فيُحرَس بما يُحرَس به زرُّ الترويسة (D-420)
+  if (!allows(role ?? 'owner', 'editor')) return ''
   const items = [
     // ‏بمسار «/panel» لا بمرساةٍ وحدها: الزرُّ في كلّ صفحة، و«#idea» في «المكتبة» لا هدفَ لها (EASE-PLAN أ-1)
     ['/panel#idea', 'من فكرة'], ['/panel#write', 'من مصدر'], ['/panel#own', 'بنفسي'], [panelHref('videos'), 'ارفع فيديو'], ['/panel#plan-import', 'خطّة من ملفّ'],
@@ -1932,7 +1934,7 @@ ${railHtml({ inPanel: only === null, counts, env: d.env, scope, ...(only === nul
 ${flash}
 ${panesOf(view)}
 
-${fabNew()}
+${fabNew(d.role)}
 ${/* ‏والذيل اسم وساعة (D-215): «كلّ زرّ هنا يحرسه قيد مُختبَر في الخادم» جملة للمطوّر لا للمالك */''}
 <footer class="page-foot">صدى · <bdi class="num" dir="ltr">${escapeHtml(stamp(d.now, d.zone ?? null).replace(/ بتوقيت.*$/, ''))}</bdi>${escapeHtml(zoneNote(d.zone ?? null))}</footer>
 </main>
