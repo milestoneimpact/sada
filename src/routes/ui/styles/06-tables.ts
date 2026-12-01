@@ -171,6 +171,18 @@ input.mono,textarea.mono{display:block; width:100%; min-height:var(--tap);
 /* ‏و«لم يبدأ» بنغمته المسمّاة (مواصفات v1 §5.2 · D-381): «--idle» على «--idle-wash» — ‏6.3:1 نهارًا و‏5.8:1 ليلًا.
    ‏ونهارًا أغمقُ من «--ink-3» درجةً: كان يساويه، والحبرُ الثالثُ ممنوعٌ تحت ‏15px (audit_scale) والشارةُ ‏13px */
 .st.idle{color:var(--idle); background:var(--idle-wash); border-color:var(--line)}
+/* ‏خانةُ الشهر (D-486): بطاقاتٌ صغيرةٌ لا علاماتُ عدّ، وشارةُ الحمل في زاويتها */
+.cal-cell{position:relative; display:flex; flex-direction:column; gap:var(--s-1); min-width:0}
+.cal-load{position:absolute; inset-block-start:0; inset-inline-end:0}
+.cal-occ{align-self:flex-start; padding:0 var(--s-1); border-radius:var(--r-inline); background:var(--surface-2); color:var(--ink-2); font-size:var(--t-caption); line-height:var(--lh-caption)}
+.cal-post,.cal-more{display:flex; align-items:center; gap:var(--s-1); min-height:var(--s-6); color:var(--ink); text-decoration:none; font-size:var(--t-caption); line-height:var(--lh-caption); min-width:0}
+.cal-more{color:var(--ink-2); font-weight:600}
+.cal-pf{display:inline-flex; flex:none}
+.cal-pf svg{width:var(--icon-xs); height:var(--icon-xs)}
+.cal-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cal-post .dot{width:var(--dot); height:var(--dot); border-radius:50%; flex:none; background:var(--ink-2)}
+.dot.tone-ok{background:var(--ok)} .dot.tone-warn{background:var(--warn)} .dot.tone-pending{background:var(--ink-2)}
+@media(forced-colors:active){.cal-post .dot{forced-color-adjust:none; background:CanvasText}}
 .chip{display:inline-block; padding:var(--s-0) var(--s-2); border-radius:var(--r-pill); font-size:var(--t-caption);
   line-height:var(--lh-caption); font-weight:600;
   background:var(--surface-2); border:var(--bd-soft); color:var(--ink-2);

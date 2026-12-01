@@ -11,7 +11,7 @@ import { fillGaps, seatPlan, previewSeat, seatedPosts, toTable } from '../../lib
 import { PLAN_SEAT_SCRIPT, planSeatScreen } from '../ui/planSeatView'
 import { planPreviewScreen } from '../ui/planPreviewView'
 import { planOccasionsScreen } from '../ui/planOccasionsView'
-import { occasionsCsv, readChoice } from '../../lib/plan/occasions'
+import { occasionsCsv, occasionsIn, readChoice } from '../../lib/plan/occasions'
 import { versionsScreen } from '../ui/planVersionsView'
 import { diffVersions, readPlanVersions, type PlanVersion } from '../../lib/plan/versions'
 import { widenPlan } from '../../lib/plan/widen'
@@ -1162,7 +1162,7 @@ plan.get('/panel/plan/month', async (c) => {
     canApprove: canFix && stored?.status === 'draft',
     canRollback: canFix && stored !== null,
     prev: prevPeriod(period), next: nextPeriod(period),
-    cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
+    cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), occasions: calQ.view === 'month' ? occasionsIn(period) : {}, items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
   })
   // ‏وتقويمُ الشهر عرضٌ ثانٍ يُبلَغ من رأس جدول النشر (D-388)، فرافدتُه تعلِّم جدولَ النشر أبًا
   const scope = await soloScope(c.env.DB, session.record, '/panel/plan/month')

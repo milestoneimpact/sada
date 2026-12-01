@@ -119,3 +119,13 @@ export function readChoice(form: { get(k: string): unknown }, today: string): { 
   if (text === '') return { problem: o.name + ': النصّ فارغ' }
   return { choice: { id: o.id, date, platform, text } }
 }
+
+/** ‏مواسمُ الشهر بأيّامها (D-486): من `OCCASIONS` و`nextDate` نفسِهما، فلا مصدرَ جديد. والتاريخُ الهجريُّ تقريبيٌّ كما في قوالب المواسم. */
+export function occasionsIn(period: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const o of OCCASIONS) {
+    const day = nextDate(o, period + '-01')
+    if (day.startsWith(period + '-')) (out[day] ??= []).push(o.name)
+  }
+  return out
+}
