@@ -21,6 +21,10 @@ export const SHELL = `/* ══ هيكلُ التطبيق ═══════�
 .scope-btn{display:flex; align-items:center; gap:var(--s-2); min-height:var(--tap); padding:var(--s-2) var(--s-3);
   border:var(--bd); border-radius:var(--r-control); background:var(--surface); color:var(--ink-2); cursor:pointer}
 @media(hover:hover){.scope-btn:hover{background:var(--hover)}}
+.scope-av{display:inline-grid; place-items:center; flex:none; inline-size:2.25em; block-size:2.25em; border-radius:50%; overflow:hidden;
+  background:var(--hover); color:var(--ink); font-size:var(--t-small); line-height:var(--lh-small); font-weight:600}
+.scope-av img{inline-size:100%; block-size:100%; object-fit:cover}
+.scope-line{display:flex; align-items:center; gap:var(--s-2)}
 .scope-t{display:flex; flex-direction:column; min-width:0; flex:1}
 .scope-t b{font-size:var(--t-ui); line-height:var(--lh-ui); font-weight:600; color:var(--ink);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap}

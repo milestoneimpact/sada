@@ -29,16 +29,29 @@ beforeEach(() => {
   }
 })
 
-async function open(scoped = env, path = '/panel/tasks'): Promise<string> {
+async function open(scoped = env, path = '/panel/ops'): Promise<string> {
   const login = await emailLogin(app, scoped)
   const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
-  return (await app.request(path, { headers: { Cookie: cookie } }, scoped)).text()
+  const body = await (await app.request(path, { headers: { Cookie: cookie } }, scoped)).text()
+  // ‏وقسمُ القدرة في الدليل (D-488) يُقرأ بـ`later()`، فما يقرأ البوّابةَ والحارسَ لا يعدّه
+  if (path !== '/panel/ops') return body
+  const at = body.indexOf(CAP_SECTION)
+  return at < 0 ? body : body.slice(0, at) + body.slice(body.indexOf('</section>', at) + '</section>'.length)
 }
+const CAP_SECTION = '<section class="mt-6" id="ops-capability"'
 
 /** ‏شاشةُ «بوّابات المراحل» (دمجُ D-318 مع D-324): خرجت من «مهامّك» إلى صفحتها. */
 const gates = (scoped = env): Promise<string> => open(scoped, '/panel/gates')
 /** ‏وشاشةُ «تفتح قدرة» (متابعة D-324): مهامُّ القدرة خرجت من «مهامّك» إلى صفحتها، وما يوقف أو يحرس بقي. */
-const later = (scoped = env): Promise<string> => open(scoped, '/panel/tasks/later')
+// ‏**رموزُ «تفتح قدرة» وأوامرُها في دليل التشغيل** (D-488): الصفحةُ بلغة المالك للمشغّل أيضًا، فما يقرأ الدليلَ يقرؤه من `/panel/ops`
+const later = async (scoped = env): Promise<string> => {
+  const login = await emailLogin(app, scoped)
+  const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
+  const ops = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, scoped)).text()
+  const at = ops.indexOf(CAP_SECTION)
+  return at < 0 ? '' : ops.slice(at)
+}
+const laterPage = (scoped = env): Promise<string> => open(scoped, '/panel/tasks/later')
 /** ‏العددُ في رأس الصفحة («<b>N</b> عليك») — والرقمُ هو الدليل لا النصّ. */
 const ledeCount = (h: string): number => Number(/(\d+)<\/b> عليك/.exec(h)?.[1] ?? '0')
 /** ‏والعددُ في سطر «تفتح قدرة» على «مهامّك». */
@@ -52,6 +65,18 @@ const chip = (h: string): { done: number; todo: number; unknown: number } | null
 }
 /** ‏رموزُ المهامّ المرسومة في الصفحة، معلّقةً أو مطويّةً فيما تمّ. */
 const codesIn = (h: string): string[] => [...h.matchAll(/<bdi class="task-id mono" dir="ltr">(M-\d+)<\/bdi>/g)].map((m) => m[1]!)
+
+describe('دليل التشغيل (D-487)', () => {
+  it('بلا جلسةٍ بابُ الدخول، وللمشغّل 200 برموز المهامّ، و«مهامّك» للمشغّل نفسِه بلا رموز', async () => {
+    expect((await app.request('/panel/ops', {}, env)).status).toBe(401)
+    const ops = await open(env, '/panel/ops')
+    expect(ops).toMatch(/\bM-\d\d\b/)
+    expect(ops).toContain('npx wrangler')
+    const tasks = await open(env, '/panel/tasks')
+    expect(tasks).not.toMatch(/\bM-\d+\b|wrangler|staging|بوّابة|حارس/)
+    expect(tasks).toContain('href="/panel/ops"')
+  })
+})
 
 describe('الباب', () => {
   it('لا يُفتَح بلا جلسة', async () => {
@@ -91,8 +116,12 @@ describe('الباب', () => {
     }
     // ‏ومديرُ الوكالة يرى ما يفعله هو: «اربط حساب …» بلا رمز مهمّة ولا أمر wrangler ولا اسم بيئة (D-472)
     const mine = await (await app.request('/panel/tasks', { headers: { Cookie: admin } }, env)).text()
-    expect(mine).toContain('اربط حساب LinkedIn')
+    expect(mine).toContain('اربط LinkedIn')
     expect(mine).not.toMatch(/\bM-\d\d\b|wrangler|staging/)
+    // ‏ودليلُ التشغيل (D-487) لمشغّل النسخة وحدَه: مديرُ الوكالة يُردّ بـ403، والناشرُ قبله بدوره
+    expect((await app.request('/panel/ops', { headers: { Cookie: admin } }, env)).status).toBe(403)
+    expect((await app.request('/panel/ops', { headers: { Cookie: publisher } }, env)).status).toBe(303)
+    expect(mine).not.toContain('/panel/ops')
   })
 })
 
@@ -295,7 +324,7 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «مهام�
   })
 
   it('وصفحتُها صفحةٌ من اللوحة: عنوانُها، وعودتُها إلى «مهامّك»، وموضعُها في الرافدة', async () => {
-    const html = await later()
+    const html = await laterPage()
     expect(html).toContain('<title>صدى — مهامّك · تفتح قدرة</title>')
     expect(html).toContain('<h1>تفتح قدرة</h1>')
     // ‏الرأسُ الموحَّد (D-381): لا رابطَ رجوع، والقسمُ الأبُ معلَّمٌ في الرافدة
@@ -306,10 +335,11 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «مهام�
     expect(html).toContain('href="/panel/tasks" aria-current="page"')
     expect(html).toContain('cmdk-open')
     expect(html).toContain('href="/panel/help"')
-    // ‏والمعلّقةُ الأولى مفتوحةٌ وحدَها، وما تمّ مطويّ، كما في «مهامّك»
-    expect(html.match(/<details class="setup task[^"]*" open>/g)).toHaveLength(1)
+    // ‏والمعلّقةُ الأولى مفتوحةٌ وحدَها في الدليل، وما تمّ مطويّ، كما في «مهامّك»
+    const runbook = await later()
+    expect(runbook.match(/<details class="setup task[^"]*" open>/g)).toHaveLength(1)
     // ‏وشرحُ النوع مرّةً في رأسها، لا في كلّ صفّ
-    expect(html.match(/تُفتَح قدرة جديدة/g)).toHaveLength(1)
+    expect(runbook.match(/تُفتَح قدرة جديدة/g)).toHaveLength(1)
   })
 
   /**
@@ -318,22 +348,38 @@ describe('«تفتح قدرة» صفحتُها، وسطرُها في «مهام�
    */
   it('ولسانُها في شريط «مهامّك» بعد «المهامّ»، وهو الحاليّ فيها وحدَها', async () => {
     const strip = (h: string): string => /<nav class="tab-bar" aria-label="مهامّك" id="family">[\s\S]*?<\/nav>/.exec(h)?.[0] ?? ''
-    const here = strip(await later())
+    const here = strip(await laterPage())
     expect(here).toContain('<a class="tab-item" href="/panel/tasks/later" aria-current="page"><span>تفتح قدرة</span></a>')
     expect(here.match(/aria-current="page"/g)).toHaveLength(1)
     const hrefs = [...here.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
     expect(hrefs).toEqual(['/panel/tasks', '/panel/tasks/later', '/panel/gates', '/panel/help'])
     // ‏وفي أخواتها لسانُها بلا علامة الحاليّ
-    for (const sister of [await open(), await gates()]) {
+    for (const sister of [await open(env, '/panel/tasks'), await gates()]) {
       expect(strip(sister)).toContain('<a class="tab-item" href="/panel/tasks/later"><span>تفتح قدرة</span></a>')
     }
   })
 
-  /** ‏**والرابطُ إلى مهمّةٍ خرجت يصل صفحتَها** — بمرساة عنوانها، لا «مهامّك» التي لم تعد تحملها. */
-  it('ورابطُ «ما عليك لتُجاز» في صفحة YouTube يصل M-28 في «تفتح قدرة»', async () => {
+  /**
+   * ‏**والرابطُ إلى مهمّةٍ خرجت يصل صفحتَها** — لا «مهامّك» التي لم تعد تحملها. ومنذ D-488 «تفتح قدرة» بلغة المالك لكلّ أحد،
+   * ‏فلا مرساةَ رمزٍ فيها: الرابطُ إلى الصفحة، والمرساةُ في دليل التشغيل وحدَه.
+   */
+  it('ورابطُ «ما عليك لتُجاز» في صفحة YouTube يصل «تفتح قدرة»', async () => {
     const html = await open(env, '/panel/channels/youtube?tab=setup')
-    expect(html).toContain('href="/panel/tasks/later#task-t-M-28">مهامّك لتُجاز</a>')
+    expect(html).toContain('href="/panel/tasks/later">مهامّك لتُجاز</a>')
     expect(await later()).toContain('id="task-t-M-28"')
+  })
+
+  /**
+   * ‏**«تفتح قدرة» بلغة المالك للمشغّل أيضًا** (D-488): كانت تمرّ بـ`seesInternals`، فيرى المشغّلُ رموزَ M وأوامرَ wrangler واسمَ
+   * ‏البيئة داخل شريط «مهامّك» — نصفُ فصل D-487. والجلسةُ هنا جلسةُ بريد المالك، فهي ترى `/panel/ops`.
+   */
+  it('وللمشغّل نفسِه بلا رموزٍ ولا أوامر، ورموزُها وأوامرُها في الدليل', async () => {
+    const page = await laterPage()
+    expect(page).not.toMatch(/\bM-\d+\b|wrangler|staging|بوّابة|حارس/)
+    expect(page).toContain('<h1>تفتح قدرة</h1>')
+    const runbook = await later()
+    expect(runbook).toMatch(/\bM-\d\d\b/)
+    expect(runbook).toContain('npx wrangler')
   })
 })
 

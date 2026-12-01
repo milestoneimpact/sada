@@ -424,6 +424,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .oc-ch{margin-inline-start:auto; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .oc-fs{display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-4)}
 .oc-f{display:inline-flex; align-items:baseline; gap:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.oc-f button{display:inline-flex; align-items:baseline; gap:var(--s-1); min-height:var(--tap); background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:.2em}
 .oc-f b{font-size:var(--t-h3); line-height:var(--lh-h3); color:var(--ink)}
 .oc-f[data-tone="warn"] b{color:var(--warn)}
 .oc-f[data-tone="bad"] b{color:var(--bad)}
@@ -907,6 +908,20 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-thanks .ob-art{width:calc(var(--s-16) + var(--s-16))}
 .cr-sum{list-style:none; margin:0; padding:0; display:grid; gap:var(--s-1); text-align:start; justify-self:stretch}
 .cr-sum li{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.cr-when{display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2)}
+.cr-when b{font-size:var(--t-ui); line-height:var(--lh-ui)}
+.cr-edit{display:grid; gap:var(--s-3)}
+.cr-edit>summary{list-style:none; justify-self:start}
+.cr-edit>summary::-webkit-details-marker{display:none}
+.cr-edit-body{display:grid; gap:var(--s-2)}
+.cr-noimg{display:grid; place-items:center; aspect-ratio:1200/627; margin:0 0 var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface-2); color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
+.cr-logo{inline-size:var(--s-10); block-size:var(--s-10); flex:none; object-fit:contain; border-radius:var(--r-control)}
+.cr-next{margin:var(--s-4) 0 0}
+.cr-next .btn{display:flex; justify-content:center; inline-size:100%; min-block-size:var(--tap)}
+.cr-all-confirm>summary{list-style:none}
+.cr-all-confirm>summary::-webkit-details-marker{display:none}
+.cr-all-confirm[open]{display:grid; gap:var(--s-3); inline-size:100%}
+@media${atLeast('tab')}{.cr-page{max-width:60em}.cr-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:var(--s-6); align-items:start}}
 .rv-client{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2)}
 .rv-client q{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 /* (rv-share: قاعدتُه الواحدة مع شريط الحال) */
@@ -973,13 +988,30 @@ details.card .nt-list{margin-top:var(--s-4)}
 .fd-sec{display:grid; gap:var(--s-3)}
 .fd-h{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3); font-weight:600}
 .fd-list{display:grid; gap:var(--s-3); margin:0}
-.fd-card{display:grid; gap:var(--s-3); scroll-margin-top:var(--s-16)}
+.fd-card{display:grid; gap:var(--s-3); scroll-margin-top:var(--s-16); position:relative}
 .fd-head{display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap}
 .fd-who{display:grid; min-width:0}
 .fd-when{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2); font-variant-numeric:tabular-nums}
 .fd-st{display:flex; gap:var(--s-1); flex-wrap:wrap; align-items:center}
 .fd-text{margin:0; max-width:var(--measure); overflow-wrap:anywhere; white-space:pre-line; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden}
-.fd-thumb{display:block; inline-size:100%; max-block-size:20rem; block-size:auto; object-fit:cover; border-radius:var(--r-control); background:var(--surface-2)}
+.fd-thumb{display:block; flex:none; inline-size:var(--s-16); block-size:var(--s-16); object-fit:cover; border-radius:var(--r-control); background:var(--surface-2)}
+/* ‏البطاقةُ كلُّها رابط (D-480): رابطُ الرأس ممدودٌ على البطاقة، والأزرارُ الداخليّة فوقه */
+.fd-link{color:inherit; text-decoration:none}
+.fd-link::after{content:''; position:absolute; inset:0; border-radius:var(--r-card)}
+.fd-card:has(.fd-link:focus-visible){outline:var(--stroke) solid var(--focus); outline-offset:var(--stroke)}
+.fd-acts,.fd-fix a,.fd-st{position:relative; z-index:1}
+.fd-acts .btn,.fd-acts summary{min-height:var(--tap)}
+.fd-hint{margin:0; font-size:var(--t-caption); line-height:var(--lh-caption); color:var(--ink-2)}
+.fd-bulk{display:flex}
+.fd-card .pf-logo{width:var(--s-6); height:var(--s-6)}
+.fd-card .pf-logo[data-pf=linkedin]{background:var(--pf-linkedin)}
+.fd-card .pf-logo[data-pf=x]{background:var(--pf-x)}
+@media${atLeast('tab')}{
+  .fd,.fd-chips{max-inline-size:45rem; margin-inline-start:0; margin-inline-end:auto}
+  .fd-chips ul{display:grid; grid-template-columns:repeat(4,minmax(7.5rem,1fr))}
+  .fd-chip b{font-size:var(--t-h1); line-height:var(--lh-h1)}
+  .fd-now{margin-inline:0}
+}
 .fd-acts{display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap}
 .fd-metrics{display:flex; gap:var(--s-4); margin:0; color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small)}
 .fd-metrics li{display:inline-flex; align-items:center; gap:var(--s-1)}
@@ -990,7 +1022,9 @@ details.card .nt-list{margin-top:var(--s-4)}
 .fd-fix{margin:0; font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .fd-entry{align-items:center; flex-wrap:wrap; justify-content:flex-end}
 /* ‏‏بطاقةُ الفشل (D-476): حدُّ الخطر في بداية السطر وأرضُه الخافتة — تُرى قبل أن تُقرأ، وفي رأس «ما سيُنشر» */
-.fd-card.fd-failed{border-inline-start:var(--stripe) solid var(--bad); background:var(--bad-wash)}
+.fd-card.fd-failed{border-inline-start:var(--stripe) solid var(--bad); background-color:var(--surface);
+  /* ‏تعادل color-mix(in srgb, var(--bad) 8%, var(--surface)) طبقةً فوق السطح المحايد، فيقرؤه مدقّقُ التباين سطحًا */
+  background-image:linear-gradient(color-mix(in srgb, var(--bad) 8%, transparent), color-mix(in srgb, var(--bad) 8%, transparent))}
 /* ‏‏و«أجّل ▾» قائمةُ العُدّة (menu): الأزرارُ الأربعة عمودٌ داخلها */
 [data-fd-later] [role=group]{display:flex; flex-direction:column; gap:var(--s-1)}
 
@@ -1006,4 +1040,23 @@ details.card .nt-list{margin-top:var(--s-4)}
 .nw-ico svg{width:var(--icon-md); height:var(--icon-md)}
 .nw-t{margin:0; font-size:var(--t-h3); line-height:var(--lh-h3)}
 .nw-cost{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+
+/* ‏الهاتف (D-480): الشرائحُ صفٌّ واحدٌ يُمرَّر أفقيًّا، و«+ جديد» يخفى لأنّ الزرَّ العائم يحمله، والشريطُ السفليّ حدٌّ وضبابٌ
+   وحشوُ شريط الجهاز، والمحتوى يُحشى بقدر الشريط والزرّ العائم فلا يغطّي زرَّ اعتماد */
+@media${below('sm')}{
+  .fd-chips ul{display:flex; flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity}
+  .fd-chips li{flex:none; scroll-snap-align:start}
+  .fd-chip{flex-direction:row; align-items:center; gap:var(--s-2); padding-inline:var(--s-3)}
+}
+@media${below('md')}{
+  body:has(details.fab) [data-feed-new]{display:none}
+  /* ‏‏والضبابُ على طبقةٍ خلف الشريط لا على الشريط نفسِه (D-489): «backdrop-filter» على «.rail» يجعلها كتلةَ احتواءٍ لـ«.more-panel»
+     الثابتة، و«overflow:auto» يقصّها — فتُفتح «المزيد» ولا تُرى، ولا يصل اللمسُ إلى «الحسابات» */
+  .rail{border-top:var(--bd); padding-bottom:env(safe-area-inset-bottom)}
+  .rail::before{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; -webkit-backdrop-filter:blur(var(--s-3)); backdrop-filter:blur(var(--s-3))}
+  nav.tabs a[aria-current=page],nav.tabs a[aria-current=page] svg{color:var(--link)}
+  /* ‏‏و«main» محشوٌّ بقدر الشريط وشريط الجهاز (D-476)، وتُزاد القائمةُ بقدر العائم فلا يغطّي زرَّ اعتماد */
+  body:has(details.fab) .fd{padding-bottom:var(--s-12)}
+}
+@media(forced-colors:active){.fd-card.fd-failed{border-inline-start-color:CanvasText}}
 `

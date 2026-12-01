@@ -220,6 +220,8 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   .cmp-act .btn{width:100%}
   .cmp-act .ago{flex-basis:100%}
   .scroll{overflow:visible; margin:0}
+  /* ‏وبطاقةُ الشهر على الهاتف شعارٌ ونقطةٌ وحدَهما (D-486): النصُّ في اليوم لا في الخانة */
+  .cal-post .cal-t,.cal-post .cal-title{display:none}
   /* **والجدولُ المحوريُّ مستثنًى** (D-151): أعمدتُه أرقامٌ تُقارَن، وتكديسُها
      يُسقط رؤوسَها؛ فيبقى جدولًا ويتمرّر في .pv-wrap كما صُمّم. */
   table:not(.pv){min-width:0; display:block}

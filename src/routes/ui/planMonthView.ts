@@ -14,6 +14,7 @@ import { button } from './components/button'
 import { emptyState } from './components/empty'
 import { escapeHtml } from './escape'
 import { ICON } from './icons'
+import { LOGOS } from './logos'
 import { card } from './components/card'
 import { html, raw } from './html'
 import { pageHead } from './parts'
@@ -89,7 +90,7 @@ export interface MonthScreenData {
   /** التقويمُ الموحّد (D-410): الفرزُ من العنوان، والبنودُ بحالها، والمنصّاتُ المعروفة. وبلاه يبقى تقويمُ الحمل وحده. */
   /** ‏رحلةُ الشهرين (D-474): شاراتٌ في سطر الشهر، وتنبيهاتُها في شريط الملاحظات. */
   readonly journey?: readonly MonthJourney[]
-  readonly cal?: { readonly q: CalQuery; readonly canWrite?: boolean; readonly items: readonly CalItem[]; readonly platforms: readonly string[] }
+  readonly cal?: { readonly q: CalQuery; readonly canWrite?: boolean; readonly occasions?: Readonly<Record<string, readonly string[]>>; readonly items: readonly CalItem[]; readonly platforms: readonly string[] }
 }
 
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
@@ -136,20 +137,39 @@ function dayItems(items: readonly CalItem[]): string {
     <span class="chip">${pfSay(it.platform)}</span>${raw(statusBadge(CAL_STATUS_TONE[it.status], '•', CAL_STATUS_SAY[it.status]))}<span class="grow">${it.title}</span></li>`)}</ul>`.value
 }
 
-/** خانةُ الشهر: رقمُ اليوم رابطٌ إلى يومه، ثمّ علاماتُ المنصّات بأعدادها وشاراتُ الحال. */
-function monthCell(q: CalQuery, day: string, items: readonly CalItem[], cap: number): string {
+/** ‏أوّلُ ثلاثين حرفًا من العنوان، و«…» إن طال (D-486). */
+export function calClip(t: string): string {
+  const cs = [...t.trim()]
+  return cs.length <= 30 ? cs.join('') : cs.slice(0, 30).join('') + '…'
+}
+
+/** ‏أقصى ما تعرضه الخانةُ من بطاقات؛ وما زاد «+N» إلى يومه (D-486). */
+export const CAL_CELL_MAX = 3
+/** ‏صنفُ نقطة الحال كاملًا لا مركّبًا: مدقّقُ الأصناف يقرأ الوسم حرفيًّا. */
+const DOT: Readonly<Record<'ok' | 'pending' | 'warn', string>> = { ok: 'dot tone-ok', pending: 'dot tone-pending', warn: 'dot tone-warn' }
+
+/**
+ * ‏خانةُ الشهر (D-486): رقمُ اليوم رابطٌ إلى يومه، وشارةُ الحمل في الزاوية، وشارةُ الموسم إن وقع فيه، ثمّ حتّى ثلاثِ بطاقاتٍ
+ * ‏مرتّبةٍ بالوقت — شعارُ المنصّة والساعةُ وأوّلُ العنوان ونقطةُ الحال — و«+N» إلى اليوم لما زاد. وعلاماتُ العدّ لكلّ منصّةٍ
+ * ‏وحال ذهبت: البطاقاتُ تقولها وأكثر.
+ */
+function monthCell(q: CalQuery, day: string, items: readonly CalItem[], cap: number, occasions: readonly string[] = []): string {
   const lv = loadLevel(items.length, cap)
-  const pfs = [...new Set(items.map((i) => i.platform))]
-  return html`<a class="tap mono" href="${calHref(q, { view: 'day', day })}" aria-label="${'افتح ' + fmtDay(day) + '، ' + String(items.length) + ' بند'}">${String(Number(day.slice(8)))}</a>
-    ${lv === null ? '' : raw(statusBadge(lv, String(items.length), LOAD_SAY[lv]))}
-    ${pfs.map((p) => html` <span class="chip">${pfSay(p)} ${String(items.filter((i) => i.platform === p).length)}</span>`)}
-    ${CAL_STATUSES.map((s) => { const n = items.filter((i) => i.status === s).length; return n === 0 ? '' : raw(statusBadge(CAL_STATUS_TONE[s], String(n), CAL_STATUS_SAY[s])) })}`.value
+  const href = calHref(q, { view: 'day', day })
+  const sorted = [...items].sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
+  const more = sorted.length - CAL_CELL_MAX
+  return html`<div class="cal-cell"><a class="tap mono" href="${href}" aria-label="${'افتح ' + fmtDay(day) + '، ' + String(items.length) + ' بند'}">${String(Number(day.slice(8)))}</a>${lv === null ? '' : raw('<span class="cal-load">' + statusBadge(lv, String(items.length), LOAD_SAY[lv]) + '</span>')}
+    ${occasions.map((o) => html`<span class="cal-occ">${o}</span>`)}
+    ${sorted.slice(0, CAL_CELL_MAX).map((it) => html`<a class="cal-post" href="${href}"><span class="cal-pf" role="img" aria-label="${pfSay(it.platform)}">${raw(LOGOS[it.platform] ?? '')}</span><span class="cal-t mono">${it.due.slice(11, 16)}</span><span class="cal-title">${calClip(it.title)}</span><span class="${DOT[CAL_STATUS_TONE[it.status]]}" role="img" aria-label="${CAL_STATUS_SAY[it.status]}"></span></a>`)}
+    ${more > 0 ? html`<a class="cal-more" href="${href}" aria-label="${'و' + String(more) + ' غيرها في ' + fmtDay(day)}">+${String(more)}</a>` : ''}</div>`.value
 }
 
 export interface CalBlock {
   readonly q: CalQuery; readonly items: readonly CalItem[]; readonly platforms: readonly string[]; readonly dailyCap: number
   /** ‏المحرّرُ فأعلى: «منشور جديد» في الحالة الفارغة (D-421). */
   readonly canWrite?: boolean
+  /** ‏مواسمُ المدّة بأيّامها (D-486)، من `OCCASIONS` نفسِها لا مصدرٍ جديد. */
+  readonly occasions?: Readonly<Record<string, readonly string[]>>
 }
 
 /** ‏الفرزُ النشطُ جملةً: المنصّاتُ والحالاتُ المختارة، أو نصًّا فارغًا إن لم يُفرَز شيء. */
@@ -183,12 +203,12 @@ export function unifiedCalendar(c: CalBlock): string {
     return html`<div class="scroll"><table>
     <thead><tr>${WEEKDAYS.map((w) => html`<th scope="col">${w}</th>`)}</tr></thead>
     <tbody>${monthGrid(c.q.period).map((w) => html`<tr>${w.map((day) => day === null ? html`<td></td>`
-      : html`<td>${raw(monthCell(c.q, day, on(day), c.dailyCap))}</td>`)}</tr>`)}</tbody></table></div>`.value
+      : html`<td>${raw(monthCell(c.q, day, on(day), c.dailyCap, c.occasions?.[day]))}</td>`)}</tr>`)}</tbody></table></div>`.value
   }
   const span = calSpan(c.q)
   const any = span.days.some((day) => on(day).length > 0)
-  const nav = html`<div class="row gap-2">${raw(button({ label: '‹ السابق', href: calHref(c.q, { day: span.prev }), size: 'sm', variant: 'quiet' }))}
-    ${raw(button({ label: 'التالي ›', href: calHref(c.q, { day: span.next }), size: 'sm', variant: 'quiet' }))}</div>`.value
+  const nav = html`<div class="row gap-2">${raw(button({ label: '› السابق', href: calHref(c.q, { day: span.prev }), size: 'sm', variant: 'quiet' }))}
+    ${raw(button({ label: 'التالي ‹', href: calHref(c.q, { day: span.next }), size: 'sm', variant: 'quiet' }))}</div>`.value
   if (!any) return nav + calEmpty(c.q, c.canWrite === true)
   return nav + span.days.map((day) => html`<section class="mt-2" aria-label="${fmtDay(day)}"><h3 class="m-0"><a class="tap" href="${calHref(c.q, { view: 'day', day })}">${fmtDay(day)}</a></h3>
     ${raw(dayItems(on(day)))}</section>`.value).join('')
@@ -214,8 +234,8 @@ export function monthScreen(d: MonthScreenData): string {
   const head = pageHead('الخطّة', 'شهر ' + fmtMonth(d.period), 'كلّ يوم بشارة حمله، وملاحظاتُ ما قبل الاعتماد تحته.')
   const go = (p: string): string => d.cal === undefined ? '/panel/plan/month?p=' + p : calHref(d.cal.q, { view: 'month', period: p })
   const journey = d.journey ?? []
-  const nav = html`<div class="row gap-2">${raw(button({ label: '‹ ' + fmtMonthName(d.prev), href: go(d.prev), size: 'sm', variant: 'quiet' }))}
-    ${raw(button({ label: fmtMonthName(d.next) + ' ›', href: go(d.next), size: 'sm', variant: 'quiet' }))}${raw(journeyPills(journey))}</div>`.value
+  const nav = html`<div class="row gap-2">${raw(button({ label: '› ' + fmtMonthName(d.prev), href: go(d.prev), size: 'sm', variant: 'quiet' }))}
+    ${raw(button({ label: fmtMonthName(d.next) + ' ‹', href: go(d.next), size: 'sm', variant: 'quiet' }))}${raw(journeyPills(journey))}</div>`.value
   const alerts = journey.flatMap((m) => m.alerts)
   const imports = html`<div class="row">${raw(button({ label: 'خطط مستوردة', href: '/panel/plan/imports', size: 'sm', variant: 'secondary' }))}</div>`
   // ‏بلا ملاحظةٍ لا شريطَ مطويًّا يَعِد بما ليس فيه (D-475): «خطط مستوردة» وحدها؛ والعددُ بـ counted (D-182) لا «1 ملاحظات»
@@ -247,11 +267,19 @@ export function monthScreen(d: MonthScreenData): string {
     '<div class="mt-3">' + card({ title: 'الاعتماد', body: approve.value }) + '</div>'
 }
 
-/** ‏رحلةُ الشهرين شاراتٍ في سطر الشهر (D-474): اسمُ الشهر رابطٌ، ثمّ المحطّاتُ الخمس بأعدادها. */
+/**
+ * ‏رحلةُ الشهرين شاراتٍ في سطر الشهر (D-474): اسمُ الشهر رابطٌ، ثمّ المحطّاتُ الخمس بأعدادها. والشهرُ التالي بلا شيءٍ
+ * ‏في أيّ محطّة لا يُعرض أصفارًا (D-486): زرٌّ واحد «ضع خطّة {الشهر}» إلى «خطّة جديدة».
+ */
 export function journeyPills(months: readonly MonthJourney[]): string {
-  return months.map((m) => html`<span class="row gap-2"><a class="tap" href="/panel/plan/month?p=${m.period}">${fmtMonth(m.period)}</a>
+  return months.map((m, i) => {
+    if (i > 0 && STATIONS.every((s) => m.counts[s] === 0)) {
+      return button({ label: 'ضع خطّة ' + fmtMonthName(m.period), href: '/panel/plan/new', size: 'sm', variant: 'secondary' })
+    }
+    return html`<span class="row gap-2"><a class="tap" href="/panel/plan/month?p=${m.period}">${fmtMonth(m.period)}</a>
       ${STATIONS.map((s) => {
         const done = m.reached !== null && STATIONS.indexOf(s) <= STATIONS.indexOf(m.reached)
         return raw(statusBadge(done ? 'ok' : 'idle', String(m.counts[s]), STATION_SAY[s]))
-      })}</span>`.value).join('')
+      })}</span>`.value
+  }).join('')
 }

@@ -5,20 +5,20 @@
  */
 import { Hono } from 'hono'
 import type { Env } from '../../env'
-import { spendThisMonth } from '../../lib/ai/spend'
+import { orgSpendThisMonth, spendThisMonth } from '../../lib/ai/spend'
 import { decide } from '../../lib/draft/store'
 import { soloNav } from '../ui/rail'
 import { buildCommands, sectionLabel } from '../ui/command'
 import { readJourney } from '../../lib/journey'
 import { journeyBody } from '../ui/journeyView'
 import { readSettings } from '../../lib/settings'
-import { activeOrg } from '../../lib/tenancy'
+import { activeOrg, listOrgs, readDisplayPrefs, safeLogoUrl } from '../../lib/tenancy'
 import { loadSession } from '../../lib/session'
 import { ownerZone } from '../../lib/time/ownerZone'
 import { listReports, readReport } from '../../lib/report/weekly'
 import { successThisMonth } from '../../lib/report/success'
 import { decide as decidePromotion, openSuggestions } from '../../lib/report/promote'
-import { reportScreen } from '../ui/reportView'
+import { PRINT_SCRIPT, reportScreen, type ReportScreenData } from '../ui/reportView'
 import { ownerRows, TASKS_LATER, TASKS_PAGE } from '../../lib/owner'
 import { gatesScreen, laterScreen, laterTitle, tasksScreen } from '../ui/tasksView'
 import { vitalsSummary } from '../../lib/vitals'
@@ -30,7 +30,8 @@ import { record } from '../../lib/audit'
 import { mayDo } from '../../lib/plan/rights'
 import { seesInternals } from '../../lib/access'
 import { html } from '../ui/html'
-import { page, loginResponse, setFlash, takeFlash, guardPost, ownerFacts } from './shared'
+import { page, loginResponse, setFlash, takeFlash, guardPost, ownerFacts, soloScope } from './shared'
+import { titled } from '../ui/scope'
 
 export const reports = new Hono<{ Bindings: Env }>()
 
@@ -40,6 +41,27 @@ export const reports = new Hono<{ Bindings: Env }>()
 reports.get('/panel/tasks', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
+
+  // ‏**شاشةُ المالك وحدَها** (D-487): عنوانٌ وجملةٌ وزرٌّ لكلّ مهمّة. والدليلُ الكاملُ برموزه وأوامره في `/panel/ops`
+  const facts = await ownerFacts(c, activeOrg(session.record))
+  const body = tasksScreen({ rows: ownerRows(facts), phase: null, env: c.env.SADA_ENV, internals: false, ops: seesInternals(session.record) })
+
+  return page((nonce) =>
+    soloPage(`صدى — ${sectionLabel('tasks')}`, { href: '/panel', label: 'اللوحة', at: '/panel/tasks' },
+      injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('tasks'), session.record.role ?? 'owner'),
+  )
+})
+
+/**
+ * ‏**دليلُ التشغيل** `/panel/ops` (D-487) — ما كانت «مهامّك» ترسمه للمشغّل، كما هو: رموزُ المهامّ وأنواعُها وأوامرُ الأسرار وسطرُ
+ * ‏البوّابات والقياس. **لمشغّل النسخة وحدَه** (`seesInternals`: جلسةُ `admin_token` أو بريدُ المالك): بلا جلسةٍ بابُ الدخول،
+ * ‏وغيرُه ‏403. ولا يُرسم في رافدة المالك.
+ */
+reports.get('/panel/ops', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  if (!seesInternals(session.record)) return c.text('هذه الصفحة لمشغّل النسخة.', 403)
 
   const org = activeOrg(session.record)
   const [gateFacts, facts, vitals, rejects] = await Promise.all([
@@ -52,16 +74,17 @@ reports.get('/panel/tasks', async (c) => {
   ])
   const body = tasksScreen({
     rows: ownerRows(facts),
-    // ‏والبوّاباتُ في صفحتها (`/panel/gates`)، وهنا سطرُها يقول المرحلة: فالحقائقُ تُقرأ لها وحدَها
     phase: currentPhase(gatesOf(gateFacts)),
     env: c.env.SADA_ENV,
     vitals,
     rejects,
-    internals: seesInternals(session.record),
+    internals: true,
+    // ‏ومهامُّ القدرة برموزها وأوامرها هنا وحدَها (D-488): «تفتح قدرة» صارت بلغة المالك للمشغّل أيضًا
+    capability: true,
   })
 
   return page((nonce) =>
-    soloPage(`صدى — ${sectionLabel('tasks')}`, { href: '/panel', label: 'اللوحة', at: '/panel/tasks' },
+    soloPage('صدى — دليل التشغيل', { href: TASKS_PAGE, label: sectionLabel('tasks'), at: '/panel/ops' },
       injectCsrf(body, session.record.csrf), nonce, '',
       buildCommands({ onPanel: false }), soloNav('tasks'), session.record.role ?? 'owner'),
   )
@@ -79,7 +102,8 @@ reports.get('/panel/tasks/later', async (c) => {
   if (session === null) return loginResponse(c.env, c.req.raw)
 
   const facts = await ownerFacts(c, activeOrg(session.record))
-  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV, internals: seesInternals(session.record) })
+  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV, internals: false })
+  // ‏↑ ‏**بلغة المالك لكلّ أحد** (D-488): كانت `seesInternals` فترى المشغّلُ الدليلَ داخل شريط «مهامّك»؛ ورموزُها في `/panel/ops`
 
   return page((nonce) =>
     // ‏و`at` يرسم شريطَ عائلتها (D-342): «المهامّ · تفتح قدرة · البوّابات · المساعدة»، وهي الحاليّة
@@ -127,6 +151,7 @@ reports.get('/panel/report', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
 
+  const scope = await soloScope(c.env.DB, session.record, '/panel/report')
   const reports = await listReports(c.env.DB, activeOrg(session.record))
   const settings = await readSettings(c.env.DB)
   const zone = await ownerZone(c.env.DB, c.req.header('Cookie') ?? null)
@@ -140,11 +165,14 @@ reports.get('/panel/report', async (c) => {
     month: await spendThisMonth(c.env.DB, zone, new Date()),
     // ‏ومقاييسُ النجاح هذا الشهر (D-324) — والقراءةُ تفشل فتسكت البطاقةُ ولا تسقط الصفحة
     ...(await successOrNothing(c.env.DB, activeOrg(session.record), zone)),
+    // ‏أسبوعٌ أو شهر، وعملةُ المالك، وكلفةُ العميل، وهويّةُ الورقة (D-484)
+    ...(await ownerView(c.env.DB, activeOrg(session.record), zone)),
+    period: c.req.query('p') === 'month' ? 'month' : 'week',
   })
 
   return page((nonce) =>
-    soloPage(`صدى — ${sectionLabel('results')}`, { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, '',
-      buildCommands({ onPanel: false }), soloNav('results'), session.record.role ?? 'owner'),
+    soloPage('صدى — ' + titled(sectionLabel('results'), scope), { href: '/panel', label: 'اللوحة', at: '/panel/report' }, injectCsrf(body, session.record.csrf), nonce, PRINT_SCRIPT,
+      buildCommands({ onPanel: false }), soloNav('results', undefined, { scope }), session.record.role ?? 'owner', scope),
   )
 })
 
@@ -197,13 +225,23 @@ reports.get('/panel/report/:week', async (c) => {
     now: new Date(),
     month: await spendThisMonth(c.env.DB, zone, new Date()),
     ...(await successOrNothing(c.env.DB, activeOrg(session.record), zone)),
+    ...(await ownerView(c.env.DB, activeOrg(session.record), zone)),
   })
 
   return page((nonce) =>
-    soloPage(`صدى — تقرير ${stored.id}`, { href: '/panel/report', label: sectionLabel('results') }, injectCsrf(body, session.record.csrf), nonce, '',
+    soloPage(`صدى — تقرير ${stored.id}`, { href: '/panel/report', label: sectionLabel('results') }, injectCsrf(body, session.record.csrf), nonce, PRINT_SCRIPT,
       buildCommands({ onPanel: false }), soloNav('results')),
   )
 })
+
+/** ‏ما يُعرَض للمالك بعملته (D-484): التفضيلات، وكلفةُ العميل هذا الشهر، وهويّةُ الوكالة للطباعة. */
+async function ownerView(db: Env['DB'], org: string, zone: string | null): Promise<Pick<ReportScreenData, 'prefs' | 'clientMonthUsd' | 'brand'>> {
+  const [prefs, clientMonthUsd, orgs] = await Promise.all([
+    readDisplayPrefs(db, org), orgSpendThisMonth(db, org, zone, new Date()), listOrgs(db).catch(() => []),
+  ])
+  const o = orgs.find((x) => x.id === org)
+  return { prefs, clientMonthUsd, brand: { name: o?.brandName ?? null, logo: safeLogoUrl(o?.brandLogoUrl) } }
+}
 
 /** مقاييسُ النجاح هذا الشهر (D-324) — أو لا شيء إن فشلت القراءة: البطاقةُ تسكت والتقريرُ يُقرأ. */
 async function successOrNothing(db: Env['DB'], org: string, zone: string | null): Promise<{ success?: Awaited<ReturnType<typeof successThisMonth>> }> {

@@ -90,12 +90,12 @@ describe('سطر «ولّد صورة» — بترتيب generateForPost', () => 
     expect(noKey.next).toMatchObject({
       key: 'overlay', state: 'now', note: 'بلا مفتاح المتصفّح',
       // ‏وM-19 قدرةٌ في «تفتح قدرة» (متابعة D-324): الرابطُ يصل صفحتَها وعنوانَها، لا «مهامّك» التي لم تعد تحملها
-      action: { label: 'مهامّك', href: '/panel/tasks/later#task-t-M-19' },
+      action: { label: 'مهامّك', href: '/panel/tasks/later' },
     })
     expect(noKey.blocked).toBe(false)
 
     const noAccount = image({ slide: slideGate({ overlay: true, hasBrowserKey: true, hasAccount: false }) })
-    expect(noAccount.next).toMatchObject({ state: 'now', note: 'بلا معرّف حساب Cloudflare', action: { href: '/panel/tasks/later#task-t-M-19' } })
+    expect(noAccount.next).toMatchObject({ state: 'now', note: 'بلا معرّف حساب Cloudflare', action: { href: '/panel/tasks/later' } })
   })
 
   it('والموجز بعد البيئة: المفتاحان حاضران وبلا مزوّد يكتب — «لا مزوّد يصوغ العنوان»', () => {

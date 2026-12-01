@@ -903,6 +903,26 @@ function settingsTabs(missing: number, owner: boolean): string {
   ], { id: 'settings-sub' })
 }
 
+/**
+ * ‏**«التكاملات»** (D-487): أبوابُ حزمة GitHub خرجت من «منشورات جديدة» إلى هنا، وتُرسَم حين للمساحة مستودعٌ مربوط وحدَه.
+ * ‏والمساراتُ هي هي، فلا بابَ ضاع.
+ */
+export const INTEGRATION_LINKS: readonly { readonly href: string; readonly label: string }[] = [
+  { href: '/panel/package', label: 'زامن الحزمة' },
+  { href: '/panel/plan/month-template?f=md', label: 'نزّل قالب الشهر القادم' },
+  { href: '/panel/plan/month-template?f=readme', label: 'README القالب' },
+  { href: '/panel/plan/month-template?k=week', label: 'قالب أسبوع' },
+  { href: '/panel/plan/month-template?k=day', label: 'قالب يوم' },
+  { href: '/panel/plan/imports', label: 'خطط مستوردة' },
+  { href: '/panel/plan-rules', label: 'قواعد الجدولة' },
+]
+
+export function integrationsCard(): string {
+  return html`<div id="integrations" class="mt-5"><h2>التكاملات</h2>${raw(card({ title: 'حزمة المحتوى على GitHub', level: 3,
+    desc: 'مستودعُك مربوط: الخطّةُ والنصوصُ والوسائط تُزامَن منه.',
+    body: html`<div class="row gap-2">${INTEGRATION_LINKS.map((l, i) => raw(button({ label: l.label, size: 'sm', variant: i === 0 ? 'secondary' : 'ghost', href: l.href })))}</div>`.value }))}</div>`.value
+}
+
 /** ‏شارةُ «تجريبي» بجانب اسمه (D-462). */
 const demoMark = (o: OrgRow): string => (o.demo === true ? ' ' + statusBadge('warn', '●', DEMO_LABEL) : '')
 
@@ -924,6 +944,24 @@ function demoCard(orgs: readonly OrgRow[]): string {
  * «المنظّمات» (D-225): حسابُ الدخول الحاليّ حسابُ المشغّل — يرى كلَّ المنظّمات وينشئها وينتقل بينها.
  * وصلاحيّاتُ كلّ منظّمةٍ والحساباتُ الإشرافيّة في المرحلة الثانية (وثيقةُ الرؤية §الوصول).
  */
+/**
+ * ‏**هويّةُ الوكالة على صفحة العميل** (D-478): اسمٌ وشعارٌ ورقمُ واتساب للمنظّمة النشطة. فارغُها يعيد الصفحةَ إلى اسم المنظّمة.
+ */
+function brandCard(o: NonNullable<ShellData['orgs']>[number] | undefined): string {
+  if (o === undefined) return ''
+  return html`<div class="mt-3">${raw(card({ id: 'org-brand', title: 'هويّتك على صفحة العميل',
+    desc: html`ما يراه عميلُ «${o.name}» في رأس صفحة مراجعته. اتركها فارغةً فيظهر اسمُ المنظّمة.`.value,
+    body: html`<form method="POST" action="/panel/orgs/brand">
+      <input type="hidden" name="org" value="${o.id}">
+      ${raw(field({ id: 'brand-name', label: 'اسمُ الوكالة', control: html`<input id="brand-name" type="text" name="brand_name" maxlength="80" autocomplete="organization" value="${o.brandName ?? ''}">`.value }))}
+      ${raw(field({ id: 'brand-logo', label: 'رابطُ الشعار', hint: 'عنوانٌ يبدأ بـ https.', control: html`<input id="brand-logo" type="url" name="brand_logo_url" dir="ltr" maxlength="500" value="${o.brandLogoUrl ?? ''}">`.value }))}
+      ${raw(field({ id: 'brand-wa', label: 'واتساب الوكالة', hint: 'رقمٌ دوليّ — يظهر به «راسلنا على واتساب» للعميل.', control: html`<input id="brand-wa" type="text" name="brand_whatsapp" dir="ltr" inputmode="tel" maxlength="20" value="${o.brandWhatsapp ?? ''}">`.value }))}
+      ${raw(field({ id: 'disp-cur', label: 'عملةُ العرض', hint: 'ما تراه في التقرير وشارات الكلفة. الدفترُ يبقى بالدولار.', control: html`<select id="disp-cur" name="currency"><option value="SAR"${o.prefs?.currency === 'USD' ? '' : ' selected'}>ريال سعوديّ</option><option value="USD"${o.prefs?.currency === 'USD' ? ' selected' : ''}>دولار</option></select>`.value }))}
+      ${raw(field({ id: 'disp-num', label: 'الأرقام في التقرير', control: html`<select id="disp-num" name="numerals"><option value="latn"${o.prefs?.numerals === 'arab' ? '' : ' selected'}>غربيّة (123)</option><option value="arab"${o.prefs?.numerals === 'arab' ? ' selected' : ''}>عربيّة مشرقيّة</option></select>`.value }))}
+      ${raw(button({ label: 'احفظ الهويّة', variant: 'primary', type: 'submit' }))}
+    </form>`.value }))}</div>`.value
+}
+
 function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
   const orgs = d.orgs ?? []
   const rows = orgs.map((o) => {
@@ -966,6 +1004,7 @@ function orgsPane(d: Pick<ShellData, 'orgs' | 'org'>): string {
     <p class="hint">تدير كلّ المنظّمات من حسابك هذا. <b>وبيانات كلّ منظّمة معزولة عن غيرها</b>.</p>
     <div class="scroll"><table><thead><tr><th>المنظّمة</th><th>النوع</th><th>العلامات</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div></div>
+  ${brandCard(orgs.find((o) => o.id === d.org))}
   <div class="card mt-3"><h2>منظّمة جديدة</h2>
     <form method="POST" action="/panel/orgs">
       <div class="field"><label for="org-name">الاسم</label>
@@ -1779,6 +1818,7 @@ ${ownerView ? `<div data-sub id="security-all">
   <div class="split"><h2>المنظّمات</h2><div class="row gap-2">${button({ label: 'المحفظة', size: 'sm', href: '/panel/portfolio' })}${ownerViewing() ? button({ label: 'الوكالة', size: 'sm', href: '/panel/agency' }) : ''}${button({ label: 'الفريقُ والصلاحيّات', size: 'sm', href: '/panel/team' })}</div></div>
   ${orgsPane(d)}
 </div>
+${/* ‏«التكاملات» (D-487) حين للمساحة مستودعٌ مربوط — من `packageNav` المحمَّل للهيكل، بلا جملةٍ جديدة */ ''}${d.packageNav?.linked === true ? integrationsCard() : ''}
 <details class="setup mt-5" id="dev"><summary>للمطوّر</summary>${devPane(d)}</details>
 </div>
 ` : ''}
@@ -1805,25 +1845,13 @@ function panesOf(view: PaneView): string {
   }
 }
 
-export function panelPage(view: PaneView): string {
-  const d = view.data
-  const only = view.only
-
-  // منطقة الإعلان تُنشأ دائما وإن كانت فارغة: قارئ الشاشة لا يعلن ما ظهر
-  // في منطقةٍ وُلدت معه — الحيّةُ يجب أن تسبق الرسالة لا أن تأتي بها
-  /**
-   * شريطُ الرموز المقتربة — **فوق كلّ شيءٍ في اللوحة.**
-   *
-   * ولا يُخفى خلف زرّ: سقوطُ رمزِ تجديدٍ يوقف المنصّة، **وأوّلُ علامةٍ
-   * بغير هذا منشورٌ وُعد بموعده ولم يخرج**.
-   *
-   * والتجديدُ يُعرَض `bad` والوصولُ `warn`: **الأوّلُ يوجب يدَك،
-   * والثاني يُصلحه النظامُ وحده** — ولا يُسوَّى بينهما فيُقرآن سواء.
-   */
-  // ‏**ومن الحكم الواحد** (D-205): كان الشريطُ يقرأ استعلامَه بعتبته وكلماته («إذنُ الوصول»، «إذنُ التجديد»)،
-  // ‏فيقول «يبقى 6 أيّام» عن منصّةٍ تقول بطاقتُها «متّصلة». فصار سطرًا واحدًا بحال كلّ منصّةٍ تحتاج يدَك، وزرًّا واحدًا
-  const needy = d.channels
-    .map((v) => ({ v, h: channelHealth(v, d.now) }))
+/**
+ * ‏**تنبيهاتُ المنصّات من الحكم الواحد** (D-468، D-481): المنقطعةُ `bad` والمقتربةُ `warn`. تقرؤها اللوحةُ وجدولُ النشر
+ * ‏معًا، فالرصّةُ في جدول النشر هي رصّةُ اللوحة لا نسخةٌ تُكتب باليد.
+ */
+export function channelBanners(channels: readonly ChannelView[], now: Date): BannerInput[] {
+  const needy = channels
+    .map((v) => ({ v, h: channelHealth(v, now) }))
     .filter(({ h }) => h.kind === 'broken' || h.kind === 'expiring')
   // ‏ولا شريطَ في «الحسابات» نفسِها (D-311): «افتح الحسابات» وأنت فيها تكرارٌ، وبطاقاتُها تقول الحالَ بزرّها
   // ‏**تنبيهُ النظام الواحد** (D-381، §4.4): بفعلٍ واحد — «جدّد إذن YouTube» إلى صفحة المنصّة حين تكون واحدة،
@@ -1850,9 +1878,28 @@ export function panelPage(view: PaneView): string {
     }
   }
   const broken = needy.filter(({ h }) => h.kind === 'broken')
-  const banners = only === 'accounts' ? [] : [groupBanner(broken, 'bad'), groupBanner(needy.filter(({ h }) => h.kind !== 'broken'), 'warn')]
+  return [groupBanner(broken, 'bad'), groupBanner(needy.filter(({ h }) => h.kind !== 'broken'), 'warn')]
     .filter((x): x is BannerInput => x !== null)
-  const expiring = bannerStack(banners)
+}
+
+export function panelPage(view: PaneView): string {
+  const d = view.data
+  const only = view.only
+
+  // منطقة الإعلان تُنشأ دائما وإن كانت فارغة: قارئ الشاشة لا يعلن ما ظهر
+  // في منطقةٍ وُلدت معه — الحيّةُ يجب أن تسبق الرسالة لا أن تأتي بها
+  /**
+   * شريطُ الرموز المقتربة — **فوق كلّ شيءٍ في اللوحة.**
+   *
+   * ولا يُخفى خلف زرّ: سقوطُ رمزِ تجديدٍ يوقف المنصّة، **وأوّلُ علامةٍ
+   * بغير هذا منشورٌ وُعد بموعده ولم يخرج**.
+   *
+   * والتجديدُ يُعرَض `bad` والوصولُ `warn`: **الأوّلُ يوجب يدَك،
+   * والثاني يُصلحه النظامُ وحده** — ولا يُسوَّى بينهما فيُقرآن سواء.
+   */
+  // ‏**ومن الحكم الواحد** (D-205): كان الشريطُ يقرأ استعلامَه بعتبته وكلماته («إذنُ الوصول»، «إذنُ التجديد»)،
+  // ‏فيقول «يبقى 6 أيّام» عن منصّةٍ تقول بطاقتُها «متّصلة». فصار سطرًا واحدًا بحال كلّ منصّةٍ تحتاج يدَك، وزرًّا واحدًا
+  const expiring = bannerStack(only === 'accounts' ? [] : channelBanners(d.channels, d.now))
 
   // ‏الإشعارُ مكوّنُه (D-189): «تراجَع» فعلُه في طرفه، والسكربتُ يُطفيه ويقرّر أيذهب وحدَه
   const flash = `${expiring}${toastRegion(

@@ -13,7 +13,7 @@ import { findClientLink, findEntry, issueEntries, markOpened, normEmail, shadowR
 import { ipBucket } from '../lib/rateLimit'
 import { sendText } from '../lib/mail/send'
 import { validZone } from '../lib/time/zone'
-import { CLIENT_TZ_COOKIE, CLIENT_TZ_SCRIPT } from './ui/clientReviewView'
+import { CLIENT_TZ_COOKIE, CLIENT_TZ_SCRIPT, pastDue } from './ui/clientReviewView'
 import { latestPlan } from '../lib/plan/job'
 import { reviewModel } from '../lib/plan/review'
 import { ownerZone } from '../lib/time/ownerZone'
@@ -87,7 +87,7 @@ async function show(c: C, o: Opened, now: Date, noteError?: { readonly key: stri
     mediaSrc: card.mediaId === null ? null : '/m/' + await signMediaToken(c.env.TOKEN_ENC_KEY, card.mediaId, now).catch(() => ''),
   })))
   const body = clientReviewScreen({
-    token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, authors, cards, verdicts, zone: zone ?? null,
+    token: c.req.param('token') ?? '', base: o.base, orgName: identity.name, initials: identity.initials, logoUrl: identity.logoUrl, whatsapp: identity.whatsapp, authors, cards, verdicts, zone: zone ?? null,
     clientZone: clientZoneOf(c.req.header('Cookie') ?? null),
     expiresAt: o.expiresAt, saved: c.req.query('saved') === '1', at: atOf(c.req.query('i')), now,
     ...(noteError === undefined ? {} : { noteError }),
@@ -126,18 +126,22 @@ async function say(c: C, o: Opened, now: Date): Promise<Response> {
   const anchor = atRaw === null ? '' : '&i=' + String(Number(atRaw[1]) + 1)
   if (verdict !== 'approve' && verdict !== 'changes') return c.text('قرارٌ غير معروف', 400)
   // ‏البندُ من هذه الخطّة وحدها — بصمةٌ لا تطابق بندًا قائمًا لا تُكتب
-  const model = await reviewModel(c.env.DB, o.org, plan)
+  const [model, zone] = await Promise.all([reviewModel(c.env.DB, o.org, plan), ownerZone(c.env.DB, null)])
+  // ‏ما فات موعدُه لا يقبل رأيًا من الخادم أيضًا (D-479) — التعطيلُ في الصفحة وحده تتخطّاه «وافقتُ على الكلّ» أو طلبٌ مصنوع
+  const late = (k: Parameters<typeof pastDue>[0]): boolean => pastDue(k, zone ?? null, now)
   if (all) {
     // ‏«اعتمد الكلّ» (D-453): الموافقةُ وحدها، وللبنود التي لا رأيَ فيها بعدُ وحدها — «أطلب تعديلًا» لا تُمحى بضغطةٍ جامعة
     if (verdict !== 'approve') return c.text('قرارٌ غير معروف', 400)
     const said = await verdictsFor(c.env.DB, o.org, plan.id)
-    const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key)).map((x) => x.key)
+    const keys = model.cards.filter((x) => x.post !== null && !said.has(x.key) && !late(x)).map((x) => x.key)
     const link = await o.link()
     for (const k of keys) await recordVerdict(c.env.DB, link, k, 'approve', '', now)
     await record(c.env.DB, { actor: 'client', action: 'review.approve_all', target: plan.id, detail: String(keys.length) }, c.req.raw)
     return new Response(null, { status: 303, headers: { Location: o.base + '?saved=1&i=end', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
   }
-  if (!model.cards.some((x) => x.key === key && x.post !== null)) return c.text('لا منشورَ بهذا المرجع', 400)
+  const target = model.cards.find((x) => x.key === key && x.post !== null)
+  if (target === undefined) return c.text('لا منشورَ بهذا المرجع', 400)
+  if (late(target)) return c.text('فات موعدُ هذا المنشور', 409)
   const note = String(form.get('note') ?? '')
   // ‏«أطلب تعديلًا» بلا ملحوظة لا يقول للفريق ما يُغيَّر (D-470): يُعاد رسمُ المنشور نفسِه بخطأ الحقل، ولا يُكتب شيء
   if (verdict === 'changes' && note.trim() === '') return show(c, o, now, { key })

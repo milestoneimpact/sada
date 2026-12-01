@@ -61,13 +61,12 @@ describe('D-476 · صفُّ البتّ ومنشوراتٌ جديدة', () => {
     expect(more).toContain('value="reject"')
   })
 
-  it('بطاقاتُ الطرق: سطرٌ وشارةُ كلفة و«كيف يعمل»، وروابطُ القوالب أزرارٌ هادئة', () => {
+  it('بطاقاتُ الطرق: سطرٌ وشارةُ كلفة و«كيف يعمل»، وروابطُ القوالب في «التكاملات» لا هنا (D-487)', () => {
     const h = newScreen({ hasPackage: false })
-    expect(h.match(/<details class="nw-how">/g)).toHaveLength(3)
+    expect(h.match(/<details class="nw-how">/g)).toHaveLength(2)
     expect(h).toMatch(/data-paid="yes">[\s\S]*?مدفوع<\/span>/)
     expect(h).toMatch(/data-paid="no">[\s\S]*?مجاني<\/span>/)
-    expect(h).not.toMatch(/<a class="tap" href="\/panel\/plan\/month-template/)
-    expect(h).toMatch(/class="btn btn-ghost[^"]*"[^>]*href="\/panel\/plan\/month-template/)
+    expect(h).not.toContain('/panel/plan/month-template')
   })
 })
 

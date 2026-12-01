@@ -30,7 +30,7 @@ describe('form.reject', () => {
   it('عيّنةٌ لا تُقرأ تُردّ بجملة الكتالوج وتُعَدّ، و«مهامّك» تعرض العدّ', async () => {
     const login = await emailLogin(app, env)
     const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
-    const tasks0 = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
+    const tasks0 = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, env)).text()
     const csrf = /data-csrf="([^"]+)"/.exec(tasks0)?.[1] ?? ''
     expect(tasks0).toContain('لم يُردّ إرسالٌ هذا الأسبوع')
     const r = await app.request('/panel/vitals', {
@@ -44,7 +44,7 @@ describe('form.reject', () => {
       .prepare("SELECT target, detail, org_id FROM audit_log WHERE action = 'form.reject'")
       .first<{ target: string; detail: string; org_id: string }>()
     expect(row).toEqual({ target: '/panel/vitals', detail: 'metric: bad_sample', org_id: 'org_owner' })
-    const tasks1 = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
+    const tasks1 = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, env)).text()
     expect(tasks1).toContain('رُدّ إرسالٌ واحد هذا الأسبوع')
   })
 

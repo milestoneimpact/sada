@@ -5,7 +5,7 @@
 import { escapeHtml } from './escape'
 import { pageHead } from './parts'
 import { notice, toastRegion } from './components/toast'
-import { money } from '../../lib/format'
+import { fmtMoney, type DisplayPrefs } from '../../lib/format'
 import { platformLabel } from '../../lib/oauth/providers'
 import { shiftMonth, type MonthlyReport } from '../../lib/report/monthly'
 
@@ -15,7 +15,9 @@ const PROVIDER: Readonly<Record<string, string>> = { anthropic: 'الكتابة 
 
 export const MONTHLY_SCRIPT = `document.querySelectorAll('[data-print]').forEach(function(b){b.addEventListener('click',function(){window.print()})})`
 
-export function monthlyScreen(r: MonthlyReport, orgName: string, flash: { readonly kind: 'ok' | 'warn' | 'bad'; readonly text: string } | null = null): string {
+export function monthlyScreen(r: MonthlyReport, orgName: string, flash: { readonly kind: 'ok' | 'warn' | 'bad'; readonly text: string } | null = null, prefs: DisplayPrefs = {}): string {
+  // ‏بعملة المالك (D-484) — والدفترُ بالدولار
+  const money = (n: number): string => fmtMoney(n, prefs)
   const out = Object.values(r.published).reduce((s, n) => s + n, 0)
   const tile = (k: string, v: string, note: string): string =>
     `<div class="card tile"><div class="kv-k">${escapeHtml(k)}</div><div class="kv-v">${v}</div><div class="note">${note}</div></div>`

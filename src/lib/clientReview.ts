@@ -8,6 +8,7 @@
  * واحدة عند إنشائه. وله مدّة (أربعة عشر يومًا)، ويُلغى، ويسقط مع خطّته.
  */
 import type { Db } from './tokens'
+import { safeLogoUrl, whatsappDigits } from './tenancy'
 
 export const LINK_DAYS = 14
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/
@@ -98,6 +99,10 @@ export interface ClientIdentity {
   readonly name: string
   /** حرفُ العلامة حين لا شعار — أوّلُ حرفٍ من أوّل كلمة (D-470). */
   readonly initials: string
+  /** ‏شعارُ الوكالة بعنوان https (D-478) — أو `null` فالحرفُ علامتُها. */
+  readonly logoUrl: string | null
+  /** ‏رقمُ واتساب الوكالة أرقامًا (D-478) — أو `null` فلا رابط. */
+  readonly whatsapp: string | null
 }
 
 /**
@@ -117,9 +122,18 @@ export async function clientIdentity(db: Db, org: string): Promise<ClientIdentit
   const [brand, orgRow] = await Promise.all([
     db.prepare('SELECT name FROM brands WHERE org_id = ? ORDER BY created_at, id').bind(org)
       .all<{ name: string }>().then((r) => r.results).catch(() => []),
-    db.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>().catch(() => null),
+    db.prepare('SELECT name, brand_name, brand_logo_url, brand_whatsapp FROM orgs WHERE id = ?').bind(org)
+      .first<{ name: string; brand_name: string | null; brand_logo_url: string | null; brand_whatsapp: string | null }>().catch(() => null),
   ])
-  const pick = [...brand.map((b) => b.name), orgRow?.name ?? ''].map((n) => n.trim()).find((n) => n !== '' && !SEED_NAMES.has(n))
-  const name = pick ?? orgRow?.name?.trim() ?? 'صدى'
-  return { name: name === '' ? 'صدى' : name, initials: initialsOf(name === '' ? 'صدى' : name) }
+  return identityFrom(brand.map((b) => b.name), orgRow)
+}
+
+/**
+ * ‏**الهويّةُ من صفّها** (D-478): ‏`brand_name` الوكالةِ أوّلًا، ثمّ أوّلُ علامةٍ مسمّاة، ثمّ اسمُ المنظّمة، ثمّ «صدى».
+ */
+export function identityFrom(brands: readonly string[], row: { name: string; brand_name?: string | null; brand_logo_url?: string | null; brand_whatsapp?: string | null } | null): ClientIdentity {
+  const pick = [row?.brand_name ?? '', ...brands, row?.name ?? ''].map((n) => n.trim()).find((n) => n !== '' && !SEED_NAMES.has(n))
+  const raw = pick ?? row?.name?.trim() ?? ''
+  const name = raw === '' ? 'صدى' : raw
+  return { name, initials: initialsOf(name), logoUrl: safeLogoUrl(row?.brand_logo_url), whatsapp: whatsappDigits(row?.brand_whatsapp) }
 }

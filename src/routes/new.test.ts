@@ -7,6 +7,7 @@ import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { fakeDb, fakeKv, type FakeDb } from '../test/fakes'
 import { app } from '../index'
+import { saveSource } from '../lib/package/sync'
 
 let db: FakeDb
 let env: Record<string, unknown>
@@ -42,26 +43,46 @@ const form = (fields: Record<string, string>): FormData => {
 }
 
 describe('«منشورات جديدة» (D-387)', () => {
-  it('المختارُ ثلاثُ بطاقاتٍ إلى المعالج والملفّ والحزمة، بزرٍّ واحدٍ في كلٍّ وسطرِ كلفة', async () => {
+  it('المختارُ طريقان كبيران: «اكتبها لي» و«عندي خطّة في ملف»، بزرٍّ أوّليٍّ في كلٍّ وسطرِ كلفة (D-487)', async () => {
     const { cookie } = await session()
     const res = await app.request('/panel/new', { headers: { Cookie: cookie } }, env)
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain('<h1>منشورات جديدة</h1>')
-    expect(html.match(/class="card nw-way"/g)).toHaveLength(3)
-    for (const t of ['يكتبها المساعد', 'من ملفّ', 'من GitHub']) expect(html).toContain('<h2 class="nw-t">' + t + ' <span class="st')
-    // ‏وتحت زرّ «من GitHub» رابطا الضبط (D-388): الاستيراداتُ وقواعدُ الجدولة — وهما في الإعدادات «المصادر والقواعد»
-    const github = html.slice(html.indexOf('id="nw-github"'), html.indexOf('</li>', html.indexOf('id="nw-github"')))
-    expect(github).toContain('href="/panel/plan/imports"><span>خطط مستوردة</span></a>')
-    expect(github).toContain('href="/panel/plan-rules"><span>قواعد الجدولة</span></a>')
-    expect(html.slice(0, html.indexOf('id="nw-github"'))).not.toContain('/panel/plan-rules')
+    expect(html.match(/class="card nw-way"/g)).toHaveLength(2)
+    for (const t of ['اكتبها لي', 'عندي خطّة في ملف']) expect(html).toContain('<h2 class="nw-t">' + t + ' <span class="st')
     expect(html).toContain('href="/panel/plan/new"')
     expect(html).toContain('href="/panel/plan/import"')
-    expect(html).toContain('href="/panel/package"')
-    expect(html.match(/class="nw-cost m-0"/g)).toHaveLength(3)
-    // ‏وزرٌّ أوّليٌّ رابعٌ هو «منشور جديد» في رأس الصفحة (D-419)، والبطاقاتُ ثلاثٌ في المحتوى
-    expect(html.slice(html.indexOf('</header>')).match(/btn btn-primary/g)).toHaveLength(3)
+    // ‏وأبوابُ GitHub خرجت إلى «الإعدادات › التكاملات»
+    const main = html.slice(html.indexOf('</header>'), html.indexOf('</main>'))
+    for (const gone of ['/panel/package', 'زامن الحزمة', 'README القالب', 'من GitHub', 'نداء']) expect(main).not.toContain(gone)
+    expect(html.match(/class="nw-cost m-0"/g)).toHaveLength(2)
+    // ‏وبلا سابقةٍ في الدفتر لا رقمَ مخترَع
+    expect(main).toContain('تُقدَّر الكلفةُ بعد أوّل منشورٍ يُكتب')
+    // ‏وزرٌّ أوّليٌّ ثالثٌ هو «منشور جديد» في رأس الصفحة (D-419)، والبطاقتان في المحتوى
+    expect(main.match(/btn btn-primary/g)).toHaveLength(2)
     expect((await app.request('/panel/new', {}, env)).status).toBe(401)
+  })
+
+  it('وكلفةُ المنشور من الدفتر بعملة المالك: «حوالي … للمنشور» (D-487)', async () => {
+    db.raw.exec(`INSERT INTO cost_ledger (id, provider, operation, units, unit_cost, total, org_id) VALUES
+      ('c1', 'anthropic', 'draft:linkedin', 1, 0.04, 0.04, 'org_owner')`)
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/new', { headers: { Cookie: cookie } }, env)).text()
+    expect(html).toMatch(/حوالي [^<]*ر\.س[^<]* للمنشور/)
+    expect(html).not.toContain('$')
+  })
+
+  it('وأبوابُ GitHub في «الإعدادات › التكاملات» حين يُربط مستودعٌ وحدَه، بمساراتها نفسِها (D-487)', async () => {
+    const { cookie } = await session()
+    const before = await (await app.request('/panel/settings', { headers: { Cookie: cookie } }, env)).text()
+    expect(before).not.toContain('id="integrations"')
+    await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
+    const after = await (await app.request('/panel/settings', { headers: { Cookie: cookie } }, env)).text()
+    const block = after.slice(after.indexOf('id="integrations"'), after.indexOf('id="dev"'))
+    expect(block).toContain('<h2>التكاملات</h2>')
+    for (const href of ['/panel/package', '/panel/plan/month-template?f=readme', '/panel/plan/imports', '/panel/plan-rules']) expect(block).toContain('href="' + href + '"')
+    expect(block).toContain('زامن الحزمة')
   })
 
   it('القارئُ لا يفتح المختار: يُردّ إلى جدول النشر بسببه، ولا بابَ «منشورات جديدة» في رأسه', async () => {

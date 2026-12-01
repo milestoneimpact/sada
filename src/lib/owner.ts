@@ -785,6 +785,8 @@ function pageOf(kind: Unblocks): string {
 export function taskHref(code: string): string {
   const task = OWNER_TASKS.find((t) => t.code === code)
   if (task === undefined) throw new Error(`لا مهمّة ${code} في OWNER_TASKS`)
+  // ‏و«تفتح قدرة» بلغة المالك لا مراسيَ رموزٍ فيها (D-488): الرابطُ إلى الصفحة، والمهمّةُ فيها باسم منصّتها
+  if (task.unblocks === 'capability') return TASKS_LATER
   return `${pageOf(task.unblocks)}#task-t-${code}`
 }
 

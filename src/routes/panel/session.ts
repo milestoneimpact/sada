@@ -14,7 +14,7 @@ import { issueCode, verifyCode } from '../../lib/security/loginCode'
 import { normalizeEmail, OWNER_EMAIL } from '../../lib/ownerEmail'
 import { whoCanReceive } from '../../lib/team'
 import { sendText } from '../../lib/mail/send'
-import { createOrg, listOrgs, orgExists, OWNER_ORG } from '../../lib/tenancy'
+import { createOrg, listOrgs, orgExists, OWNER_ORG, setDisplayPrefs, setOrgBrand } from '../../lib/tenancy'
 import { createDemo, demoOrgId, removeDemo } from '../../lib/demo'
 import {
   clearedCookie, createEmailSession, destroySession, moveSessionsFrom, revokeSessions, safeNext, sessionCookie, setActiveOrg,
@@ -398,6 +398,27 @@ session.post('/panel/orgs/demo/remove', async (c) => {
     await record(c.env.DB, { actor: 'panel', action: 'org.demo.remove', target: removed }, c.req.raw)
   }
   await setFlash(c.env, c.req.raw, { kind: 'ok', text: removed === null ? 'لا عميلَ تجريبيًّا الآن.' : 'أُزيل العميلُ التجريبيّ وكلُّ ما فيه.' })
+  return back('orgs')
+})
+
+/** ‏**هويّةُ الوكالة** (D-478): اسمٌ وشعارٌ وواتساب لصفحة العميل — لمنظّمةٍ يراها الجالسُ وحدها. */
+session.post('/panel/orgs/brand', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = String(gate.form.get('org') ?? '')
+  if (!(await listOrgs(c.env.DB)).some((o) => o.id === org)) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'لم أجد هذه المنظّمة.' })
+    return back('orgs')
+  }
+  await setOrgBrand(c.env.DB, org, {
+    name: String(gate.form.get('brand_name') ?? ''), logo: String(gate.form.get('brand_logo_url') ?? ''), whatsapp: String(gate.form.get('brand_whatsapp') ?? ''),
+  })
+  // ‏وتفضيلاتُ العرض في النموذج نفسِه (D-484) — ونموذجٌ قديمٌ بلا حقليهما لا يمسّها
+  if (gate.form.has('numerals')) {
+    await setDisplayPrefs(c.env.DB, org, { currency: String(gate.form.get('currency') ?? ''), numerals: String(gate.form.get('numerals') ?? '') })
+  }
+  await record(c.env.DB, { actor: 'panel', action: 'org.brand', target: org, org }, c.req.raw)
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'حُفظت هويّتك على صفحة العميل.' })
   return back('orgs')
 })
 

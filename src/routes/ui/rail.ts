@@ -11,8 +11,10 @@
  * معلَّمٌ في الوسم** فلا ينتظر سكربتًا ليُعرَف.
  */
 import { SECTIONS } from './command'
-import { scopeMenu, type Scope } from './scope'
+import { current, scopeMenu, type Scope } from './scope'
+import { ownerViewing } from '../../lib/access'
 import { ICON } from './icons'
+import { html, raw } from './html'
 import { count } from './components/badge'
 import { escapeHtml, GLYPH_SVG, wordmark } from './shell'
 
@@ -95,6 +97,10 @@ export function railHtml(input: RailInput): string {
     return head + link(s)
   }).join('\n    ')
   // ‏ذيلُ الرافدة (D-381، §4.1): الإعداداتُ وحالُ النظام. وعلى الهاتف يُخفى، والإعداداتُ في «المزيد»
+  // ‏ونظرةُ الوكالة في الأقسام لمن له أكثرُ من عميل (D-482) — ومن له عميلٌ واحدٌ لا بابَ له إليها
+  const agency = current(input.scope) !== null && ownerViewing()
+    ? html`<a href="/panel/agency" data-nav="agency"${raw(input.active === 'agency' ? ' aria-current="page"' : '')} aria-label="كل العملاء">${raw(ICON.overview)}<span>كل العملاء</span></a>`.value
+    : ''
   const foot = visible().filter((s) => s.foot === true).map(link).join('')
 
   return `<aside class="rail">
@@ -109,6 +115,7 @@ export function railHtml(input: RailInput): string {
      ‏بالاسم نفسِه في شاشةٍ واحدة يُقرآن خيارين — وكان الرافدةُ تحمله منذ D-246 قبل أن يصل الترويسةَ */''}
   <nav class="tabs" aria-label="أقسام اللوحة">
     ${tabs}
+    ${agency}
     ${moreSheet(input, counts)}
     <div class="rail-foot">${foot}${input.status ?? ''}</div>
   </nav>
@@ -117,7 +124,7 @@ export function railHtml(input: RailInput): string {
 }
 
 /** رافدةُ الصفحة المستقلّة — بقسمها معلَّمًا، ومساراتُها إلى اللوحة، ومنصّتُها إن كانت. */
-export function soloNav(active: string, platform?: string, nav?: Pick<RailInput, 'counts'>): string {
+export function soloNav(active: string, platform?: string, nav?: Pick<RailInput, 'counts' | 'scope'>): string {
   return railHtml({
     // ‏ولا قائمةَ منصّاتٍ تحت «الحسابات» (خطّة التصميم 5.1 · D-205): سبعةٌ في الرافدة، والمنصّاتُ في لوحها
     active, inPanel: false, parent: platform !== undefined, ...(nav ?? {}),

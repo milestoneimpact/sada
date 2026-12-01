@@ -49,12 +49,22 @@ const form = (fields: Record<string, string>): FormData => {
 }
 
 describe('جدول النشر (D-386)', () => {
+  it('«?s=failed» شريحةُ الفاشل وحدَه (D-482)', async () => {
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/feed?s=failed', { headers: { Cookie: cookie } }, env)).text()
+    expect(html).toContain('الفاشل')
+    expect(html).not.toContain('المنشور</')
+    expect(html).not.toContain(`${TEXT} الثاني`)
+  })
+
   it('بطاقةٌ لكلّ حال، و«ما سيُنشر» قبل «الآن» قبل «ما نُشر»، والمجدولُ 06:00Z يُقرأ 9:00 ص بالرياض', async () => {
     const { cookie } = await session()
     const res = await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain('<h1>جدول النشر</h1>')
+    // ‏والعنوانُ باسم العميل النشط (D-482)
+    expect(html).toContain('<title>صدى — جدول النشر · منظّمتي</title>')
     // ‏بابُ «منشور جديد» واحدٌ في جدول النشر: رأسُه يحمله، فلا يُكرَّر في رأس الصفحة (D-420)
     expect(html.match(/<summary[^>]*>[^]*?منشور جديد/g)?.length ?? 0).toBeLessThanOrEqual(1)
     expect(html).not.toContain('data-tb-new')
@@ -160,7 +170,9 @@ describe('جدول النشر (D-386)', () => {
     expect(html).not.toContain('action="/panel/plan/approve-all"')
     expect(html).not.toContain('action="/panel/drafts/requeue"')
     expect(html).not.toContain('اعتمد كلّ ما ينتظر')
-    expect(html).toContain('href="/panel/plan/post/0a1b2c3d-0001-4000-8000-000000000001">افتح</a>')
+    // ‏والبطاقةُ كلُّها رابطٌ إلى شاشتها (D-480)، بلا زرّ «افتح»
+    expect(html).toContain('class="fd-who fd-link" href="/panel/plan/post/0a1b2c3d-0001-4000-8000-000000000001"')
+    expect(html).not.toMatch(/>\s*افتح\s*</)
     expect((await app.request('/panel/feed', {}, env)).status).toBe(401)
   })
 
@@ -191,11 +203,19 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     const { cookie } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     const h = head(html)
-    expect(h.indexOf('اعتمد كلّ ما ينتظر')).toBeLessThan(h.indexOf('data-feed-new'))
+    // ‏«اعتمد كلّ ما ينتظر» خرج من الرأس إلى ما فوق أوّل بطاقةٍ تنتظر مباشرةً (D-480)، والرأسُ بلا أوّليّ
+    expect(h).not.toContain('اعتمد كلّ ما ينتظر')
+    const bulk = html.indexOf('<li class="fd-bulk">')
+    const firstAwaiting = html.lastIndexOf('<li', html.indexOf('data-status="draft"'))
+    expect(bulk).toBeGreaterThan(-1)
+    expect(bulk).toBeLessThan(firstAwaiting)
+    expect(html.slice(bulk, firstAwaiting)).not.toContain('class="card')
+    expect(html.slice(bulk, firstAwaiting)).toContain('اعتمد كلّ ما ينتظر')
+    expect((html.match(/btn-primary/g) ?? []).length).toBeGreaterThan(0)
     expect(h.indexOf('data-feed-new')).toBeLessThan(h.indexOf('data-feed-more'))
     expect(h).toMatch(/<details[^>]*data-feed-new[^>]*>\s*<summary class="btn btn-secondary/)
     expect(h).toMatch(/<details[^>]*data-feed-more[^>]*>\s*<summary class="btn btn-secondary/)
-    expect((h.match(/btn-primary/g) ?? []).length).toBe(1)
+    expect((h.match(/btn-primary/g) ?? []).length).toBe(0)
     expect(h).toContain('href="/panel/plan/review"')
     expect(h).toContain('href="/panel/plan/month"')
     // ‏والأبوابُ كلُّها في القائمتين بمساراتها
@@ -243,6 +263,15 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     expect(await get('?s=x')).toContain('id="f-q8"')
   })
 
+  it('شارةُ حالٍ واحدةٌ لكلّ بطاقة، ولا زرَّ «افتح»، والأعلامُ الثانويّة تلميحٌ تحت النصّ (D-480)', async () => {
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
+    const cards = html.split('<li class="').filter((x) => /^[^"]*fd-card/.test(x))
+    expect(cards.length).toBeGreaterThan(0)
+    for (const c of cards) expect((c.match(/class="st[ "]/g) ?? []).length).toBeLessThanOrEqual(1)
+    expect(html).not.toMatch(/>\s*افتح\s*</)
+  })
+
   it('«افتح» على مجدولٍ ليس من خطّةٍ يفتح بطاقتَه في لوح المنشورات، ومنشورُ الخطّة شاشةَ التعديل', async () => {
     db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, account_id, scheduled_at, approved_by, approved_at, created_at) VALUES
       ('q9', 'x', 'text', '${TEXT} المجدول وحدَه', 'queued', 'k9', 'a1', '2099-02-01 06:00:00', 'owner', datetime('now'), '2026-01-01 14:00:00')`)
@@ -272,5 +301,23 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     expect(await to('/panel/timeline')).toEqual([301, '/panel/feed'])
     expect(await to('/panel/plan/follow')).toEqual([303, '/panel/feed'])
     expect(await to('/panel/plan')).toEqual([303, '/panel/plan/review'])
+  })
+  it('رصّةُ اللوحة في جدول النشر من الحكم الواحد: وعاءٌ واحد، الأشدُّ ظاهرٌ والباقي في «‏+N»، ولكلٍّ إغلاقُه (D-481)', async () => {
+    db.raw.exec(`INSERT INTO accounts (id, platform, kind, external_id, display_name, status) VALUES ('a2', 'x', 'member', 'e2', 'عمر', 'needs_reauth')`)
+    // ‏‏يقترب نسبةً إلى ساعة القاعدة لا الحائط (D-467)
+    db.raw.exec(`INSERT INTO tokens (account_id, access_enc, access_iv, expires_at, scopes)
+      VALUES ('a1', 'e', 'i', strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '+3 days'), 'openid profile w_member_social')`)
+    const { cookie } = await session()
+    const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
+    expect(html.match(/class="banners"/g)).toHaveLength(1)
+    const stack = html.slice(html.indexOf('<div class="banners">'))
+    const more = stack.indexOf('<details class="banner-more">')
+    expect(more).toBeGreaterThan(0)
+    expect(stack.slice(0, more).match(/class="sys-banner /g)).toHaveLength(1)
+    expect(stack.slice(0, more)).toContain('class="sys-banner bad"')
+    expect(stack.slice(more)).toContain('class="sys-banner warn"')
+    expect(html.match(/data-banner-close/g)).toHaveLength(2)
+    // ‏‏والرصّةُ قبل جدول النشر في `main` لا خارجه
+    expect(html.indexOf('<div class="banners">')).toBeGreaterThan(html.indexOf('<main id="main">'))
   })
 })

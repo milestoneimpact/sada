@@ -29,7 +29,7 @@ beforeEach(() => {
 async function session(): Promise<{ cookie: string; csrf: string }> {
   const login = await emailLogin(app, env)
   const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0]!
-  const html = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
+  const html = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, env)).text()
   const csrf = /data-csrf="([^"]+)"/.exec(html)?.[1] ?? ''
   expect(csrf).not.toBe('')
   return { cookie, csrf }
@@ -77,7 +77,7 @@ describe('POST /panel/vitals', () => {
 describe('بطاقةُ «سرعةُ اللوحة عندك» في «مهامّك»', () => {
   it('بلا عيّناتٍ تقول «لم تُقَس بعد»، وبعشرٍ تقول المئينَ وحكمَه وأبطأَ صفحة', async () => {
     const { cookie } = await session()
-    const empty = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
+    const empty = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, env)).text()
     expect(empty).toContain('سرعةُ اللوحة عندك')
     expect(empty).toContain('لم تُقَس بعد')
     for (let i = 0; i < 10; i += 1) {
@@ -90,7 +90,7 @@ describe('بطاقةُ «سرعةُ اللوحة عندك» في «مهامّك�
         .bind(3000 + i * 100)
         .run()
     }
-    const html = await (await app.request('/panel/tasks', { headers: { Cookie: cookie } }, env)).text()
+    const html = await (await app.request('/panel/ops', { headers: { Cookie: cookie } }, env)).text()
     expect(html).not.toContain('لم تُقَس بعد')
     expect(html).toContain('220 ملّي ثانية')
     expect(html).toContain('يحتاج تحسينًا')

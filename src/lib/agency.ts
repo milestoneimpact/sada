@@ -8,7 +8,7 @@
 import type { Db } from './tokens'
 import { orgAllowed, whoNow } from './access'
 
-export const WEEK_DAYS = 7
+export const WEEK_DAYS = 7 // ‏‏= FEED_WEEK_DAYS في feedView (D-483)
 
 export interface AgencyRow {
   readonly id: string
@@ -18,6 +18,8 @@ export interface AgencyRow {
   readonly client: number
   readonly week: number
   readonly failed: number
+  /** موعدُ أقرب منشورٍ مجدولٍ قادم (D-482) بصيغة `datetime('now')`، و`null` إن لم يكن. */
+  readonly next: string | null
 }
 
 /** صيغةُ `datetime('now')` — ومواعيدُ ISO تُطبَّع إليها بـ`replace(…, 'T', ' ')` في الاستعلام. */
@@ -30,19 +32,22 @@ export const AGENCY_SQL = `SELECT o.id, o.name, o.is_demo,
         AND NOT EXISTS (SELECT 1 FROM review_verdicts v WHERE v.org_id = o.id AND v.plan_id = l.plan_id AND replace(substr(v.at, 1, 19), 'T', ' ') >= replace(substr(l.created_at, 1, 19), 'T', ' '))) AS client,
     (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'queued'
         AND replace(substr(p.scheduled_at, 1, 19), 'T', ' ') >= ?2 AND replace(substr(p.scheduled_at, 1, 19), 'T', ' ') < ?3) AS week,
-    (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'failed') AS failed
+    (SELECT COUNT(*) FROM posts p WHERE p.org_id = o.id AND p.status = 'failed') AS failed,
+    (SELECT MIN(replace(substr(p.scheduled_at, 1, 19), 'T', ' ')) FROM posts p WHERE p.org_id = o.id AND p.status = 'queued'
+        AND replace(substr(p.scheduled_at, 1, 19), 'T', ' ') >= ?2) AS next
   FROM orgs o ORDER BY o.created_at, o.id`
 
 export async function agencyOverview(db: Db, now: Date): Promise<AgencyRow[]> {
   const { results } = await db.prepare(AGENCY_SQL)
     .bind(now.toISOString(), stamp(now), stamp(new Date(now.getTime() + WEEK_DAYS * 86_400_000)))
-    .all<{ id: string; name: string; is_demo: number; decide: number; client: number; week: number; failed: number }>()
+    .all<{ id: string; name: string; is_demo: number; decide: number; client: number; week: number; failed: number; next: string | null }>()
   const who = whoNow()
   return results
     .filter((r) => who === undefined || orgAllowed(who, r.id))
     .map((r) => ({
       id: r.id, name: r.name, demo: r.is_demo === 1,
       decide: Number(r.decide), client: Number(r.client), week: Number(r.week), failed: Number(r.failed),
+      next: r.next ?? null,
     }))
 }
 

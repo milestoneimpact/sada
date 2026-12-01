@@ -22,7 +22,7 @@ import { inviteMail } from '../../lib/mail/invite'
 import { clearSetting, isOrgKey, ORG_KEYS, readSettings, readSettingsBoth, writeSetting } from '../../lib/settings'
 import { pivot, readCols, readDimension, readMeasure, toCsv } from '../../lib/pivot'
 import { loadFacts } from '../../lib/pivotStore'
-import { activeOrg, listOrgs, OWNER_ORG } from '../../lib/tenancy'
+import { activeOrg, listOrgs, OWNER_ORG, readDisplayPrefs } from '../../lib/tenancy'
 import { loadSession } from '../../lib/session'
 import { waiting } from '../../lib/platform/timeline'
 import { ownerZone } from '../../lib/time/ownerZone'
@@ -41,7 +41,7 @@ import { record } from '../../lib/audit'
 import { NO_OPTIONS, readClientOptions, writeClientOptions } from '../../lib/clientOptions'
 import { clientLinkState, idleDays, markReminded, normEmail, normPhone, readContact, reminderText, revokeClientLink, rotateClientLink, writeContact } from '../../lib/clientLink'
 import { SHARE_LINK_SCRIPT, shareLinkBox } from '../ui/planReviewView'
-import { readSpan, page, loginResponse, setFlash, takeFlash, guardPost } from './shared'
+import { readSpan, page, loginResponse, setFlash, takeFlash, guardPost, soloScope } from './shared'
 
 export const client = new Hono<{ Bindings: Env }>()
 
@@ -303,15 +303,16 @@ client.get('/panel/client/report', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
   const org = activeOrg(session.record)
-  const [orgRow, zone] = await Promise.all([
+  const [orgRow, zone, prefs] = await Promise.all([
     c.env.DB.prepare('SELECT name FROM orgs WHERE id = ?').bind(org).first<{ name: string }>().catch(() => null),
     ownerZone(c.env.DB, c.req.header('Cookie') ?? null),
+    readDisplayPrefs(c.env.DB, org),
   ])
   const report = await monthlyReport(c.env.DB, org, monthOf(c.req.query('month'), new Date(), zone), zone)
   const flash = await takeFlash(c.env, c.req.raw)
   return page((nonce) =>
     soloPage(`صدى — تقرير ${report.month}`, { href: '/panel/client', label: 'رحلة العميل' },
-      injectCsrf(monthlyScreen(report, orgRow?.name ?? 'منظّمتي', flash), session.record.csrf), nonce, MONTHLY_SCRIPT,
+      injectCsrf(monthlyScreen(report, orgRow?.name ?? 'منظّمتي', flash, prefs), session.record.csrf), nonce, MONTHLY_SCRIPT,
       buildCommands({ onPanel: false }), soloNav('results'), session.record.role ?? 'owner'),
   )
 })
@@ -371,11 +372,13 @@ client.get('/panel/portfolio', async (c) => {
 client.get('/panel/agency', async (c) => {
   const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
   if (session === null) return loginResponse(c.env, c.req.raw)
-  const rows = await agencyOverview(c.env.DB, new Date()).catch(() => [])
-  const body = agencyScreen(rows, activeOrg(session.record))
+  const now = new Date()
+  const rows = await agencyOverview(c.env.DB, now).catch(() => [])
+  const body = agencyScreen(rows, activeOrg(session.record), await ownerZone(c.env.DB, c.req.header('Cookie') ?? null), now)
+  const scope = await soloScope(c.env.DB, session.record, '/panel/agency')
   return page((nonce) =>
-    soloPage('صدى — الوكالة', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
-      buildCommands({ onPanel: false }), soloNav('overview')),
+    soloPage('صدى — كل العملاء', { href: '/panel', label: 'اللوحة' }, injectCsrf(body, session.record.csrf), nonce, '',
+      buildCommands({ onPanel: false }), soloNav('agency', undefined, { scope }), undefined, scope),
   )
 })
 

@@ -2,12 +2,13 @@
  * رابطُ موافقة العميل (D-353) من طرفه إلى طرفه: المالكُ ينشئه، والعميلُ يفتحه بلا جلسة ويقول رأيه، والرأيُ على البطاقة وفي
  * الإشعارات — والرابطُ لا يفتح بعد إلغائه ولا لخطّةٍ أحدث، والقاعدةُ لا تحفظ رمزَه.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { fakeDb, fakeKv, type FakeDb } from '../test/fakes'
-import { createLink, findLink, hashToken, initialsOf } from '../lib/clientReview'
-import { clientReviewScreen, deadline, type ClientCard } from './ui/clientReviewView'
+import { createLink, findLink, hashToken, identityFrom, initialsOf } from '../lib/clientReview'
+import { CAFE_TEXTS, cafeCards } from '../test/cafeFixture'
+import { clientReviewScreen, deadline, dueAt, hourPhrase, type ClientCard } from './ui/clientReviewView'
 import { app } from '../index'
 
 let db: FakeDb
@@ -153,7 +154,9 @@ describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ»
 
   it('«اعتمد الكلّ» يوافق على ما لا رأيَ فيه وحده، ويُبقي «أطلب تعديلًا»، بلا سكربتٍ ولا جلسة', async () => {
     const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
-    const html = await (await app.request('/r/' + token, {}, env)).text()
+    // ‏معطَّلٌ قبل آخر منشور (D-478)، ومفعَّلٌ فيه
+    expect(await (await app.request('/r/' + token, {}, env)).text()).toContain('data-approve-all="locked"')
+    const html = await (await app.request('/r/' + token + '?i=2', {}, env)).text()
     expect(html).toContain('وافقتُ على الكلّ (3)')
     // ‏تحت بطاقة المنشور لا فوقها (D-470)
     expect(html.indexOf('name="all"')).toBeGreaterThan(html.indexOf('class="cr-list"'))
@@ -172,6 +175,23 @@ describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ»
     const after = await (await app.request('/r/' + token, {}, env)).text()
     expect(after).not.toContain('name="all"')
     expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'changes' }) }, env)).status).toBe(400)
+  })
+
+  describe('ما فات موعدُه لا يقبل رأيًا من الخادم (D-479)', () => {
+    afterEach(() => { vi.useRealTimers() })
+    it('«وافقتُ على الكلّ» وطلبٌ مصنوع لا يكتبان رأيًا في منشورٍ فات موعده', async () => {
+      const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+      const key = /name="key" value="([^"]+)"/.exec(await (await app.request('/r/' + token, {}, env)).text())?.[1] ?? ''
+      db.raw.exec(`UPDATE review_links SET expires_at = '2199-01-01T00:00:00Z'`)
+      // ‏ساعةٌ مثبَّتة بعد مواعيد الخطّة كلِّها (2099-01-04…) — لا ساعةَ حائط (D-467)
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2099-03-01T00:00:00Z'))
+      const page = await (await app.request('/r/' + token + '?i=2', {}, env)).text()
+      expect(page).not.toContain('وافقتُ على الكلّ (')
+      expect((await app.request('/r/' + token, { method: 'POST', body: form({ all: '1', verdict: 'approve' }) }, env)).status).toBe(303)
+      expect((await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: 'approve' }) }, env)).status).toBe(409)
+      expect(db.raw.prepare('SELECT COUNT(*) AS n FROM review_verdicts').get()).toEqual({ n: 0 })
+    })
   })
 
   it('«اعتمد الكلّ» برمزٍ ملغى أو غريبٍ لا يكتب شيئًا', async () => {
@@ -303,6 +323,14 @@ describe('صقلُ صفحة العميل (D-470)', () => {
     expect(clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: '2026-11-20T08:00:00Z', at: 0 })).toMatch(/class="ph-kpi cr-due"><b>باقٍ 6 أيام · الجمعة 20 نوفمبر<\/b>/)
   })
 
+  it('«وافقتُ على الكلّ (N)» لا يعدّ ما فات موعده ولا يعرض عنوانه (D-479)', () => {
+    const cards = [card('a', '2026-11-10'), card('b', '2026-11-20'), card('c', '2026-11-21')]
+    ;(cards[0]!.card.post as { text: string }).text = 'منشورٌ فائت'
+    const out = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 2 })
+    expect(out).toContain('وافقتُ على الكلّ (2)')
+    expect(out.slice(out.indexOf('cr-sum'))).not.toContain('منشورٌ فائت')
+  })
+
   it('«وافقتُ على الكلّ (N)» بعدد ما لا رأيَ فيه، ويختفي عند الصفر؛ و«شكرًا» أوّلُ ما تحت الرأس بلا شريط «حُفظ»', () => {
     const cards = [card('a', '2026-11-20'), card('b', '2026-11-21')]
     const one = new Map([['a', { itemKey: 'a', verdict: 'approve' as const, note: '', at: 'x' }]])
@@ -313,5 +341,106 @@ describe('صقلُ صفحة العميل (D-470)', () => {
     expect(end).not.toContain('cr-saved')
     expect(end.slice(end.indexOf('</header>'), end.indexOf('cr-thanks'))).not.toMatch(/<(p|form|div) /)
     expect(clientReviewScreen({ ...base, cards, verdicts: one, expiresAt: null, saved: true, at: 1 })).toContain('cr-saved')
+  })
+
+  describe('صقلُ صفحة العميل (D-478)', () => {
+    it('الرأسُ باسم الوكالة وشعارها، ويعود إلى اسم المنظّمة حين يفرغان', () => {
+      expect(identityFrom(['علامتي'], { name: 'مقهى النخلة', brand_name: 'وكالة رواء', brand_logo_url: 'https://cdn.example.com/l.png', brand_whatsapp: '+966 50 123 4567' }))
+        .toEqual({ name: 'وكالة رواء', initials: 'و', logoUrl: 'https://cdn.example.com/l.png', whatsapp: '966501234567' })
+      expect(identityFrom([], { name: 'مقهى النخلة', brand_name: null, brand_logo_url: 'javascript:alert(1)', brand_whatsapp: null }))
+        .toEqual({ name: 'مقهى النخلة', initials: 'م', logoUrl: null, whatsapp: null })
+      const cards = [card('a', '2026-11-20')]
+      const withLogo = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 0, logoUrl: 'https://cdn.example.com/l.png' })
+      expect(withLogo).toContain('class="cr-logo" src="https://cdn.example.com/l.png"')
+      expect(clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 0 })).toContain('class="cr-mark"')
+    })
+
+    it('التذييلُ مصحَّح، وبإدارة صدى', () => {
+      const out = clientReviewScreen({ ...base, cards: [card('a', '2026-11-20')], verdicts: new Map(), expiresAt: null, at: 0 })
+      expect(out).toContain('صفحةُ مراجعةٍ خاصّةٌ بك — لا تشاركها')
+      expect(out).toContain('بإدارة صدى')
+    })
+
+    it('الموعدُ في سطرٍ عريض وتحته «الوقت غير مناسب؟»', () => {
+      const out = clientReviewScreen({ ...base, cards: [card('a', '2026-11-08')], verdicts: new Map(), expiresAt: null, at: 0, now: new Date('2026-11-07T10:00:00Z') })
+      expect(out).toContain('<b>يُنشر: الأحد 8 نوفمبر، 7 صباحاً</b>')
+      expect(out).toContain('الوقت غير مناسب؟ اكتبه في الملاحظة')
+      expect(hourPhrase('15:30')).toBe('3:30 مساءً')
+      expect(hourPhrase('12:00 م')).toBe('12 مساءً')
+    })
+
+    it('المهلةُ أقربُ الموعدين: انتهاءُ الرابط أو أقربُ منشورٍ لم يُنشر', () => {
+      const now = new Date('2026-11-14T08:00:00Z')
+      const cards = [card('a', '2026-11-10'), card('b', '2026-11-16'), card('c', '2026-11-25')]
+      // ‏البندُ b في 16 نوفمبر 07:00 الرياض = 04:00Z — قبل انتهاء الرابط في 20
+      expect(dueAt('2026-11-20T08:00:00Z', cards, 'Asia/Riyadh', now)).toBe('2026-11-16T04:00:00.000Z')
+      expect(dueAt('2026-11-15T08:00:00Z', cards, 'Asia/Riyadh', now)).toBe('2026-11-15T08:00:00.000Z')
+      expect(dueAt(null, [card('a', '2026-11-10')], 'Asia/Riyadh', now)).toBeNull()
+      const out = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: '2026-11-20T08:00:00Z', at: 1, now })
+      expect(out).toContain('باقٍ يومان · ')
+    })
+
+    it('ما فات موعدُه: شارةٌ وأزرارُ قرارٍ معطَّلة', () => {
+      const out = clientReviewScreen({ ...base, cards: [card('a', '2026-11-10'), card('b', '2026-11-20')], verdicts: new Map(), expiresAt: null, at: 0 })
+      expect(out).toContain('فات موعده')
+      expect(out).toMatch(/name="verdict" value="approve" disabled/)
+      expect(out).toMatch(/name="verdict" value="changes" disabled/)
+      const ok = clientReviewScreen({ ...base, cards: [card('a', '2026-11-10'), card('b', '2026-11-20')], verdicts: new Map(), expiresAt: null, at: 1 })
+      expect(ok).not.toMatch(/value="approve" disabled/)
+    })
+
+    it('الملحوظةُ مطويّةٌ خلف «أطلب تعديلًا»، وتُفتح بخطئها', () => {
+      const cards = [card('a', '2026-11-20')]
+      const out = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 0 })
+      expect(out).toMatch(/<details class="cr-edit">\s*<summary[^>]*>أطلب تعديلًا<\/summary>/)
+      expect(out).toContain('ماذا تريد أن نغيّر؟')
+      expect(out).toMatch(/<textarea[^>]*autofocus/)
+      expect(clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, noteError: { key: 'a' } })).toContain('<details class="cr-edit" open>')
+    })
+
+    it('«وافقتُ على الكلّ» معطَّلٌ قبل آخر منشور، ويؤكّد بعناوينها فيه', () => {
+      const cards = [card('a', '2026-11-20'), card('b', '2026-11-21')]
+      const first = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 0 })
+      expect(first).toContain('data-approve-all="locked"')
+      expect(first).not.toContain('name="all"')
+      expect(first).toMatch(/وافقتُ على الكلّ \(2\)/)
+      const lastPage = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 1 })
+      expect(lastPage).toContain('name="all"')
+      expect(lastPage).toContain('class="cr-all-confirm"')
+      expect(lastPage).toContain('<li>نصّ</li>')
+    })
+
+    it('العدّادُ «راجعتَ X من N»، و«التالي» بعرض الصفحة، وصندوقُ «الصورة قيد الإعداد»', () => {
+      const cards = [card('a', '2026-11-20'), card('b', '2026-11-21')]
+      const one = new Map([['a', { itemKey: 'a', verdict: 'approve' as const, note: '', at: 'x' }]])
+      const out = clientReviewScreen({ ...base, cards, verdicts: one, expiresAt: null, at: 0 })
+      expect(out).toContain('راجعتَ 1 من 2')
+      expect(out).toMatch(/class="cr-next"><a class="btn btn-secondary" href="[^"]+\?i=1"[^>]*>[\s\S]{0,80}التالي/)
+      expect(out).toContain('الصورة قيد الإعداد')
+    })
+
+    it('«شكرًا» تعد برابطٍ جديد حين طُلب تعديل، وتربط واتساب الوكالة', () => {
+      const cards = [card('a', '2026-11-20')]
+      const v = new Map([['a', { itemKey: 'a', verdict: 'changes' as const, note: 'أقصر', at: 'x' }]])
+      const out = clientReviewScreen({ ...base, cards, verdicts: v, expiresAt: null, at: 'end', whatsapp: '966501234567' })
+      expect(out).toContain('سيصلك رابطٌ جديد بالتعديل خلال يوم عمل')
+      expect(out).toContain('href="https://wa.me/966501234567"')
+      expect(out).toContain('افتح المنشور 1 على')
+      const ok = clientReviewScreen({ ...base, cards, verdicts: new Map([['a', { itemKey: 'a', verdict: 'approve' as const, note: '', at: 'x' }]]), expiresAt: null, at: 'end' })
+      expect(ok).not.toContain('سيصلك رابطٌ جديد')
+      expect(ok).not.toContain('wa.me')
+    })
+
+    it('لا رمزَ ولا سرَّ في الصفحة', () => {
+      const out = clientReviewScreen({ ...base, cards: [card('a', '2026-11-20')], verdicts: new Map(), expiresAt: null, at: 0 })
+      expect(out).not.toMatch(/access_token|refresh_token|client_secret|TOKEN_ENC_KEY/)
+    })
+
+    it('عيّنةُ المقهى نصوصُ مقهى، ولا «مجلس الإدارة»', () => {
+      expect(CAFE_TEXTS.join(' ')).not.toContain('مجلس الإدارة')
+      expect(CAFE_TEXTS.join(' ')).toMatch(/قهوة|مشروب/)
+      const out = cafeCards([{ post: { text: 'مجلس الإدارة' } }, { post: null }])
+      expect(JSON.stringify(out)).not.toContain('مجلس الإدارة')
+    })
   })
 })

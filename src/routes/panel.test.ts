@@ -5646,7 +5646,7 @@ describe('المنظّمات من حساب الدخول', () => {
     expect(scope).toContain('<b>منظّمتي</b>')
     expect(scope).toContain(`name="org" value="${org.id}"`)
     expect(scope).toContain('name="next" value="/panel"')
-    expect(html).toContain('<span>المنظّمة</span><b>منظّمتي</b>')
+    expect(html).toContain('<div class="menu-seg scope-line"><span class="scope-av" aria-hidden="true">م</span><b>منظّمتي</b>')
 
     const to = new FormData()
     to.set('org', org.id)

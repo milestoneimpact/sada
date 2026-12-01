@@ -315,7 +315,9 @@ describe('ما يُكتب في الوسم يُرسَم في الورقة', () =>
     for (const t of OWNER_TASKS) {
       const [path, anchor] = taskHref(t.code).split('#') as [keyof typeof pages, string]
       expect(path, t.code).toBe(t.unblocks === 'capability' ? '/panel/tasks/later' : '/panel/tasks')
-      expect(pages[path], t.code).toContain(`id="${anchor}"`)
+      // ‏و«تفتح قدرة» بلغة المالك بلا مراسي رموز (D-488): الرابطُ إلى الصفحة وحدَها
+      if (t.unblocks === 'capability') expect(anchor, t.code).toBeUndefined()
+      else expect(pages[path], t.code).toContain(`id="${anchor}"`)
     }
     expect(() => taskHref('M-00')).toThrow()
   })
@@ -1326,7 +1328,7 @@ describe('نقاط الجاهزيّة تحت زرَّي الصورة والمق�
     }
     const html = section([draft('d1')], { mediaReady: noBrowser })
     expect(html).toContain('<button class="btn btn-secondary btn-sm" type="submit" disabled aria-describedby="why-info-d1">ولّد إنفوجرافيك</button>')
-    expect(html).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">مهامّك</a>')
+    expect(html).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later">مهامّك</a>')
     expect(html).toContain('<button class="btn btn-secondary btn-sm" type="submit">ولّد صورةً فنّيّة</button>')
 
     // ‏ونموذجُ الكتابة الساقطُ ينتظرك ولا يُعطِّل: المحتوى من النصّ مباشرةً
@@ -1386,7 +1388,7 @@ describe('نقاط الجاهزيّة تحت زرَّي الصورة والمق�
       mediaReady: withImage(slideGate({ overlay: true, hasBrowserKey: false, hasAccount: true })),
     })
     expect(waiting).toContain('<button class="btn btn-secondary btn-sm" type="submit">ولّد صورةً فنّيّة</button>')
-    expect(waiting).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later#task-t-M-19">مهامّك</a>')
+    expect(waiting).toContain('<span class="ago">بلا مفتاح المتصفّح</span><a class="tap" href="/panel/tasks/later">مهامّك</a>')
   })
 
   /*

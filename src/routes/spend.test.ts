@@ -186,6 +186,7 @@ describe('«النتائج» توصل (ر-7)', () => {
       headers: { Cookie: `${await login()}; sada_tz=Asia%2FRiyadh` },
     }, env)).text()
     expect(body).toContain('لا تقرير بعد')
-    expect(body).toMatch(/هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u20660\.390\$\u2069<\/a><\/div>/)
+    // ‏بعملة المالك (D-484): 0.39$ × 3.75
+    expect(body).toMatch(/هذا الشهر حتّى اليوم:\s*<a class="tap" href="\/panel\/settings#c2">\u200f?1\.46\sر\.س\.\u200f?<\/a><\/div>/)
   })
 })

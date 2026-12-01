@@ -11,7 +11,7 @@ import { fillGaps, seatPlan, previewSeat, seatedPosts, toTable } from '../../lib
 import { PLAN_SEAT_SCRIPT, planSeatScreen } from '../ui/planSeatView'
 import { planPreviewScreen } from '../ui/planPreviewView'
 import { planOccasionsScreen } from '../ui/planOccasionsView'
-import { occasionsCsv, readChoice } from '../../lib/plan/occasions'
+import { occasionsCsv, occasionsIn, readChoice } from '../../lib/plan/occasions'
 import { versionsScreen } from '../ui/planVersionsView'
 import { diffVersions, readPlanVersions, type PlanVersion } from '../../lib/plan/versions'
 import { widenPlan } from '../../lib/plan/widen'
@@ -90,7 +90,8 @@ import { activeLinks, createLink, revokeLinks, verdictsFor } from '../../lib/cli
 import { injectCsrf, soloPage } from '../ui/shell'
 import { record } from '../../lib/audit'
 import { type PanelFlash } from '../panelView'
-import { deciderOf, finalizeLater, page, loginResponse, setFlash, takeFlash, guardPost, reachNow, back, toFeed, POST_ID } from './shared'
+import { deciderOf, finalizeLater, page, loginResponse, setFlash, takeFlash, guardPost, reachNow, back, toFeed, POST_ID, soloScope } from './shared'
+import { titled } from '../ui/scope'
 import type { PlanSchedule } from '../../lib/plan/schedule'
 
 export const plan = new Hono<{ Bindings: Env }>()
@@ -1161,11 +1162,12 @@ plan.get('/panel/plan/month', async (c) => {
     canApprove: canFix && stored?.status === 'draft',
     canRollback: canFix && stored !== null,
     prev: prevPeriod(period), next: nextPeriod(period),
-    cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
+    cal: { q: calQ, canWrite: allows(session.record.role ?? 'owner', 'editor'), occasions: calQ.view === 'month' ? occasionsIn(period) : {}, items: calItems, platforms: [...new Set([...PLAN_BASE, ...calItems.map((i) => i.platform)])] },
   })
   // ‏وتقويمُ الشهر عرضٌ ثانٍ يُبلَغ من رأس جدول النشر (D-388)، فرافدتُه تعلِّم جدولَ النشر أبًا
-  return page((nonce) => soloPage('صدى — شهر ' + fmtMonth(period), { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
-    '', buildCommands({ onPanel: false }), soloNav('plan')))
+  const scope = await soloScope(c.env.DB, session.record, '/panel/plan/month')
+  return page((nonce) => soloPage('صدى — ' + titled('شهر ' + fmtMonth(period), scope), { href: '/panel/feed', label: 'جدول النشر' }, injectCsrf(body, session.record.csrf), nonce,
+    '', buildCommands({ onPanel: false }), soloNav('plan', undefined, { scope }), undefined, scope))
 })
 
 /** **سجلُّ الاستيرادات** (D-383 · المرحلة ٨): كلُّ `import_job` بحاله وبصمته وشهره وما غيّر، وزرُّ «إعادة الفحص» إلى شهره. */

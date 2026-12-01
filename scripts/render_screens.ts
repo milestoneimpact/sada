@@ -38,6 +38,7 @@ import { enrolPage, resumePage, secondFactorPage, stepUpPage } from '../src/rout
 import { notFoundPage, serverErrorPage } from '../src/routes/ui/errorView'
 import { landingBody } from '../src/routes/landing'
 import { clientReviewScreen, CLIENT_TZ_SCRIPT, type ClientCard } from '../src/routes/ui/clientReviewView'
+import { cafeCards } from '../src/test/cafeFixture'
 import type { Journey } from '../src/lib/journey'
 import { platformNeeds } from '../src/lib/platform/needs'
 import type { PlatformCounts, TimelineRow } from '../src/lib/platform/timeline'
@@ -274,12 +275,20 @@ writeAudited(
 )
 
 // ── شاشةُ التقرير: أرقامٌ حقيقيّةُ الشكل، وفراغٌ حيث لا قياس ─────────
+// ‏نصوصٌ كالتي ينشرها عميلٌ حقًّا، وتواريخُ في شهر `now` (D-484) — لا «نصّ المنشور a»
+const REPORT_TEXT: Readonly<Record<string, string>> = {
+  a: 'افتتحنا فرعنا الجديد في حيّ النرجس — قهوةُ الصباح علينا أوّلَ أسبوع.',
+  b: 'ثلاثُ نصائح لاختيار البنّ المناسب لتحضيرك في البيت.',
+  c: 'خلف الكواليس: كيف نحمّص دفعةَ اليوم قبل أن تشرق الشمس.',
+  d: 'نبحث عن باريستا شغوف ينضمّ لفريقنا في الرياض.',
+  e: 'شكرًا لكلّ من زارنا في عطلة نهاية الأسبوع.',
+}
 const reportPost = (
   id: string, platform: 'linkedin' | 'x',
   impressions: number | null, interactions: number,
 ): ReportPost => ({
-  id, platform, text: `نصّ المنشور ${id} — سطر يُقرأ كما يُعرَض في الشاشة.`,
-  publishedAt: '2026-08-26T10:00:00.000Z', window: '24h', impressions, interactions,
+  id, platform, text: REPORT_TEXT[id] ?? id,
+  publishedAt: '2026-09-02T10:00:00.000Z', window: '24h', impressions, interactions,
 })
 
 const week = summarize(
@@ -290,16 +299,16 @@ const week = summarize(
     reportPost('d', 'linkedin', null, 34),
     reportPost('e', 'linkedin', null, 12),
   ],
-  new Date('2026-08-24T00:00:00Z'),
   new Date('2026-08-31T00:00:00Z'),
+  new Date('2026-09-07T00:00:00Z'),
   1.84,
 )
 
 const stored: StoredReport = {
-  id: '2026-08-24',
+  id: '2026-08-31',
   from: week.from,
   to: week.to,
-  createdAt: '2026-08-31T04:14:00.000Z',
+  createdAt: '2026-09-06T04:14:00.000Z',
   body: week,
 }
 
@@ -312,16 +321,19 @@ writeAudited(
     now,
     // ‏«هذا الشهر حتّى اليوم» تحت الرأس (ر-10)
     month: { total: 7.62, utc: false },
+    // ‏وكلفةُ هذا العميل هذا الشهر بعملة المالك، وهويّةُ الوكالة للطباعة (D-484)
+    clientMonthUsd: 2.4, prefs: { currency: 'SAR', usdToSar: 3.75, numerals: 'latn' },
+    brand: { name: 'وكالة الأثر', logo: null },
     // ‏ومقاييسُ النجاح هذا الشهر (D-324): نسبتان بمقاميهما وكلفةُ المنشور — تُرسَم فتمرّ بالتدقيق كلِّه
     success: { clean: { n: 7, of: 11 }, onTime: { n: 9, of: 9 }, cost: { posts: 9, direct: 0.21, all: 0.86 }, utc: false },
     suggestions: [
       {
         postId: 'a', platform: 'x',
-        text: 'منشور a المرشَّح للترويج — سطر يُقرأ كما يُعرَض في التقرير.',
+        text: REPORT_TEXT.a ?? '',
         budgetUsd: 10, currency: 'USD',
         reason: 'تفاعلُه 96 — 4.6× وسيط نافذة ‏24 ساعة (3 منشورات). ' +
-          'والمبلغ 10$ نصف سقف وضعتَه (20$)، ولا يُنفَق حتّى تقبله.',
-        createdAt: '2026-08-31T04:14:00.000Z',
+          'والمبلغ 37.50 ر.س. نصف سقف وضعتَه (75.00 ر.س.)، ولا يُنفَق حتّى تقبله.',
+        createdAt: '2026-09-06T04:14:00.000Z',
       },
     ],
   })),
@@ -558,10 +570,10 @@ writeAudited(
     }), 'n', PLAN_DOC_SCRIPT, buildCommands({ onPanel: false }), soloNav('plan')),
   )
   // ‏صفحةُ العميل (D-457): منشورٌ واحدٌ بالتنقّل، ثمّ «شكرًا» — بالدالّة التي يخدمها `/r/:token`
-  const clientCards = (cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
+  const clientCards = cafeCards(cards as never as ClientCard['card'][]).map((card) => ({ card, mediaSrc: card.mediaId === null ? null : '/panel/media/' + card.mediaId }))
   const clientBase = {
     token: 'T'.repeat(43), orgName: 'مقهى النخلة', initials: 'م', authors: { linkedin: 'مقهى النخلة', x: '@nakhla_cafe' },
-    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false, now: new Date('2026-11-07T10:00:00Z'),
+    cards: clientCards, zone: 'Asia/Riyadh', clientZone: null, expiresAt: '2026-11-20T08:00:00Z', saved: false, now: new Date('2026-11-07T10:00:00Z'), whatsapp: '966501234567',
   }
   const clientMedia = { m0: fixtureImage(1200, 627, 30), m3: fixtureImage(1200, 627, 160) }
   writeAudited('/tmp/screen-client.html',

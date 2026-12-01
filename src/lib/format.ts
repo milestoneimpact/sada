@@ -86,6 +86,42 @@ export function moneyDigits(value: number): string {
 }
 
 /**
+ * ‏**تفضيلاتُ العرض لمساحة العمل** (D-484): عملةُ ما يراه المالكُ ونظامُ أرقامه. الدفترُ `cost_ledger` والسجلّاتُ وشاشةُ الإنفاق
+ * ‏الداخليّة تبقى بالدولار (`money`)؛ وهذه للعرض وحدَه، فلا يتغيّر بها رقمٌ محفوظ.
+ */
+export type Numerals = 'latn' | 'arab'
+export interface DisplayPrefs {
+  readonly currency?: string
+  readonly usdToSar?: number
+  readonly numerals?: Numerals
+}
+export const DEFAULT_PREFS = { currency: 'SAR', usdToSar: 3.75, numerals: 'latn' } as const satisfies DisplayPrefs
+
+/** ‏المحلّيّةُ بنظام الأرقام المختار — لـ`Intl` في الأعداد والتواريخ. */
+export function localeOf(prefs: DisplayPrefs = {}): string {
+  return prefs.numerals === 'arab' ? 'ar-SA-u-nu-arab' : AR_LATN
+}
+
+/** ‏عددٌ بنظام الأرقام المختار. */
+export function numIn(n: number, prefs: DisplayPrefs = {}): string {
+  return n.toLocaleString(localeOf(prefs))
+}
+
+/**
+ * ‏مبلغٌ للمالك بعملته (D-484): «0.09 ر.س.» لا «0.023$». يحوّل من الدولار بسعر المساحة، وما دون الواحد بمنزلتين إلى ثلاث.
+ */
+export function fmtMoney(usd: number, prefs: DisplayPrefs = {}): string {
+  const currency = prefs.currency ?? DEFAULT_PREFS.currency
+  const rate = currency === 'USD' ? 1 : (prefs.usdToSar ?? DEFAULT_PREFS.usdToSar)
+  const value = usd * rate
+  const small = Math.abs(value) < 1 && value !== 0
+  return new Intl.NumberFormat('ar-SA', {
+    style: 'currency', currency, numberingSystem: prefs.numerals ?? DEFAULT_PREFS.numerals,
+    minimumFractionDigits: 2, maximumFractionDigits: small ? 3 : 2,
+  }).format(value)
+}
+
+/**
  * ما بقي من المحاولات — **بعددٍ عربيٍّ صحيح** (D-161).
  *
  * كانت «بقيت 1 محاولات» و«بقيت 2 محاولات». والعربيّةُ تفرد وتثنّي وتجمع:
