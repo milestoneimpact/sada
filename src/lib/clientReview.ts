@@ -96,14 +96,17 @@ const SEED_NAMES = new Set(['علامتي', 'منظّمتي'])
 
 export interface ClientIdentity {
   readonly name: string
-  /** حرفا العلامة حين لا شعار — أوّلُ حرفٍ من أوّل كلمتين. */
+  /** حرفُ العلامة حين لا شعار — أوّلُ حرفٍ من أوّل كلمة (D-470). */
   readonly initials: string
 }
 
-/** حرفا الاسم: «مقهى النخلة» ← «من»، و«Acme» ← «A». */
+/**
+ * ‏**حرفُ العلامة** (D-470): حرفٌ واحد — أوّلُ حرفٍ من أوّل كلمة، بعد نزع «من » في أوّل الاسم و«ال» من أوّل الكلمة.
+ * فـ«مقهى النخلة» و«من مقهى النخلة» ← «م»، و«Acme Co» ← «A». وحرفان كانا يقرآن كلمةً («من») لا علامة.
+ */
 export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter((w) => w !== '')
-  return words.slice(0, 2).map((w) => Array.from(w.replace(/^ال(?=\p{L}{2})/u, ''))[0] ?? '').join('').toUpperCase() || 'ص'
+  const words = name.trim().replace(/^من\s+(?=\S)/u, '').split(/\s+/).filter((w) => w !== '')
+  return (Array.from((words[0] ?? '').replace(/^ال(?=\p{L}{2})/u, ''))[0] ?? '').toUpperCase() || 'ص'
 }
 
 /**

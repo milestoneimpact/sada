@@ -411,6 +411,11 @@ export function shell(
     moment?: boolean
     /** الموقعُ العامّ: بطاقةُ Open Graph بعنوان الصفحة ووصفها ورابطها المطلق */
     og?: { readonly url: string; readonly image?: string }
+    /**
+     * ‏الجلبُ المسبق لروابط اللوحة (D-344) — مفعّلٌ ما لم يُطفأ. **وصفحاتُ العميل (`/r` و`/c`) تطفئه** (D-470): زائرٌ بلا
+     * جلسة لا يُجلب له `/panel/` ولا تُكشف له خريطةُ اللوحة.
+     */
+    prefetch?: boolean
   } = {},
 ): string {
   // ‏الجسدُ ولوحةُ الأوامر وسكربتُ الثيم مرسومةٌ خارج القالب: تُوثَق عند الحدّ، و`nonce` يُهرَّب كأيّ قيمة (D-281)
@@ -453,7 +458,7 @@ ${FONT_PRELOAD}
       const inline = stripJs(script)
       if (inline !== '') tags.push(html`<script nonce="${nonce}">${raw(inline)}</script>`)
       // ‏الجلبُ المسبق (D-344): بيانٌ لا شيفرة، وبـ`nonce` كسائر الوسوم
-      tags.push(html`<script type="speculationrules" nonce="${nonce}">${raw(PREFETCH_RULES)}</script>`)
+      if (options.prefetch !== false) tags.push(html`<script type="speculationrules" nonce="${nonce}">${raw(PREFETCH_RULES)}</script>`)
       return join(tags)
     })()
   }</body></html>`.value

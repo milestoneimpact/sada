@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { emailLogin } from '../test/emailLogin'
 import { toBase64 } from '../lib/crypto'
 import { fakeDb, fakeKv, type FakeDb } from '../test/fakes'
-import { createLink, findLink, hashToken } from '../lib/clientReview'
+import { createLink, findLink, hashToken, initialsOf } from '../lib/clientReview'
+import { clientReviewScreen, deadline, type ClientCard } from './ui/clientReviewView'
 import { app } from '../index'
 
 let db: FakeDb
@@ -105,7 +106,7 @@ describe('صفحةُ العميل بهويّته (D-428)', () => {
     const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
     const html = await (await app.request('/r/' + token, {}, env)).text()
     expect(html).toContain('<title>مقهى النخلة — راجع منشوراتك</title>')
-    expect(html).toMatch(/class="cr-mark"[^>]*>من<\/span>/)
+    expect(html).toMatch(/class="cr-mark"[^>]*>م<\/span>/)
     expect(html).toContain('class="cr-powered"')
     expect(html).not.toContain('متجر الغير')
   })
@@ -153,7 +154,9 @@ describe('واتساب ومعاينةُ الرابط و«اعتمد الكلّ»
   it('«اعتمد الكلّ» يوافق على ما لا رأيَ فيه وحده، ويُبقي «أطلب تعديلًا»، بلا سكربتٍ ولا جلسة', async () => {
     const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
     const html = await (await app.request('/r/' + token, {}, env)).text()
-    expect(html).toContain('اعتمد الكلّ')
+    expect(html).toContain('وافقتُ على الكلّ (3)')
+    // ‏تحت بطاقة المنشور لا فوقها (D-470)
+    expect(html.indexOf('name="all"')).toBeGreaterThan(html.indexOf('class="cr-list"'))
     expect(html).toMatch(/<input type="hidden" name="all" value="1">/)
     // ‏منشورٌ واحدٌ في الصفحة (D-457): المفاتيحُ الثلاثة من مواضعها الثلاثة
     expect([...html.matchAll(/name="key" value="([^"]+)"/g)].length).toBe(1)
@@ -210,7 +213,7 @@ describe('منشورٌ واحدٌ في المرّة و«شكرًا» (D-457)', (
     for (const i of [0, 1]) {
       const html = await (await app.request('/r/' + token + '?i=' + String(i), {}, env)).text()
       const key = /name="key" value="([^"]+)"/.exec(html)?.[1] ?? ''
-      const res = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: i === 0 ? 'approve' : 'changes', at: 'i' + String(i) }) }, env)
+      const res = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: i === 0 ? 'approve' : 'changes', note: i === 0 ? '' : 'اختصره', at: 'i' + String(i) }) }, env)
       expect(res.headers.get('Location')).toBe('/r/' + token + '?saved=1&i=' + String(i + 1))
     }
     const end = await (await app.request('/r/' + token + '?saved=1&i=2', {}, env)).text()
@@ -228,5 +231,77 @@ describe('منشورٌ واحدٌ في المرّة و«شكرًا» (D-457)', (
     expect(end).toContain('شكرًا — بقي القليل')
     expect(end).toContain('أكمل المراجعة')
     expect(end).toContain('href="/r/' + token + '?i=0"')
+  })
+})
+
+describe('صقلُ صفحة العميل (D-470)', () => {
+  it('حرفُ العلامة واحد: «مقهى النخلة» و«من مقهى النخلة» ← «م»، و«Acme Co» ← «A»', () => {
+    expect(initialsOf('مقهى النخلة')).toBe('م')
+    expect(initialsOf('من مقهى النخلة')).toBe('م')
+    expect(initialsOf('Acme Co')).toBe('A')
+    expect(initialsOf('النخلة')).toBe('ن')
+    expect(initialsOf('  ')).toBe('ص')
+  })
+
+  it('لا جلبَ مسبقًا ولا ذكرَ لـ/panel/ في صفحة العميل ولا في «شكرًا»', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const view = await (await app.request('/r/' + token, {}, env)).text()
+    const end = await (await app.request('/r/' + token + '?i=end&saved=1', {}, env)).text()
+    for (const h of [view, end]) {
+      expect(h).not.toContain('speculationrules')
+      expect(h).not.toContain('/panel/')
+    }
+  })
+
+  it('«أطلب تعديلًا» بلا ملحوظة يُردّ بخطأ الحقل ولا يُكتب، و«موافق» يقبل الفارغة', async () => {
+    const { token } = await createLink(db, 'org_owner', 'pl1', 'owner')
+    const html = await (await app.request('/r/' + token, {}, env)).text()
+    expect(html).not.toContain('(اختياريّة)')
+    expect(html).toContain('placeholder="مثلاً: غيّر الصورة، اختصر النصّ"')
+    const key = /name="key" value="([^"]+)"/.exec(html)?.[1] ?? ''
+    const bad = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: 'changes', note: '   ', at: 'i0' }) }, env)
+    expect(bad.status).toBe(422)
+    const body = await bad.text()
+    expect(body).toContain('اكتب ما تريد تغييره')
+    expect(body).toContain('aria-invalid="true"')
+    expect(body).toContain('name="key" value="' + key + '"')
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM review_verdicts').get()).toEqual({ n: 0 })
+    const ok = await app.request('/r/' + token, { method: 'POST', body: form({ key, verdict: 'approve', note: '', at: 'i0' }) }, env)
+    expect(ok.status).toBe(303)
+    expect(db.raw.prepare('SELECT verdict FROM review_verdicts').get()).toEqual({ verdict: 'approve' })
+  })
+
+  it('المهلةُ سطرٌ واحد: باقٍ N أيام · اليوم، وتنبيهٌ عند يومٍ، و«انتهت المهلة» بعدها', () => {
+    const now = new Date('2026-11-14T08:00:00Z')
+    expect(deadline('2026-11-20T08:00:00Z', now)).toEqual({ text: 'باقٍ 6 أيام · الجمعة 20 نوفمبر', warn: false })
+    expect(deadline('2026-11-14T20:00:00Z', now)).toEqual({ text: 'باقٍ يومٌ واحد · السبت 14 نوفمبر', warn: true })
+    expect(deadline('2026-11-13T08:00:00Z', now)).toEqual({ text: 'انتهت المهلة', warn: true })
+  })
+
+  const card = (key: string, day: string): ClientCard => ({
+    mediaSrc: null,
+    card: { index: 0, key, item: { sourceId: 's', platform: 'linkedin', kind: 'text', angle: 'ز', day, time: '07:00', why: 'ل' }, post: { id: 'p' + key, text: 'نصّ', status: 'draft', scheduledAt: null }, mediaId: null, gaps: [] } as never,
+  })
+  const base = { token: 'T'.repeat(43), orgName: 'مقهى', initials: 'م', authors: {}, zone: 'Asia/Riyadh', clientZone: null, saved: false, now: new Date('2026-11-14T08:00:00Z') }
+
+  it('منشورٌ فات موعده يحمل شارة «فات موعده»، والقادمُ لا', () => {
+    const cards = [card('a', '2026-11-10'), card('b', '2026-11-20')]
+    const past = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 0 })
+    const next = clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: null, at: 1 })
+    expect(past).toContain('فات موعده')
+    expect(next).not.toContain('فات موعده')
+    expect(clientReviewScreen({ ...base, cards, verdicts: new Map(), expiresAt: '2026-11-20T08:00:00Z', at: 0 })).toMatch(/class="ph-kpi cr-due"><b>باقٍ 6 أيام · الجمعة 20 نوفمبر<\/b>/)
+  })
+
+  it('«وافقتُ على الكلّ (N)» بعدد ما لا رأيَ فيه، ويختفي عند الصفر؛ و«شكرًا» أوّلُ ما تحت الرأس بلا شريط «حُفظ»', () => {
+    const cards = [card('a', '2026-11-20'), card('b', '2026-11-21')]
+    const one = new Map([['a', { itemKey: 'a', verdict: 'approve' as const, note: '', at: 'x' }]])
+    expect(clientReviewScreen({ ...base, cards, verdicts: one, expiresAt: null, at: 1 })).toContain('وافقتُ على الكلّ (1)')
+    const both = new Map([...one, ['b', { itemKey: 'b', verdict: 'approve' as const, note: '', at: 'x' }]])
+    const end = clientReviewScreen({ ...base, cards, verdicts: both, expiresAt: null, saved: true, at: 'end' })
+    expect(end).not.toContain('name="all"')
+    expect(end).not.toContain('cr-saved')
+    expect(end.slice(end.indexOf('</header>'), end.indexOf('cr-thanks'))).not.toMatch(/<(p|form|div) /)
+    expect(clientReviewScreen({ ...base, cards, verdicts: one, expiresAt: null, saved: true, at: 1 })).toContain('cr-saved')
   })
 })

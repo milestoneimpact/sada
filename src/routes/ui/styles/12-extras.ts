@@ -881,8 +881,14 @@ details.card .nt-list{margin-top:var(--s-4)}
 .cr-said{margin-inline-start:auto; font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--ink-2)}
 .cr-form{display:grid; gap:var(--s-3)}
 .cr-note{display:grid; gap:var(--s-1); font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
-.cr-note textarea{width:100%; font:inherit; font-size:var(--t-body); line-height:var(--lh-body); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
 .cr-acts{display:flex; flex-wrap:wrap; gap:var(--s-2)}
+.cr-late{font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--warn)}
+.cr-note-in{width:100%; font:inherit; font-size:var(--t-body); line-height:var(--lh-body); color:var(--ink); padding:var(--s-2) var(--s-3); border:var(--bd); border-radius:var(--r-control); background:var(--surface)}
+.cr-due{grid-column:1/-1}
+.cr-due b{white-space:nowrap; font-size:var(--t-ui); line-height:var(--lh-ui)}
+.cr-due[data-tone=warn] b{color:var(--warn)}
+.cr-item .np-bar{pointer-events:none; color:var(--ink-2); white-space:nowrap; font-size:var(--t-small); line-height:var(--lh-small)}
+.cr-item .np-bar-li span{white-space:normal}
 .cr-all{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-3)}
 .cr-hero{gap:var(--s-3)}
 .cr-brand{display:flex; align-items:center; gap:var(--s-3); font-size:var(--t-ui); line-height:var(--lh-ui)}
