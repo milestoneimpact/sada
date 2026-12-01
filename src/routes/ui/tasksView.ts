@@ -199,6 +199,11 @@ export interface TasksScreenData {
   readonly internals?: boolean
   /** ‏المشاهدُ مشغّلُ النسخة (D-487): سطرٌ في شاشة المالك يحيل إلى `/panel/ops`. */
   readonly ops?: boolean
+  /**
+   * ‏دليلُ التشغيل يحمل مهامَّ القدرة في قسمٍ لها (D-488): منذ صارت «تفتح قدرة» بلغة المالك لكلّ أحد، صار `/panel/ops` بابَ
+   * ‏رموزها وأوامرها الوحيد. وقسمٌ لا دمجٌ في القائمة، فعدُّ كلّ نوعٍ يبقى عدَّه.
+   */
+  readonly capability?: boolean
 }
 
 const METRIC_LABEL: Readonly<Record<Metric, string>> = {
@@ -412,9 +417,28 @@ export function tasksScreen(d: TasksScreenData): string {
 
   ${/* ‏وبوّاباتُ المراحل لغةُ خطّة المشروع لا سؤالُ اليوم: سطرٌ يقول حالَها ويحيل إلى صفحتها (دمجُ D-318 مع D-324) */''}<p class="hint mt-6"><a class="tap" href="/panel/gates">بوّابات المراحل</a> · ${phaseLine(d.phase)}</p>
 
+  ${d.capability === true ? capabilitySection(d.rows.filter((r) => r.unblocks === 'capability'), d.env) : ''}
+
   ${raw(vitalsCard(d.vitals, d.rejects))}
 
   ${stepsCard()}`.value
+}
+
+/** ‏رأسُ «تفتح قدرة» بأرقامه — للدليل، كما كانت الصفحةُ للمشغّل قبل D-488. */
+function capabilityLede(rows: readonly OwnerRow[]): Html {
+  const { todo, unknown } = tally(rows)
+  return todo.length === 0
+    ? idleLede(LATER_SCOPE, unknown.length)
+    : html`<b>${todo.length}</b> عليك، وكلٌّ منها يفتح لصدى ما لا يقدر عليه اليوم.`
+}
+
+/** ‏قسمُ القدرة في دليل التشغيل (D-488): عنوانُه ورأسُه وقائمتُه برموزها وأوامرها. */
+function capabilitySection(rows: readonly OwnerRow[], env: string): Html {
+  return html`<section class="mt-6" id="ops-capability" aria-labelledby="ops-capability-h">
+    <h2 id="ops-capability-h">${LATER_LABEL}</h2>
+    <p class="lede">${capabilityLede(rows)}</p>
+    ${listCard(rows, env, ['capability'])}
+  </section>`
 }
 
 export interface LaterScreenData {
@@ -435,10 +459,7 @@ export interface LaterScreenData {
 export function laterScreen(d: LaterScreenData): string {
   const rows = d.rows.filter((r) => r.unblocks === 'capability')
   if (d.internals === false) return ownerTasks(rows, LATER_LABEL)
-  const { todo, unknown } = tally(rows)
-  const lede = todo.length === 0
-    ? idleLede(LATER_SCOPE, unknown.length)
-    : html`<b>${todo.length}</b> عليك، وكلٌّ منها يفتح لصدى ما لا يقدر عليه اليوم.`
+  const lede = capabilityLede(rows)
 
   return html`<div class="page-head">
     <div class="txt">

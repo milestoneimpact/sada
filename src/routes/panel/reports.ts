@@ -79,6 +79,8 @@ reports.get('/panel/ops', async (c) => {
     vitals,
     rejects,
     internals: true,
+    // ‏ومهامُّ القدرة برموزها وأوامرها هنا وحدَها (D-488): «تفتح قدرة» صارت بلغة المالك للمشغّل أيضًا
+    capability: true,
   })
 
   return page((nonce) =>
@@ -100,7 +102,8 @@ reports.get('/panel/tasks/later', async (c) => {
   if (session === null) return loginResponse(c.env, c.req.raw)
 
   const facts = await ownerFacts(c, activeOrg(session.record))
-  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV, internals: seesInternals(session.record) })
+  const body = laterScreen({ rows: ownerRows(facts), env: c.env.SADA_ENV, internals: false })
+  // ‏↑ ‏**بلغة المالك لكلّ أحد** (D-488): كانت `seesInternals` فترى المشغّلُ الدليلَ داخل شريط «مهامّك»؛ ورموزُها في `/panel/ops`
 
   return page((nonce) =>
     // ‏و`at` يرسم شريطَ عائلتها (D-342): «المهامّ · تفتح قدرة · البوّابات · المساعدة»، وهي الحاليّة
