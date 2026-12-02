@@ -61,6 +61,8 @@ const MIN_SAMPLE = 3
 const rateOf = (r: PostResult): number | null =>
   r.impressions === null || r.impressions <= 0 || r.engagements === null ? null : r.engagements / r.impressions
 const plain = (item: string): string => item.split('/').pop() ?? item
+/** ما يُقرأ من الصفّ: فكرتُه، أو نصُّه حين لا فكرة — قالبُ `plans/YYYY-MM.md` (D-390) يكتب النصَّ وحده (وجدته التجربةُ الكاملة، D-497). */
+export const gist = (e: { readonly idea: string; readonly text: string | null }): string => (e.idea.trim() !== '' ? e.idea : e.text ?? '')
 
 /** هل تذكر الفكرةُ السلسلة: `#impact` أو اسمُها كما في العقد. */
 export function mentions(idea: string, s: { readonly id: string; readonly name: string }): boolean {
@@ -79,11 +81,11 @@ export function continuityBrief(i: {
   for (const e of month) perPlatform[e.platform] = (perPlatform[e.platform] ?? 0) + 1
   const res = new Map(i.results.map((r) => [r.item + '|' + r.platform, r]))
   const isPublished = (e: SnapshotEntry): boolean => res.get(e.item + '|' + e.platform)?.status === 'published'
-  const ideaOf = new Map(month.map((e) => [e.item, e.idea]))
+  const ideaOf = new Map(month.map((e) => [e.item, gist(e)]))
 
   const linked = new Set<string>()
   const series = (i.chain?.series ?? []).map((s) => {
-    const items = [...new Set(month.filter((e) => mentions(e.idea, s)).map((e) => e.item))]
+    const items = [...new Set(month.filter((e) => mentions(gist(e), s)).map((e) => e.item))]
     items.forEach((x) => linked.add(x))
     return { id: s.id, name: s.name, planned: s.episodes, inMonth: items.length, published: items.filter((x) => month.some((e) => e.item === x && isPublished(e))).length }
   })
@@ -107,7 +109,7 @@ export function continuityBrief(i: {
   })
 
   const carry = month.filter((e) => { const s = res.get(e.item + '|' + e.platform)?.status; return s === 'failed' || s === undefined || s === 'draft' })
-    .map((e) => ({ item: plain(e.item), platform: e.platform, idea: e.idea, status: res.get(e.item + '|' + e.platform)?.status ?? 'none' }))
+    .map((e) => ({ item: plain(e.item), platform: e.platform, idea: gist(e), status: res.get(e.item + '|' + e.platform)?.status ?? 'none' }))
   const last = [...month].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).pop()
 
   return {
@@ -115,7 +117,7 @@ export function continuityBrief(i: {
     published: month.filter(isPublished).length,
     series, unlinked: [...allItems].filter((x) => !linked.has(x)).length,
     top, hours, carry, assets: [...i.assets].sort(),
-    openThread: last === undefined || last.idea.trim() === '' ? null : last.idea.trim(),
+    openThread: last === undefined || gist(last).trim() === '' ? null : gist(last).trim(),
     problems: i.chain?.problems ?? [],
   }
 }
