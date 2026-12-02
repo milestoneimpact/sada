@@ -68,6 +68,7 @@ import { autoImageRoom } from './lib/image/auto'
 import { CLIP_CHANNELS, type PlanPlatform } from './lib/plan/prompt'
 import { runPlanBuild, type PlanBuildMessage } from './routes/panel/plan'
 import type { PackageSyncMessage } from './routes/panel/package'
+import { runBuild, type MonthBuildMessage } from './lib/package/monthJob'
 import { writeSeatedPost, type SeatedWriteMessage } from './lib/plan/seatedWrite'
 import { readSource, sourceById, syncPackage, tokenFor } from './lib/package/sync'
 import { flushRepoStatus } from './lib/package/statusFile'
@@ -604,7 +605,7 @@ async function seatedWrite(message: QueueMessage<SeatedWriteMessage>, env: Env):
   message.ack()
 }
 
-async function analyzeQueue(batch: MessageBatch<AnalyzeMessage | PlanDraftMessage | PlanBuildMessage | PackageSyncMessage | SeatedWriteMessage>, env: Env): Promise<void> {
+async function analyzeQueue(batch: MessageBatch<AnalyzeMessage | PlanDraftMessage | PlanBuildMessage | PackageSyncMessage | SeatedWriteMessage | MonthBuildMessage>, env: Env): Promise<void> {
   for (const message of batch.messages) {
     // ‏كلُّ رسالةٍ في `try` وحدَها (D-320): عطلٌ يُرمى يُعاد بتباعد ولا يُسقط الدفعة
     await guarded(message, 'analyze', async (m) => {
@@ -618,6 +619,12 @@ async function analyzeQueue(batch: MessageBatch<AnalyzeMessage | PlanDraftMessag
       }
       // ‏بناءُ الخطّة في الخلفيّة (D-332): يُقَرّ قبل أن يبدأ — نداءُ التخطيط مدفوع، وإعادةُ الرسالة دفعٌ ثانٍ؛ والفشلُ يُكتب في حاله
       // ‏مزامنةُ حزمة المحتوى (D-366): من الويب هوك أو الاستكمال — مجّانيّة، والتكرارُ ينتهي إلى «لا جديد» بالتزامه
+      // ‏بناءُ الشهر (D-502): يُقَرّ قبل أن يبدأ — نداءاتُه مدفوعة، والصفُّ محجوزٌ بمقارنةٍ وتبديل فلا يُدفع مرّتين
+      if ('monthBuild' in m.body) {
+        m.ack()
+        await monthBuildTick(env, (m.body as MonthBuildMessage).monthBuild)
+        return
+      }
       if ('packageSync' in m.body) {
         m.ack()
         await packageTick(env, (m.body as PackageSyncMessage).packageSync)
@@ -1023,6 +1030,19 @@ async function packageTick(env: Env, job: PackageSyncMessage['packageSync'] & { 
     const rev = await revisePackage({ db: env.DB, token }, fresh, commit)
     console.info({ job: 'package-revision', kind: rev.kind, ...(rev.kind === 'applied' ? { changes: rev.changes, awaiting: rev.awaiting } : {}) })
   }
+}
+
+async function monthBuildTick(env: Env, job: MonthBuildMessage['monthBuild']): Promise<void> {
+  const source = await readSource(env.DB, job.org)
+  if (source === null) return
+  const token = await tokenFor(source, env.TOKEN_ENC_KEY, env.GITHUB_CONTENT_TOKEN)
+  if (token === null) {
+    await env.DB.prepare("UPDATE month_builds SET status = 'failed', reason = ?, updated_at = datetime('now') WHERE id = ? AND org_id = ? AND status = 'queued'")
+      .bind('لا إذنَ لصدى على المستودع', job.id, job.org).run()
+    return
+  }
+  const out = await runBuild({ db: env.DB, encKey: env.TOKEN_ENC_KEY, anthropicKey: env.ANTHROPIC_API_KEY, token }, source, job.id)
+  console.info({ job: 'month-build', id: job.id, out })
 }
 
 /** ‏الفحصُ الاحتياطيّ الساعيّ (D-366): ETag على الفرع، و304 لا يكتب شيئًا — فلا يفوت دفعٌ ضاع إشعارُه. */

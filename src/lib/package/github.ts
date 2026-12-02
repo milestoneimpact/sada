@@ -230,3 +230,66 @@ export async function ensureDraftBranch(r: RepoRef, name: string, fromSha: strin
     return { kind: 'failed', reason: e instanceof GitHubError ? e.message : 'تعذّر الوصول إلى GitHub' }
   }
 }
+
+export type CommitResult =
+  | { readonly kind: 'committed'; readonly sha: string }
+  | { readonly kind: 'needs_write'; readonly reason: string }
+  | { readonly kind: 'failed'; readonly reason: string }
+
+/**
+ * ملفّاتٌ كثيرةٌ في التزامٍ واحد على فرع المسوّدة (D-501): شجرةٌ فوق شجرة الرأس، ثمّ التزام، ثمّ نقلُ الفرع إليه بلا فرض.
+ * **فرعُ `draft/YYYY-MM` وحده**، لا الفرعُ المربوط. ودفعٌ سبقنا إلى الفرع يُرفض (422) فلا يُمحى عملُ غيرنا.
+ */
+export async function commitFiles(r: RepoRef, branch: string, root: string, files: Readonly<Record<string, string>>, message: string, fetchImpl: typeof fetch = withTimeout(fetch, 30_000)): Promise<CommitResult> {
+  if (!/^draft\/\d{4}-\d{2}$/.test(branch) || branch === r.branch) return { kind: 'failed', reason: 'اسمُ فرع المسوّدة غيرُ صالح' }
+  const call = withTimeout(fetchImpl, 30_000)
+  const json = { ...headers(r.token), 'Content-Type': 'application/json' }
+  const ref = branch.split('/').map(seg).join('/')
+  try {
+    const head = await call(`${repoPath(r)}/branches/${ref}`, { headers: headers(r.token) })
+    if (!head.ok) throw failure(head)
+    const h = await head.json() as { commit: { sha: string; commit: { tree: { sha: string } } } }
+    const full = (p: string): string => (root === '' ? p : root + '/' + p)
+    const tree = await call(`${repoPath(r)}/git/trees`, { method: 'POST', headers: json, body: JSON.stringify({
+      base_tree: h.commit.commit.tree.sha, tree: Object.entries(files).map(([p, content]) => ({ path: full(p), mode: '100644', type: 'blob', content })) }) })
+    if (!tree.ok) throw failure(tree)
+    const t = await tree.json() as { sha: string }
+    const commit = await call(`${repoPath(r)}/git/commits`, { method: 'POST', headers: json, body: JSON.stringify({ message, tree: t.sha, parents: [h.commit.sha] }) })
+    if (!commit.ok) throw failure(commit)
+    const c = await commit.json() as { sha: string }
+    const move = await call(`${repoPath(r)}/git/refs/heads/${ref}`, { method: 'PATCH', headers: json, body: JSON.stringify({ sha: c.sha, force: false }) })
+    if (!move.ok) throw failure(move)
+    return { kind: 'committed', sha: c.sha }
+  } catch (e) {
+    if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) return { kind: 'needs_write', reason: `GitHub ردّ ${e.status}: الرمز بلا إذن Contents: write على المستودع` }
+    return { kind: 'failed', reason: e instanceof GitHubError ? e.message : 'تعذّر الوصول إلى GitHub' }
+  }
+}
+
+export type MergeResult =
+  | { readonly kind: 'merged'; readonly sha: string | null }
+  | { readonly kind: 'conflict'; readonly reason: string }
+  | { readonly kind: 'needs_write'; readonly reason: string }
+  | { readonly kind: 'failed'; readonly reason: string }
+
+/**
+ * «اعتمد الشهر» (D-504): يدمج `draft/YYYY-MM` في الفرع المربوط — **الكتابةُ الوحيدة في الفرع المربوط، وبضغطة المالك وحدها**
+ * بعد المعاينة (قرارُ المالك 2026-12-02). دمجٌ لا فرض: تعارضٌ (409) يُقال ولا يُحلّ هنا، ولا جديدَ (204) دمجٌ بلا التزام.
+ */
+export async function mergeDraft(r: RepoRef, head: string, message: string, fetchImpl: typeof fetch = withTimeout(fetch, 30_000)): Promise<MergeResult> {
+  if (!/^draft\/\d{4}-\d{2}$/.test(head) || head === r.branch) return { kind: 'failed', reason: 'اسمُ فرع المسوّدة غيرُ صالح' }
+  try {
+    const res = await withTimeout(fetchImpl, 30_000)(`${repoPath(r)}/merges`, {
+      method: 'POST', headers: { ...headers(r.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base: r.branch, head, commit_message: message }),
+    })
+    if (res.status === 201) return { kind: 'merged', sha: (await res.json() as { sha?: string }).sha ?? null }
+    if (res.status === 204) return { kind: 'merged', sha: null }
+    if (res.status === 409) return { kind: 'conflict', reason: 'تعارضٌ بين الفرعين: عُدّل الملفُّ نفسُه في الاثنين' }
+    const f = failure(res)
+    if (f.status === 403 || f.status === 404) return { kind: 'needs_write', reason: `GitHub ردّ ${f.status}: الرمز بلا إذن Contents: write على المستودع` }
+    return { kind: 'failed', reason: f.message }
+  } catch (e) {
+    return { kind: 'failed', reason: e instanceof GitHubError ? e.message : 'تعذّر الوصول إلى GitHub' }
+  }
+}

@@ -20,6 +20,9 @@ export interface DraftPreviewScreen {
   /** شريطُ «قبل الاعتماد» مرسومًا، أو فارغ. */
   readonly checks: string
   readonly branchUrl: string | null
+  /** «اعتمد الشهر» (D-504): للمدير فأعلى، ويدمج الفرعَ في الفرع المربوط. */
+  readonly canMerge?: boolean
+  readonly flash?: { readonly tone: 'ok' | 'warn' | 'bad'; readonly text: string } | null
 }
 
 export function draftPreviewScreen(m: DraftPreviewScreen): string {
@@ -50,9 +53,16 @@ export function draftPreviewScreen(m: DraftPreviewScreen): string {
       ${p.rows.map((r) => html`<tr><td dir="ltr">${r.date}</td><td dir="ltr">${r.time}</td><td>${PLATFORM[r.platform] ?? r.platform}</td><td>${r.idea}</td>
         <td>${raw(r.text === null ? statusBadge('warn', '!', 'ينقصه نصّ') : statusBadge('ok', '✓', 'جاهز'))}</td></tr>`)}</tbody></table></div>`
   const open = m.branchUrl === null ? html`` : html`<a class="tap" href="${m.branchUrl}" rel="noopener">افتح الفرع</a>`
-  return html`${raw(head)}<div class="stack">
+  const merge = m.canMerge !== true || p.rows.length === 0 ? html``
+    : raw(card({ title: 'اعتمد الشهر', level: 2, body: html`<form method="post" action="/panel/plan/continue/draft/merge" class="stack">
+        <input type="hidden" name="p" value="${m.period}">
+        <p class="m-0">يُدمج الفرعُ في خطّتك، فيقرؤه صدى ويضع منشوراتِه في «من حزمتك» مسوّداتٍ تعتمدها وتجدولها. ${p.problems.length > 0 ? 'وفي الملفّات ملحوظاتٌ أعلاه: راجعها قبل الاعتماد.' : ''}</p>
+        <p class="m-0">${raw(button({ label: 'اعتمد ' + m.period + ' (' + String(p.rows.length) + ' منشورًا)', variant: 'primary', type: 'submit' }))}</p></form>`.value }))
+  const flash = m.flash == null ? html`` : raw(card({ variant: 'alert', tone: m.flash.tone, body: html`<p class="m-0" role="status">${m.flash.text}</p>`.value }))
+  return html`${raw(head)}${flash}<div class="stack">
     ${raw(card({ title: 'ما في الفرع', level: 2, body: html`${facts}${problems}<p class="row gap-2 m-0">${open}${back}</p>`.value }))}
     ${raw(m.checks)}
     ${raw(card({ title: 'ما يتغيّر عن خطّتك', level: 2, body: changes.value }))}
-    ${raw(card({ title: 'الصفوف', level: 2, body: rows.value }))}</div>`.value
+    ${raw(card({ title: 'الصفوف', level: 2, body: rows.value }))}
+    ${merge}</div>`.value
 }
