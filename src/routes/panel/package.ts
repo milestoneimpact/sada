@@ -35,7 +35,8 @@ import { ownerZone } from '../../lib/time/ownerZone'
 import { planPackageSchedule, schedulePackage, SKIP_SAY, type PackageSchedulePlan, type PackageSlot, type SkipReason } from '../../lib/package/schedule'
 import { dayLabel, clock } from '../../lib/time/zone'
 import { scheduleConfirmScreen } from '../ui/planPackageView'
-import { briefMarkdown, continuityBrief, libraryAssets, monthResults, snapshotMonths } from '../../lib/package/continuity'
+import { briefMarkdown, continuityBrief, continuityRules, ideaWithScript, libraryAssets, monthResults, prevMonth, snapshotMonths } from '../../lib/package/continuity'
+import type { PlanRules } from '../../lib/plan/guidelines'
 import type { Chain } from '../../lib/package/layout'
 import { chainChecks, pastPosts, revisionChain } from '../../lib/package/chainChecks'
 import { readDraft, writeBrief } from '../../lib/package/draftBranch'
@@ -177,9 +178,17 @@ pkg.post('/panel/package', async (c) => {
       await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'كلُّ منشورٍ في الحزمة له نصٌّ جاهز.' })
       return back()
     }
+    // ‏والسياقُ (D-495): سيناريو كلّ مادّةٍ مع فكرتها، وملخّصُ الشهر الذي قبلها في قواعد الكتابة — من المحفوظ، بلا نداء
+    const scripts = (snap as { scripts?: Record<string, string> } | null)?.scripts ?? {}
     const csv = toCsv([['التاريخ', 'الوقت', 'المنصة', 'النص', 'رقم المادة', 'الملف', 'الشكل'],
-      ...missing.map((e) => [e.date, e.time, e.platform === 'x' ? 'X' : e.platform === 'linkedin' ? 'LinkedIn' : e.platform, e.idea, e.item, '', e.format])])
-    const rules = (snap as { rules?: unknown } | null)?.rules ?? null
+      ...missing.map((e) => [e.date, e.time, e.platform === 'x' ? 'X' : e.platform === 'linkedin' ? 'LinkedIn' : e.platform, ideaWithScript(e.idea, scripts[e.item]), e.item, '', e.format])])
+    const own = (snap as { rules?: PlanRules | null } | null)?.rules ?? null
+    const target = missing.map((e) => e.date.slice(0, 7)).sort()[0] ?? ''
+    const base = prevMonth(target)
+    const brief = snapshotMonths(snap).includes(base)
+      ? (await briefFor(c.env.DB, org, base)).brief
+      : null
+    const rules = brief === null ? own : continuityRules(own, brief, [...new Set(missing.map((e) => e.platform))])
     const key = crypto.randomUUID()
     await c.env.KV.put('plan-preview:' + key, JSON.stringify({ org, csv, filled: {}, via: 'حزمة المحتوى', widened: false, cost: 0, imageStyle: null, rules }), { expirationTtl: 3600 })
     return c.redirect('/panel/plan/import/preview?k=' + key, 303)

@@ -74,3 +74,29 @@ describe('D-491 · ملخّصُ الاستمرار', () => {
     expect(md).not.toContain('نوفمبر')
   })
 })
+
+describe('D-495 · سياقُ الاستمرار في الكتابة', () => {
+  it('الشهرُ السابق يعبر السنة، والسيناريو مقتطفٌ بسقفه', async () => {
+    const { prevMonth, scriptExcerpt, ideaWithScript } = await import('./continuity')
+    expect(prevMonth('2027-01')).toBe('2026-12')
+    expect(prevMonth('2027-03')).toBe('2027-02')
+    expect(scriptExcerpt('# العنوان\n\nسطرٌ أوّل\n## مشهد\nسطرٌ ثانٍ')).toBe('العنوان سطرٌ أوّل مشهد سطرٌ ثانٍ')
+    expect(scriptExcerpt('ا'.repeat(900))).toHaveLength(600)
+    expect(ideaWithScript('فكرة', undefined)).toBe('فكرة')
+    expect(ideaWithScript('فكرة', 'مشهد')).toBe('فكرة — من سيناريو المادّة: مشهد')
+  })
+
+  it('يُلحق الخيطَ والسلاسلَ والأنجحَ بقواعد كلّ منصّة، ويبقي قواعدَ العميل أوّلًا، ويمرّ من rulesSection', async () => {
+    const { continuityRules } = await import('./continuity')
+    const { rulesSection } = await import('../plan/guidelines')
+    const b = continuityBrief({ from: '2026-12', entries, chain, results: [r('2026-12/01', 'x', 'published', '20', 1000, 50)], assets: [] })
+    const out = continuityRules({ X: [{ item: 'الطول', value: 'قصير' }] }, b, ['x', 'linkedin'])
+    expect(out['X']!.map((x) => x.item)).toEqual(['الطول', 'الخيطُ المفتوح من 2026-12', 'السلسلة «سلسلة الأثر»', 'السلسلة «أسئلة»', 'الأنجحُ في 2026-12'])
+    expect(out['linkedin']![0]!.item).toBe('الخيطُ المفتوح من 2026-12')
+    const section = rulesSection(out, 'x')
+    expect(section).toContain('- الطول: قصير')
+    expect(section).toContain('فما يُكتب لها يكمل من الحلقة 3')
+    expect(section).toContain('تفاعل 5.0٪')
+    expect(continuityRules(null, continuityBrief({ from: '2026-12', entries: [], chain: null, results: [], assets: [] }), ['x'])).toEqual({})
+  })
+})

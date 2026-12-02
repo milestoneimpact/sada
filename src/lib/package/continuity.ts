@@ -9,6 +9,7 @@
  */
 import type { Db } from '../tokens'
 import type { Chain } from './layout'
+import type { PlanRules, PlanRule } from '../plan/guidelines'
 import { entryPeriod, type Snapshot, type SnapshotEntry } from './diff'
 
 /** نتيجةُ منشورٍ من الشهر: حالُه وأرقامُه في أطول نافذةٍ قِيست. */
@@ -176,4 +177,42 @@ export async function libraryAssets(db: Db, org: string): Promise<string[]> {
   const { results } = await db.prepare("SELECT path FROM package_media WHERE org_id = ? AND is_current = 1 AND item_no LIKE 'lib/%' ORDER BY path LIMIT 200")
     .bind(org).all<{ path: string }>()
   return results.map((r) => r.path)
+}
+
+/** «2027-01» ← «2026-12». */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
+
+const SCRIPT_CLIP = 600
+
+/** مقتطفُ السيناريو للسياق (D-495): بلا عناوين markdown ولا أسطرٍ فارغة، بسقف 600 محرف. */
+export function scriptExcerpt(md: string): string {
+  const flat = md.split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter((l) => l !== '').join(' ')
+  return flat.length > SCRIPT_CLIP ? flat.slice(0, SCRIPT_CLIP - 1) + '…' : flat
+}
+
+/** فكرةُ الصفّ ومعها سيناريو مادّته إن وُجد: النموذجُ يكتب من المادّة نفسِها لا من سطرٍ واحد. */
+export function ideaWithScript(idea: string, script: string | undefined): string {
+  return script === undefined || script === '' ? idea : idea + ' — من سيناريو المادّة: ' + script
+}
+
+/**
+ * سياقُ الاستمرار في قواعد الكتابة (D-495): بنودٌ تُلحق بقواعد كلّ منصّة في الخطّة، فتمرّ من `rulesSection` القائم إلى
+ * تعليمات الكتابة بلا مسارٍ جديد. الخيطُ المفتوح، وأين بلغت كلُّ سلسلة، وفكرةُ أنجح منشور — وصفٌ يُراعى لا قيد.
+ */
+export function continuityRules(rules: PlanRules | null, b: ContinuityBrief, platforms: readonly string[]): PlanRules {
+  const add: PlanRule[] = []
+  if (b.openThread !== null) add.push({ item: 'الخيطُ المفتوح من ' + b.from, value: b.openThread.slice(0, 300) })
+  for (const s of b.series) add.push({ item: 'السلسلة «' + s.name + '»', value: `بلغت ${s.inMonth} في ${b.from}${s.planned === null ? '' : ` من ${s.planned}`}، فما يُكتب لها يكمل من الحلقة ${s.inMonth + 1}` })
+  const top = b.top[0]
+  if (top !== undefined && top.idea !== '') add.push({ item: 'الأنجحُ في ' + b.from, value: `${top.idea.slice(0, 200)} (تفاعل ${(Math.round(top.rate * 1000) / 10).toFixed(1)}٪)` })
+  if (add.length === 0) return rules ?? {}
+  const out: Record<string, readonly PlanRule[]> = { ...(rules ?? {}) }
+  for (const p of platforms) {
+    const key = Object.keys(out).find((k) => k.toLowerCase() === p) ?? p
+    out[key] = [...(out[key] ?? []), ...add]
+  }
+  return out
 }
