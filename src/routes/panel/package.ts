@@ -40,6 +40,8 @@ import type { PlanRules } from '../../lib/plan/guidelines'
 import type { Chain } from '../../lib/package/layout'
 import { chainChecks, pastPosts, revisionChain } from '../../lib/package/chainChecks'
 import { readDraft, writeBrief } from '../../lib/package/draftBranch'
+import { previewDraft } from '../../lib/package/draftPreview'
+import { draftPreviewScreen } from '../ui/draftPreviewView'
 import { continuityScreen } from '../ui/continuityView'
 
 export const pkg = new Hono<{ Bindings: Env }>()
@@ -470,6 +472,36 @@ pkg.post('/panel/plan/continue', async (c) => {
     ? { kind: 'ok', text: 'كُتب الملخّصُ في فرع ' + out.branch + '. أكمل الشهرَ فيه، ثمّ ادمجه حين تراه جاهزًا.' }
     : { kind: out.status === 'needs_write' ? 'warn' : 'bad', text: (out.status === 'needs_write' ? 'يلزم إذنُ الكتابة على المستودع: ' : 'تعذّرت الكتابة: ') + (out.reason ?? '') })
   return back()
+})
+
+/**
+ * «عاين فرعَ الشهر القادم» (D-496): لقطةُ `draft/YYYY-MM` بالقارئ نفسِه، وفحصُها، وفرقُها عن خطّة الشهر — بلا كتابة.
+ * لكلّ دورٍ كقراءة الخطّة، ونداءاتُ GitHub مجّانيّة واللقطةُ مخبوءةٌ ببصمة الالتزام.
+ */
+pkg.get('/panel/plan/continue/draft', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  const source = await readSource(c.env.DB, org)
+  if (source === null) return c.redirect('/panel/new', 303)
+  const period = c.req.query('p') ?? ''
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return c.redirect('/panel/plan/continue', 303)
+  const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
+  const preview = token === null
+    ? { kind: 'failed' as const, branch: 'draft/' + period, reason: 'لا إذنَ لصدى على مستودعك بعد. اضبطه من «حزمة المحتوى».' }
+    : await previewDraft({ db: c.env.DB, token, kv: c.env.KV }, source, period)
+  const zone = await ownerZone(c.env.DB, c.req.header('Cookie') ?? null)
+  const checks = preview.kind !== 'ok' || preview.rows.length === 0 ? ''
+    : checksStrip({ findings: [
+      ...planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)),
+      ...chainChecks({ rows: preview.rows, past: await pastPosts(c.env.DB, org, preview.rows), chain: preview.chain }),
+    ], canFix: false })
+  const body = draftPreviewScreen({
+    period, preview, checks,
+    branchUrl: preview.kind === 'ok' ? 'https://github.com/' + encodeURIComponent(source.owner) + '/' + encodeURIComponent(source.repo) + '/tree/' + preview.branch : null,
+  })
+  return page((nonce) => soloPage('صدى — عاين فرعَ الشهر القادم', { href: '/panel/plan/continue', label: 'تابِع من شهرك السابق', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
+    '', buildCommands({ onPanel: false }), soloNav('plan')))
 })
 
 /** `00-brief.md` للوكيل: الملخّصُ نفسُه نصًّا يُنزَّل. */

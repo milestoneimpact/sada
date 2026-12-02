@@ -84,4 +84,20 @@ describe('D-491 · تابِع من شهرك السابق', () => {
     expect(after).toContain('لا إذنَ لصدى على مستودعك بعد')
     expect(db.raw.prepare('SELECT count(*) AS n FROM draft_branches').get()).toEqual({ n: 0 })
   })
+
+  it('«عاين الفرع قبل الدمج» بعد الكتابة، والمعاينةُ بلا إذنٍ تقول السبب، والشهرُ الفاسد يعود (D-496)', async () => {
+    const { db, env } = setup()
+    const cookie = ((await emailLogin(app, env)).headers.get('Set-Cookie') ?? '').split(';')[0]!
+    const src = await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
+    await applied(db, 'org_owner', 'a1', src, [entry('2026-12/01', '2026-12-02', 'فكرة')])
+    db.raw.prepare("INSERT INTO draft_branches (org_id, period, branch, base_commit, status) VALUES ('org_owner', '2027-01', 'draft/2027-01', ?, 'written')").run('e'.repeat(40))
+    const page = await (await app.request('/panel/plan/continue', { headers: { Cookie: cookie } }, env)).text()
+    expect(page).toContain('href="/panel/plan/continue/draft?p=2027-01"')
+    expect(page).toContain('فُتح من الالتزام eeeeeee')
+    const pv = await (await app.request('/panel/plan/continue/draft?p=2027-01', { headers: { Cookie: cookie } }, env)).text()
+    expect(pv).toContain('عاين فرعَ الشهر القادم')
+    expect(pv).toContain('لا إذنَ لصدى على مستودعك بعد')
+    const bad = await app.request('/panel/plan/continue/draft?p=2027-13', { headers: { Cookie: cookie } }, env)
+    expect(bad.status).toBe(303)
+  })
 })
