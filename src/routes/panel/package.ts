@@ -35,6 +35,12 @@ import { ownerZone } from '../../lib/time/ownerZone'
 import { planPackageSchedule, schedulePackage, SKIP_SAY, type PackageSchedulePlan, type PackageSlot, type SkipReason } from '../../lib/package/schedule'
 import { dayLabel, clock } from '../../lib/time/zone'
 import { scheduleConfirmScreen } from '../ui/planPackageView'
+import { briefMarkdown, continuityBrief, continuityRules, ideaWithScript, libraryAssets, monthResults, prevMonth, snapshotMonths } from '../../lib/package/continuity'
+import type { PlanRules } from '../../lib/plan/guidelines'
+import type { Chain } from '../../lib/package/layout'
+import { chainChecks, pastPosts, revisionChain } from '../../lib/package/chainChecks'
+import { readDraft, writeBrief } from '../../lib/package/draftBranch'
+import { continuityScreen } from '../ui/continuityView'
 
 export const pkg = new Hono<{ Bindings: Env }>()
 
@@ -172,9 +178,17 @@ pkg.post('/panel/package', async (c) => {
       await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'كلُّ منشورٍ في الحزمة له نصٌّ جاهز.' })
       return back()
     }
+    // ‏والسياقُ (D-495): سيناريو كلّ مادّةٍ مع فكرتها، وملخّصُ الشهر الذي قبلها في قواعد الكتابة — من المحفوظ، بلا نداء
+    const scripts = (snap as { scripts?: Record<string, string> } | null)?.scripts ?? {}
     const csv = toCsv([['التاريخ', 'الوقت', 'المنصة', 'النص', 'رقم المادة', 'الملف', 'الشكل'],
-      ...missing.map((e) => [e.date, e.time, e.platform === 'x' ? 'X' : e.platform === 'linkedin' ? 'LinkedIn' : e.platform, e.idea, e.item, '', e.format])])
-    const rules = (snap as { rules?: unknown } | null)?.rules ?? null
+      ...missing.map((e) => [e.date, e.time, e.platform === 'x' ? 'X' : e.platform === 'linkedin' ? 'LinkedIn' : e.platform, ideaWithScript(e.idea, scripts[e.item]), e.item, '', e.format])])
+    const own = (snap as { rules?: PlanRules | null } | null)?.rules ?? null
+    const target = missing.map((e) => e.date.slice(0, 7)).sort()[0] ?? ''
+    const base = prevMonth(target)
+    const brief = snapshotMonths(snap).includes(base)
+      ? (await briefFor(c.env.DB, org, base)).brief
+      : null
+    const rules = brief === null ? own : continuityRules(own, brief, [...new Set(missing.map((e) => e.platform))])
     const key = crypto.randomUUID()
     await c.env.KV.put('plan-preview:' + key, JSON.stringify({ org, csv, filled: {}, via: 'حزمة المحتوى', widened: false, cost: 0, imageStyle: null, rules }), { expirationTtl: 3600 })
     return c.redirect('/panel/plan/import/preview?k=' + key, 303)
@@ -236,7 +250,11 @@ pkg.get('/panel/plan/package', async (c) => {
   const schedulable = (await planPackageSchedule(c.env.DB, org, zone, new Date())).ready.length
   // ‏بوّابةُ الفحص (D-383 · المرحلة ٥) على صفوف النسخة قبل البناء — والإصلاحُ بضغطة في المراجعة بعده، فالملفُّ في GitHub لا يُكتب من هنا
   const checks = preview === null ? undefined
-    : checksStrip({ findings: planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)), canFix: false })
+    : checksStrip({ findings: [
+      ...planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)),
+      // ‏وسلسلةُ الشهور (D-493): تكرارٌ خلال تسعين يومًا، وسلسلةٌ تجاوزت حلقاتها
+      ...chainChecks({ rows: preview.rows, past: await pastPosts(c.env.DB, org, preview.rows), chain: await revisionChain(c.env.DB, org, chosen!.id) }),
+    ], canFix: false })
   const body = planPackageScreen({
     zone, schedulable, ...(checks === undefined ? {} : { checks }),
     repo: source.owner + '/' + source.repo + '@' + source.branch, revisions, preview, follow: source.followUpdates,
@@ -391,4 +409,80 @@ pkg.post('/panel/package/changes/:rev/decide', async (c) => {
   await record(c.env.DB, { actor: 'panel', action: 'package.decide', target: rev, detail: verdict + ' · ' + String(out.done) + ' · ' + String(out.superseded) }, c.req.raw)
   await setFlash(c.env, c.req.raw, { kind: out.superseded > 0 ? 'warn' : 'ok', text: decidedSay(verdict, out.done, out.superseded) })
   return c.redirect('/panel/package/changes/' + rev, 303)
+})
+
+/** ملخّصُ الاستمرار لشهرٍ من آخر لقطةٍ طُبّقت (D-491) — و`null` بلا لقطةٍ أو بلا شهر. */
+async function briefFor(db: Env['DB'], org: string, asked: string): Promise<{ brief: ReturnType<typeof continuityBrief> | null; months: string[] }> {
+  const snap = await lastAppliedSnapshot(db, org).catch(() => null)
+  const months = snapshotMonths(snap)
+  const from = months.includes(asked) ? asked : months[0]
+  if (snap === null || from === undefined) return { brief: null, months }
+  const [results, assets] = await Promise.all([monthResults(db, org, from), libraryAssets(db, org)])
+  const chain = (snap as { chain?: Chain | null }).chain ?? null
+  return { brief: continuityBrief({ from, entries: snap.entries, chain, results, assets }), months }
+}
+
+/** «تابِع من شهرك السابق» (D-491): الملخّصُ صفحةً، من المحفوظ وحده. */
+pkg.get('/panel/plan/continue', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
+  const { brief, months } = await briefFor(c.env.DB, org, c.req.query('from') ?? '')
+  const source = (await readSource(c.env.DB, org))!
+  const draft = brief === null ? null : await readDraft(c.env.DB, org, brief.next)
+  const flash = await takeFlash(c.env, c.req.raw)
+  const body = continuityScreen({
+    brief, months, draft, canWrite: allows(session.record.role ?? 'owner', 'admin'),
+    draftUrl: draft === null ? null : 'https://github.com/' + encodeURIComponent(source.owner) + '/' + encodeURIComponent(source.repo) + '/tree/' + draft.branch,
+    flash: flash === null ? null : { tone: flash.kind, text: flash.text },
+  })
+  return page((nonce) => soloPage('صدى — تابِع من شهرك السابق', { href: '/panel/new', label: 'منشورات جديدة', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
+    '', buildCommands({ onPanel: false }), soloNav('plan')))
+})
+
+/**
+ * «اكتبه في فرع الشهر القادم» (D-494): يفتح `draft/YYYY-MM` من رأس الفرع المربوط ويكتب فيه الملخّص. للمدير فأعلى، ولا يرمي:
+ * الحالُ وسببُها في `draft_branches` وفي الإشعار. والفرعُ المربوط لا يُكتب فيه.
+ */
+pkg.post('/panel/plan/continue', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const source = await readSource(c.env.DB, org)
+  if (source === null) return c.redirect('/panel/new', 303)
+  const from = String(gate.form.get('from') ?? '')
+  const back = (): Response => c.redirect('/panel/plan/continue' + (/^\d{4}-\d{2}$/.test(from) ? '?from=' + from : ''), 303)
+  if (!allows(gate.session.record.role ?? 'owner', 'admin')) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'الكتابةُ في المستودع للمدير فأعلى.' })
+    return back()
+  }
+  const { brief } = await briefFor(c.env.DB, org, from)
+  if (brief === null) return back()
+  const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
+  if (token === null) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'لا إذنَ لصدى على مستودعك بعد. اضبطه من «حزمة المحتوى» ثمّ أعد المحاولة.' })
+    return back()
+  }
+  const out = await writeBrief({ db: c.env.DB, token }, source, brief)
+  await record(c.env.DB, { actor: 'panel', action: 'package.brief', target: out.branch, detail: out.status }, c.req.raw)
+  await setFlash(c.env, c.req.raw, out.status === 'written'
+    ? { kind: 'ok', text: 'كُتب الملخّصُ في فرع ' + out.branch + '. أكمل الشهرَ فيه، ثمّ ادمجه حين تراه جاهزًا.' }
+    : { kind: out.status === 'needs_write' ? 'warn' : 'bad', text: (out.status === 'needs_write' ? 'يلزم إذنُ الكتابة على المستودع: ' : 'تعذّرت الكتابة: ') + (out.reason ?? '') })
+  return back()
+})
+
+/** `00-brief.md` للوكيل: الملخّصُ نفسُه نصًّا يُنزَّل. */
+pkg.get('/panel/plan/continue/brief', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
+  const { brief } = await briefFor(c.env.DB, org, c.req.query('from') ?? '')
+  if (brief === null) return c.redirect('/panel/plan/continue', 303)
+  return new Response(briefMarkdown(brief), { headers: {
+    'Content-Type': 'text/markdown; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="00-brief-' + brief.next + '.md"',
+    'Cache-Control': 'no-store',
+  } })
 })

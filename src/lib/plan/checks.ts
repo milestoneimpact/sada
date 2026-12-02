@@ -79,6 +79,8 @@ export interface CheckInput {
 export type RuleId =
   | 'same_slot' | 'exact' | 'duplicate' | 'other_plan' | 'near_post' | 'platform_cap' | 'daily_total'
   | 'quiet' | 'past' | 'no_text' | 'no_media' | 'no_account' | 'bad_format'
+  /** سلسلةُ الشهور (D-493): تكرارٌ عبر الشهور، وسلسلةٌ تجاوزت حلقاتها المخطّطة. */
+  | 'repeat_90' | 'series_over'
 
 /** الإصلاحاتُ الثلاثةُ بضغطة (`spread` · `shift` · `merge`)، وما سواها رابطٌ إلى حيث يُصلَح بيد المالك. */
 export type FixId = 'shift' | 'spread' | 'merge' | 'quiet' | 'next_day' | 'edit' | 'upload' | 'connect' | 'format' | 'adopt'
@@ -110,6 +112,8 @@ export const RULE_LABEL: Readonly<Record<RuleId, string>> = {
   no_media: 'وسيط ناقص',
   no_account: 'حساب غائب',
   bad_format: 'صيغة غير مناسبة',
+  repeat_90: 'تكرار خلال 90 يومًا',
+  series_over: 'السلسلة تجاوزت حلقاتها',
 }
 
 /** ما يُفعل بضغطة: الثلاثةُ أزرارٌ تُرسل POST، وما سواها رابط. */

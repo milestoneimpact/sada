@@ -85,6 +85,20 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(block).toContain('زامن الحزمة')
   })
 
+  it('وبمستودعٍ مربوط بطاقةٌ ثالثةٌ أوّلًا: «تابِع من شهرك السابق»، مجّانيّة، بلغة المالك (D-492)', async () => {
+    const { cookie } = await session()
+    await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
+    const html = await (await app.request('/panel/new', { headers: { Cookie: cookie } }, env)).text()
+    expect(html.match(/class="card nw-way"/g)).toHaveLength(3)
+    const main = html.slice(html.indexOf('</header>'), html.indexOf('</main>'))
+    expect(main.indexOf('id="nw-continue"')).toBeLessThan(main.indexOf('id="nw-assistant"'))
+    expect(main).toContain('<h2 class="nw-t">تابِع من شهرك السابق <span class="st')
+    expect(main.slice(main.indexOf('id="nw-continue"'), main.indexOf('id="nw-assistant"'))).toContain('data-paid="no"')
+    expect(main).toContain('href="/panel/plan/continue"')
+    expect(main).toContain('href="/panel/plan/new?way=build"')
+    for (const gone of ['/panel/package', 'GitHub', 'نداء']) expect(main).not.toContain(gone)
+  })
+
   it('القارئُ لا يفتح المختار: يُردّ إلى جدول النشر بسببه، ولا بابَ «منشورات جديدة» في رأسه', async () => {
     db.raw.prepare("INSERT INTO members (email, role, orgs, invited_by) VALUES ('v@example.com', 'viewer', '*', 'owner')").run()
     const { cookie } = await session('v@example.com')

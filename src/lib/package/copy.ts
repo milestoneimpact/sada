@@ -5,6 +5,7 @@
  * «1/ … 2/ …» تُفصل بسطر `---` لتُنشر تغريداتٍ كما يقرؤها الناشر، ولا يتغيّر فيها حرف. والنصُّ الأطولُ من حدّ X يُعلَّم ولا يُقصّ،
  * وما لا يُفهم يُقال «لم أفهم هذا النصّ» ولا يُخمَّن. و«[رابط التسجيل]» علامةُ نقصٍ تمنع الاعتمادَ حتّى يُضاف الرابط.
  */
+import { qualifyItem, splitMonth } from './layout'
 import { longestTweet, THREAD_SEPARATOR } from '../draft/thread'
 
 export interface CopyPiece {
@@ -94,7 +95,9 @@ export function mergeCopies(files: readonly { readonly path: string; readonly md
   const unparsed: string[] = []
   for (const f of [...files].sort((a, b) => ver(a.path) - ver(b.path))) {
     const r = parseCopy(f.md)
-    for (const [k, v] of r.items) items.set(k, v)
+    // ‏ونصوصُ شهرٍ في `months/YYYY-MM/` لمادّة شهرها وحده (D-490)
+    const month = splitMonth(f.path).month
+    for (const [k, v] of r.items) items.set(qualifyItem(month, k), v)
     unparsed.push(...r.unparsed)
   }
   return { items, unparsed }

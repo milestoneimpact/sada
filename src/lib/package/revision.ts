@@ -9,7 +9,9 @@ import { atomically, type Db } from '../tokens'
 import { isTimeout } from '../net/timeout'
 import { commitInfo, GitHubError, listTree, rawFile, type RepoRef } from './github'
 import { classifyPath } from './classify'
-import { mergeMonthPlans, planFiles, planFromTemplate, readPackagePlan, type PackagePlan } from './plan'
+import { mergeMonthPlans, planFiles, planFromTemplate, readPackagePlan, scopeToMonth, type PackagePlan } from './plan'
+import { CHAIN_PATH, readChain, splitMonth, type Chain } from './layout'
+import { scriptExcerpt } from './continuity'
 import { isTemplatePath } from '../plan/template'
 import { landInMonthPlans } from './month'
 import { copyVersion, mergeCopies } from './copy'
@@ -73,7 +75,8 @@ export function transientError(error: unknown): boolean {
 /** ملفّا الخطّة والنصوص من شجرة الالتزام المراجَع نفسِه — لا من آخر مزامنة. */
 async function reviewedFiles(repo: RepoRef, commit: string, root: string, fetchImpl?: typeof fetch): Promise<{ path: string; blob_sha: string }[]> {
   const tree = await listTree(repo, commit, root, 5000, fetchImpl)
-  return tree.filter((b) => { const r = classifyPath(b.path).role; return r === 'plan' || r === 'copy' }).map((b) => ({ path: b.path, blob_sha: b.sha }))
+  // ‏وعقدُ السلسلة `chain.json` على جذر الحزمة (D-490)
+  return tree.filter((b) => { const r = classifyPath(b.path).role; return r === 'plan' || r === 'copy' || r === 'script' || b.path === CHAIN_PATH }).map((b) => ({ path: b.path, blob_sha: b.sha }))
 }
 
 /**
@@ -125,13 +128,16 @@ export async function revisePackage(deps: ReviseDeps, source: PackageSource, com
     for (const path of planFiles(files.map((f) => f.path))) {
       const res = await rawFile(repo, full(path), commit, deps.fetchImpl)
       // ‏قالبُ الشهر نصٌّ (D-390)، وخطّةُ 01-plan xlsx
-      read.push({ path, plan: isTemplatePath(path) ? planFromTemplate(await res.text(), path) : await readPackagePlan(new Uint8Array(await res.arrayBuffer())) })
+      // ‏وملفُّ `months/YYYY-MM/` يُقرأ بمساره داخل الشهر، ثمّ يُقصَر على شهره (D-490)
+      const inner = splitMonth(path).inner
+      const one = isTemplatePath(inner) ? planFromTemplate(await res.text(), inner) : await readPackagePlan(new Uint8Array(await res.arrayBuffer()))
+      read.push({ path, plan: scopeToMonth(one, path) })
     }
     const months = mergeMonthPlans(read)
     const plan = months.plan
     const planPath = read[0]?.path ?? null
     // ‏ترتيبُ `mergeCopies` نفسُه: الأعلى نسخةً آخرًا، فبصمةُ النصّ لملفّه الغالب
-    const copyFiles = files.filter((f) => /^02-copy\/[^/]+\.md$/i.test(f.path))
+    const copyFiles = files.filter((f) => classifyPath(f.path).role === 'copy')
       .sort((a, b) => copyVersion(a.path) - copyVersion(b.path) || a.path.localeCompare(b.path))
     const copies = []
     for (const f of copyFiles) copies.push({ path: f.path, md: await (await rawFile(repo, full(f.path), commit, deps.fetchImpl)).text() })
@@ -142,8 +148,16 @@ export async function revisePackage(deps: ReviseDeps, source: PackageSource, com
     const prev = await lastAppliedSnapshot(db, org)
     const changes = diffSnapshots(prev, next)
     const info = await commitInfo(repo, commit, deps.fetchImpl)
+    // ‏عقدُ السلسلة يُحفظ في اللقطة: يقرؤه ملخّصُ الاستمرار (D-491) بلا نداءٍ ثانٍ
+    const chainFile = files.find((f) => f.path === CHAIN_PATH)
+    const chain: Chain | null = chainFile === undefined ? null : readChain(await (await rawFile(repo, full(chainFile.path), commit, deps.fetchImpl)).text())
+    // ‏وسيناريوهاتُ ‎03-scripts مقتطفًا لكلّ مادّة (D-495): «اكتب الناقص» يكتب بها، والأعلى نسخةً يغلب
+    const scripts: Record<string, string> = {}
+    const scriptFiles = files.map((f) => ({ f, c: classifyPath(f.path) })).filter((x) => x.c.role === 'script' && x.c.itemNo !== null)
+      .sort((a, b) => (a.c.version ?? 0) - (b.c.version ?? 0)).slice(-60)
+    for (const { f, c } of scriptFiles) scripts[c.itemNo!] = scriptExcerpt(await (await rawFile(repo, full(f.path), commit, deps.fetchImpl)).text())
     // ‏الإرشاداتُ في اللقطة: «اكتب الناقص» يكتب بها
-    const stored = { ...next, planFiles: months.files, rules: plan.rules, rulesFound: plan.rules !== null, planProblems: plan.problems, unparsed: copy.unparsed }
+    const stored = { ...next, chain, scripts, planProblems: [...plan.problems, ...(chain?.problems ?? [])], planFiles: months.files, rules: plan.rules, rulesFound: plan.rules !== null, unparsed: copy.unparsed }
     const ins = await db.prepare(
       `INSERT OR IGNORE INTO package_revisions (id, org_id, source_id, commit_sha, parent_commit_sha, commit_message, status, snapshot_json, diff_json, summary_counts, attempts, created_at, claimed_at)
         VALUES (?, ?, ?, ?, ?, ?, 'analysed', ?, ?, ?, ?, COALESCE(?, datetime('now')), datetime('now'))`,

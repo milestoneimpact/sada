@@ -199,3 +199,34 @@ export async function putFile(
     return { kind: 'failed', reason: e instanceof GitHubError ? e.message : 'تعذّر الوصول إلى GitHub' }
   }
 }
+
+export type BranchResult =
+  | { readonly kind: 'ready'; readonly created: boolean }
+  | { readonly kind: 'needs_write'; readonly reason: string }
+  | { readonly kind: 'failed'; readonly reason: string }
+
+/**
+ * يفتح فرعَ مسوّدةٍ من التزامٍ إن لم يوجد (D-494) — **لا يرمي، ولا يمسّ فرعًا قائمًا**: الموجودُ يُترك كما هو بعمل الوكيل فيه.
+ * والاسمُ `draft/…` وحده، فلا يُفتح بهذا ولا يُكتب فرعٌ مربوط.
+ */
+export async function ensureDraftBranch(r: RepoRef, name: string, fromSha: string, fetchImpl: typeof fetch = withTimeout(fetch, 20_000)): Promise<BranchResult> {
+  if (!/^draft\/\d{4}-\d{2}$/.test(name) || name === r.branch) return { kind: 'failed', reason: 'اسمُ فرع المسوّدة غيرُ صالح' }
+  const call = withTimeout(fetchImpl, 20_000)
+  try {
+    const had = await call(`${repoPath(r)}/git/ref/heads/${name.split('/').map(seg).join('/')}`, { headers: headers(r.token) })
+    if (had.ok) return { kind: 'ready', created: false }
+    if (had.status !== 404) throw failure(had)
+    const res = await call(`${repoPath(r)}/git/refs`, {
+      method: 'POST', headers: { ...headers(r.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'refs/heads/' + name, sha: fromSha }),
+    })
+    if (res.ok) return { kind: 'ready', created: true }
+    // ‏‏422: سبقنا إليه نداءٌ آخر فوُجد — وهو المطلوب
+    if (res.status === 422) return { kind: 'ready', created: false }
+    const f = failure(res)
+    if (f.status === 403 || f.status === 404) return { kind: 'needs_write', reason: `GitHub ردّ ${f.status}: الرمز بلا إذن Contents: write على المستودع` }
+    return { kind: 'failed', reason: f.message }
+  } catch (e) {
+    return { kind: 'failed', reason: e instanceof GitHubError ? e.message : 'تعذّر الوصول إلى GitHub' }
+  }
+}
