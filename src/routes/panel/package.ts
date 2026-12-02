@@ -37,6 +37,8 @@ import { dayLabel, clock } from '../../lib/time/zone'
 import { scheduleConfirmScreen } from '../ui/planPackageView'
 import { briefMarkdown, continuityBrief, libraryAssets, monthResults, snapshotMonths } from '../../lib/package/continuity'
 import type { Chain } from '../../lib/package/layout'
+import { chainChecks, pastPosts, revisionChain } from '../../lib/package/chainChecks'
+import { readDraft, writeBrief } from '../../lib/package/draftBranch'
 import { continuityScreen } from '../ui/continuityView'
 
 export const pkg = new Hono<{ Bindings: Env }>()
@@ -239,7 +241,11 @@ pkg.get('/panel/plan/package', async (c) => {
   const schedulable = (await planPackageSchedule(c.env.DB, org, zone, new Date())).ready.length
   // ‏بوّابةُ الفحص (D-383 · المرحلة ٥) على صفوف النسخة قبل البناء — والإصلاحُ بضغطة في المراجعة بعده، فالملفُّ في GitHub لا يُكتب من هنا
   const checks = preview === null ? undefined
-    : checksStrip({ findings: planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)), canFix: false })
+    : checksStrip({ findings: [
+      ...planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)),
+      // ‏وسلسلةُ الشهور (D-493): تكرارٌ خلال تسعين يومًا، وسلسلةٌ تجاوزت حلقاتها
+      ...chainChecks({ rows: preview.rows, past: await pastPosts(c.env.DB, org, preview.rows), chain: await revisionChain(c.env.DB, org, chosen!.id) }),
+    ], canFix: false })
   const body = planPackageScreen({
     zone, schedulable, ...(checks === undefined ? {} : { checks }),
     repo: source.owner + '/' + source.repo + '@' + source.branch, revisions, preview, follow: source.followUpdates,
@@ -414,9 +420,47 @@ pkg.get('/panel/plan/continue', async (c) => {
   const org = activeOrg(session.record)
   if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
   const { brief, months } = await briefFor(c.env.DB, org, c.req.query('from') ?? '')
-  const body = continuityScreen({ brief, months })
+  const source = (await readSource(c.env.DB, org))!
+  const draft = brief === null ? null : await readDraft(c.env.DB, org, brief.next)
+  const flash = await takeFlash(c.env, c.req.raw)
+  const body = continuityScreen({
+    brief, months, draft, canWrite: allows(session.record.role ?? 'owner', 'admin'),
+    draftUrl: draft === null ? null : 'https://github.com/' + encodeURIComponent(source.owner) + '/' + encodeURIComponent(source.repo) + '/tree/' + draft.branch,
+    flash: flash === null ? null : { tone: flash.kind, text: flash.text },
+  })
   return page((nonce) => soloPage('صدى — تابِع من شهرك السابق', { href: '/panel/new', label: 'منشورات جديدة', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('plan')))
+})
+
+/**
+ * «اكتبه في فرع الشهر القادم» (D-494): يفتح `draft/YYYY-MM` من رأس الفرع المربوط ويكتب فيه الملخّص. للمدير فأعلى، ولا يرمي:
+ * الحالُ وسببُها في `draft_branches` وفي الإشعار. والفرعُ المربوط لا يُكتب فيه.
+ */
+pkg.post('/panel/plan/continue', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const source = await readSource(c.env.DB, org)
+  if (source === null) return c.redirect('/panel/new', 303)
+  const from = String(gate.form.get('from') ?? '')
+  const back = (): Response => c.redirect('/panel/plan/continue' + (/^\d{4}-\d{2}$/.test(from) ? '?from=' + from : ''), 303)
+  if (!allows(gate.session.record.role ?? 'owner', 'admin')) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'الكتابةُ في المستودع للمدير فأعلى.' })
+    return back()
+  }
+  const { brief } = await briefFor(c.env.DB, org, from)
+  if (brief === null) return back()
+  const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
+  if (token === null) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'لا إذنَ لصدى على مستودعك بعد. اضبطه من «حزمة المحتوى» ثمّ أعد المحاولة.' })
+    return back()
+  }
+  const out = await writeBrief({ db: c.env.DB, token }, source, brief)
+  await record(c.env.DB, { actor: 'panel', action: 'package.brief', target: out.branch, detail: out.status }, c.req.raw)
+  await setFlash(c.env, c.req.raw, out.status === 'written'
+    ? { kind: 'ok', text: 'كُتب الملخّصُ في فرع ' + out.branch + '. أكمل الشهرَ فيه، ثمّ ادمجه حين تراه جاهزًا.' }
+    : { kind: out.status === 'needs_write' ? 'warn' : 'bad', text: (out.status === 'needs_write' ? 'يلزم إذنُ الكتابة على المستودع: ' : 'تعذّرت الكتابة: ') + (out.reason ?? '') })
+  return back()
 })
 
 /** `00-brief.md` للوكيل: الملخّصُ نفسُه نصًّا يُنزَّل. */

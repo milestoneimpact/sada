@@ -66,4 +66,22 @@ describe('D-491 · تابِع من شهرك السابق', () => {
     expect(page).toContain('لا شهرَ تبني عليه بعد')
     expect(page).not.toContain('سرُّ منظّمةٍ أخرى')
   })
+
+  it('«اكتبه في فرع الشهر القادم» بلا إذنٍ على المستودع يُقال ولا يُكتب شيء (D-494)', async () => {
+    const { db, env } = setup()
+    const cookie = ((await emailLogin(app, env)).headers.get('Set-Cookie') ?? '').split(';')[0]!
+    const src = await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
+    await applied(db, 'org_owner', 'a1', src, [entry('2026-12/01', '2026-12-02', 'فكرة')])
+    const page = await (await app.request('/panel/plan/continue', { headers: { Cookie: cookie } }, env)).text()
+    expect(page).toContain('اكتبه في فرع الشهر القادم')
+    expect(page).toContain('draft/2027-01')
+    const form = new FormData()
+    form.set('_csrf', /name="_csrf" value="([^"]+)"/.exec(page)![1]!)
+    form.set('from', '2026-12')
+    const res = await app.request('/panel/plan/continue', { method: 'POST', body: form, headers: { Cookie: cookie } }, env)
+    expect(res.status).toBe(303)
+    const after = await (await app.request(res.headers.get('Location')!, { headers: { Cookie: cookie } }, env)).text()
+    expect(after).toContain('لا إذنَ لصدى على مستودعك بعد')
+    expect(db.raw.prepare('SELECT count(*) AS n FROM draft_branches').get()).toEqual({ n: 0 })
+  })
 })

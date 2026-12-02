@@ -9,6 +9,8 @@ import { pageHead } from './parts'
 import { card } from './components/card'
 import { button } from './components/button'
 import { html, raw } from './html'
+import { statusBadge } from './components/badge'
+import { draftBranchName, type DraftRow } from '../../lib/package/draftBranch'
 
 const PLATFORM: Readonly<Record<string, string>> = { x: 'X', linkedin: 'LinkedIn', 'linkedin-page': 'صفحة LinkedIn' }
 const pct = (n: number): string => (Math.round(n * 1000) / 10).toFixed(1) + '٪'
@@ -17,6 +19,31 @@ const STATUS: Readonly<Record<string, string>> = { failed: 'تعثّر', draft: 
 export interface ContinuityScreen {
   readonly brief: ContinuityBrief | null
   readonly months: readonly string[]
+  /** فرعُ مسوّدة الشهر القادم إن كُتب أو جُرّب (D-494)، ورابطُه في المستودع. */
+  readonly draft?: DraftRow | null
+  readonly draftUrl?: string | null
+  /** الكتابةُ في المستودع للمدير فأعلى. */
+  readonly canWrite?: boolean
+  readonly flash?: { readonly tone: 'ok' | 'warn' | 'bad'; readonly text: string } | null
+}
+
+const DRAFT_SAY: Readonly<Record<DraftRow['status'], string>> = {
+  written: 'كُتب الملخّصُ في فرع الشهر القادم',
+  needs_write: 'يلزم إذنُ الكتابة على المستودع',
+  failed: 'تعذّرت الكتابة',
+}
+
+/** «اكتبه في فرع الشهر القادم» وحالُه (D-494): صدى تفتح الفرعَ وتكتب الملخّص، ولا تمسّ فرعَك المربوط. */
+function draftCard(m: ContinuityScreen, next: string): string {
+  const d = m.draft ?? null
+  const state = d === null ? html`<p class="m-0">يُفتح فرعٌ باسم <bdi>${draftBranchName(next)}</bdi> من فرعك المربوط، ويُكتب فيه الملخّص، فيكمل وكيلُك الشهرَ هناك. لا يُمسّ فرعُك المربوط، والدمجُ قرارُك.</p>`
+    : html`<p class="m-0">${raw(statusBadge(d.status === 'written' ? 'ok' : d.status === 'needs_write' ? 'warn' : 'bad', d.status === 'written' ? '✓' : '!', DRAFT_SAY[d.status]))} <bdi>${d.branch}</bdi>${d.baseCommit === null ? '' : ' · فُتح من الالتزام ' + d.baseCommit.slice(0, 7)}</p>
+      ${d.reason === null ? html`` : html`<p class="hint m-0">${d.reason}</p>`}
+      ${d.status === 'written' && m.draftUrl ? html`<p class="m-0"><a class="tap" href="${m.draftUrl}" rel="noopener">افتح الفرع</a></p>` : html``}`
+  const act = m.canWrite !== true ? html`<p class="hint m-0">الكتابةُ في المستودع للمدير فأعلى.</p>`
+    : html`<form method="POST" action="/panel/plan/continue" class="row" data-busy="يُكتب…"><input type="hidden" name="from" value="${m.brief?.from ?? ''}">
+      ${raw(button({ label: d?.status === 'written' ? 'حدّث الملخّص في الفرع' : 'اكتبه في فرع الشهر القادم', type: 'submit', variant: 'secondary' }))}</form>`
+  return card({ title: 'فرعُ الشهر القادم', level: 2, body: html`${state}${act}`.value })
 }
 
 export function continuityScreen(m: ContinuityScreen): string {
@@ -43,10 +70,12 @@ export function continuityScreen(m: ContinuityScreen): string {
   const carry = b.carry.length === 0 ? html`<p class="m-0">لا شيء: نُشر كلُّ ما خُطّط.</p>`
     : html`<ul class="plain">${b.carry.map((c) => html`<li>المادّة ${c.item} على ${PLATFORM[c.platform] ?? c.platform} (${STATUS[c.status] ?? c.status}): ${c.idea}</li>`)}</ul>`
   const assets = b.assets.length === 0 ? html`<p class="m-0">لا أصولَ مشتركة بعد.</p>` : html`<ul class="plain">${b.assets.map((a) => html`<li><bdi>${a}</bdi></li>`)}</ul>`
-  return html`${raw(head)}${pick}<div class="stack">
+  const flash = m.flash == null ? html`` : raw(card({ variant: 'alert', tone: m.flash.tone, body: html`<p class="m-0" role="status">${m.flash.text}</p>`.value }))
+  return html`${raw(head)}${flash}${pick}<div class="stack">
     ${raw(card({ title: 'الشهرُ الأساس', level: 2, body: facts.value }))}
     ${raw(card({ title: 'السلاسل', level: 2, body: html`${series}${unlinked}${problems}`.value }))}
     ${raw(card({ title: 'ما نجح', level: 2, body: html`${top}${hours}`.value }))}
     ${raw(card({ title: 'ما يُحمَل', level: 2, body: html`${carry}<h3>أصولٌ جاهزة</h3>${assets}<h3>الخيطُ المفتوح</h3><p class="m-0">${b.openThread ?? 'لم يُترك خيط.'}</p>`.value }))}
+    ${raw(draftCard(m, b.next))}
     <p class="m-0">${raw(button({ label: 'نزّل الملخّص', variant: 'primary', href: '/panel/plan/continue/brief?from=' + b.from }))}</p></div>`.value
 }
