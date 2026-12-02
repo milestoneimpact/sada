@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { briefMarkdown, continuityBrief, mentions, nextMonth, snapshotMonths, type PostResult } from './continuity'
+import { briefMarkdown, continuityBrief, emptyDays, monthDays, tailGap, mentions, nextMonth, snapshotMonths, type PostResult } from './continuity'
 import type { SnapshotEntry } from './diff'
 import { readChain } from './layout'
 
@@ -98,5 +98,27 @@ describe('D-495 · سياقُ الاستمرار في الكتابة', () => {
     expect(section).toContain('فما يُكتب لها يكمل من الحلقة 3')
     expect(section).toContain('تفاعل 5.0٪')
     expect(continuityRules(null, continuityBrief({ from: '2026-12', entries: [], chain: null, results: [], assets: [] }), ['x'])).toEqual({})
+  })
+})
+
+describe('فجوةُ آخر الشهر (D-498)', () => {
+  it('أيّامُ الشهر بطوله، وفبراير الكبيسة', () => {
+    expect(monthDays('2026-12')).toHaveLength(31)
+    expect(monthDays('2028-02').at(-1)).toBe('2028-02-29')
+  })
+  it('خطّةٌ تنتهي 21 ديسمبر تترك 22 إلى 31: عشرةَ أيّام', () => {
+    const rows = [{ date: '2026-12-02' }, { date: '2026-12-21' }, { date: '2026-11-30' }]
+    expect(tailGap(rows, '2026-12')).toEqual({ from: '2026-12-22', to: '2026-12-31', days: 10 })
+    expect(tailGap([...rows, { date: '2026-12-31' }], '2026-12')).toBeNull()
+    expect(tailGap([], '2026-12')).toBeNull()
+  })
+  it('الأيّامُ الخالية داخل الشهر', () => {
+    const rows = monthDays('2027-01').filter((d) => d !== '2027-01-05' && d !== '2027-01-20').map((date) => ({ date }))
+    expect(emptyDays(rows, '2027-01')).toEqual(['2027-01-05', '2027-01-20'])
+  })
+  it('الملخّصُ يقول الفجوةَ ويحذّر من ملفٍّ جديد للشهر', () => {
+    const md = briefMarkdown({ from: '2026-12', next: '2027-01', total: 0, perPlatform: {}, published: 0, series: [], unlinked: 0, top: [], hours: [], carry: [], assets: [], openThread: null, gap: { from: '2026-12-22', to: '2026-12-31', days: 10 }, problems: [] })
+    expect(md).toContain('## أيّامٌ بلا خطّة')
+    expect(md).toContain('في ملفّ 2026-12 نفسِه')
   })
 })

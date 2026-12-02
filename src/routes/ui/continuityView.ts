@@ -71,7 +71,8 @@ export function continuityScreen(m: ContinuityScreen): string {
     : html`<ul class="plain">${b.carry.map((c) => html`<li>المادّة ${c.item} على ${PLATFORM[c.platform] ?? c.platform} (${STATUS[c.status] ?? c.status}): ${c.idea}</li>`)}</ul>`
   const assets = b.assets.length === 0 ? html`<p class="m-0">لا أصولَ مشتركة بعد.</p>` : html`<ul class="plain">${b.assets.map((a) => html`<li><bdi>${a}</bdi></li>`)}</ul>`
   const flash = m.flash == null ? html`` : raw(card({ variant: 'alert', tone: m.flash.tone, body: html`<p class="m-0" role="status">${m.flash.text}</p>`.value }))
-  return html`${raw(head)}${flash}${pick}<div class="stack">
+  const gap = b.gap === null ? html`` : raw(card({ variant: 'alert', tone: 'warn', body: html`<p class="m-0" role="status">من ${b.gap.from} إلى ${b.gap.to} (${b.gap.days} يومًا) لا منشورَ في خطّة ${b.from}. غطّها في ملفّ ${b.from} نفسِه قبل أن يبدأ ${b.next}، لا في ملفٍّ جديد: ملفٌّ جديدٌ للشهر يحلّ محلّ خطّته كلِّها.</p>`.value }))
+  return html`${raw(head)}${flash}${gap}${pick}<div class="stack">
     ${raw(card({ title: 'الشهرُ الأساس', level: 2, body: facts.value }))}
     ${raw(card({ title: 'السلاسل', level: 2, body: html`${series}${unlinked}${problems}`.value }))}
     ${raw(card({ title: 'ما نجح', level: 2, body: html`${top}${hours}`.value }))}
