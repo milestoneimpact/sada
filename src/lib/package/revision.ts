@@ -69,6 +69,8 @@ export const STALE_MINUTES = 10
 export function transientError(error: unknown): boolean {
   if (error instanceof GitHubError) return error.status >= 500 || error.status === 429 || error.status === 408
   if (isTimeout(error)) return true
+  // ‏حدُّ الطلبات لاستدعاءٍ واحد (D-499): عابرٌ، فالاستدعاءُ التالي يبدأ بحدٍّ جديد
+  if (error instanceof Error && /too many subrequests/i.test(error.message)) return true
   return error instanceof Error && (error.name === 'AbortError' || error.name === 'TypeError')
 }
 
