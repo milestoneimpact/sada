@@ -10,7 +10,7 @@ import { excelDate, excelTime } from './xlsx'
 import { mergeCopies, parseCopy } from './copy'
 import { diffSnapshots, snapshot, type Snapshot, type SnapshotEntry } from './diff'
 import { applyDecisions, decide, decideChange, dispose, packagePosts, readChanges, type PackagePost } from './apply'
-import { awaitingCount, awaitingRevision, lastAppliedSnapshot, listRevisions, missingCopy, readRevision, revisePackage } from './revision'
+import { awaitingCount, awaitingRevision, lastAppliedSnapshot, listRevisions, missingCopy, readRevision, revisePackage, transientError } from './revision'
 import { rawFile } from './github'
 import { decidedSay, syncedSay } from '../../routes/panel/package'
 import { readSource, saveSource } from './sync'
@@ -383,5 +383,12 @@ describe('ما أصلحته المراجعة الثانية', () => {
     expect(row).toMatchObject({ status: 'failed', retryable: 0, error_reason: 'طواه التزامٌ أحدث' })
     const text = await db.prepare("SELECT count(*) AS n FROM posts WHERE org_id = 'org_owner' AND text LIKE '%قلّل المعالم ب،%'").first<{ n: number }>()
     expect(text!.n).toBeGreaterThan(0)
+  })
+})
+
+describe('حدُّ الطلبات عابر (D-499)', () => {
+  it('«Too many subrequests» يُعاد، وعطلُ القراءة الدائم لا', () => {
+    expect(transientError(new Error('Too many subrequests by single Worker invocation. To configure this limit, refer to …'))).toBe(true)
+    expect(transientError(new Error('ليس ملفّ xlsx'))).toBe(false)
   })
 })

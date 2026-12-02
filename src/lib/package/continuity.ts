@@ -48,7 +48,31 @@ export interface ContinuityBrief {
   readonly carry: readonly { readonly item: string; readonly platform: string; readonly idea: string; readonly status: string }[]
   readonly assets: readonly string[]
   readonly openThread: string | null
+  /** أيّامُ آخر الشهر بعد آخر منشورٍ مخطّط: الفجوةُ بين الشهرين (D-498)، و`null` إن غطّت الخطّةُ الشهرَ إلى آخره. */
+  readonly gap: { readonly from: string; readonly to: string; readonly days: number } | null
   readonly problems: readonly string[]
+}
+
+/** أيّامُ الشهر «YYYY-MM-DD» بالترتيب. */
+export function monthDays(month: string): string[] {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return Array.from({ length: n }, (_, k) => `${month}-${String(k + 1).padStart(2, '0')}`)
+}
+
+/** أيّامُ الشهر التي لا منشورَ مخطّطًا فيها (D-498). */
+export function emptyDays(entries: readonly { readonly date: string }[], month: string): string[] {
+  const has = new Set(entries.map((e) => e.date.slice(0, 10)))
+  return monthDays(month).filter((d) => !has.has(d))
+}
+
+/** ما بعد آخر منشورٍ مخطّط إلى آخر الشهر — فجوةُ 22 إلى 31 ديسمبر التي وجدها المالك (D-498). */
+export function tailGap(entries: readonly { readonly date: string }[], month: string): ContinuityBrief['gap'] {
+  const days = monthDays(month)
+  const last = entries.map((e) => e.date.slice(0, 10)).filter((d) => d.startsWith(month)).sort().pop()
+  if (last === undefined) return null
+  const rest = days.filter((d) => d > last)
+  return rest.length === 0 ? null : { from: rest[0]!, to: rest[rest.length - 1]!, days: rest.length }
 }
 
 /** «2026-12» ← «2027-01». */
@@ -118,6 +142,7 @@ export function continuityBrief(i: {
     series, unlinked: [...allItems].filter((x) => !linked.has(x)).length,
     top, hours, carry, assets: [...i.assets].sort(),
     openThread: last === undefined || gist(last).trim() === '' ? null : gist(last).trim(),
+    gap: tailGap(month, i.from),
     problems: i.chain?.problems ?? [],
   }
 }
@@ -149,6 +174,7 @@ export function briefMarkdown(b: ContinuityBrief): string {
   L.push('', '## أصولٌ جاهزة', '')
   if (b.assets.length === 0) L.push('لا أصلَ في `library/` بعد.')
   for (const a of b.assets) L.push(`- \`${a}\``)
+  if (b.gap !== null) L.push('', '## أيّامٌ بلا خطّة', '', `من ${b.gap.from} إلى ${b.gap.to} (${b.gap.days} يومًا) لا منشورَ فيها. غطّها **في ملفّ ${b.from} نفسِه** قبل أن يبدأ ${b.next}: ملفٌّ جديدٌ لـ${b.from} يحلّ محلّ خطّته كلِّها.`)
   L.push('', '## الخيط المفتوح', '', b.openThread ?? 'لم يُترك خيط: ابدأ الشهر بفكرةٍ تصل بآخر ما نُشر.', '')
   return L.join('\n')
 }

@@ -127,6 +127,9 @@ describe('D-497 · التجربةُ الكاملة: ديسمبر ثمّ يناي
     expect(brief.series[0]).toMatchObject({ name: 'سلسلة الأثر', planned: 4, inMonth: 3, published: 3 })
     expect(brief.top[0]).toMatchObject({ item: 'd06', platform: 'x' })
     expect(brief.openThread).toContain('ما الذي ستقيسه في يناير')
+    // ‏والفجوةُ بعد آخر منشور (D-498): ديسمبر ينتهي 27، فأربعةُ أيّامٍ بلا خطّة
+    expect(brief.gap).toEqual({ from: '2026-12-28', to: '2026-12-31', days: 4 })
+    expect(briefMarkdown(brief)).toContain('## أيّامٌ بلا خطّة')
     const written = await writeBrief(deps, source, brief)
     expect(written).toMatchObject({ branch: 'draft/2027-01', status: 'written' })
     expect(repo.writes).toEqual(['branch refs/heads/draft/2027-01', 'put draft/2027-01 ' + ROOT + '/months/2027-01/00-brief.md'])
@@ -145,6 +148,9 @@ describe('D-497 · التجربةُ الكاملة: ديسمبر ثمّ يناي
     const pv = await previewDraft(deps, source, '2027-01')
     expect(pv.kind).toBe('ok')
     if (pv.kind !== 'ok') return
+    // ‏والمعاينةُ تقول الفجوتين قبل الدمج (D-498): آخرَ ديسمبر، وأيّامَ يناير الخالية
+    expect(pv.problems[0]).toContain('2026-12: من 2026-12-28 إلى 2026-12-31')
+    expect(pv.problems.some((p) => p.startsWith('2027-01: ') && p.includes('يومًا بلا منشور'))).toBe(true)
     expect(pv.rows).toHaveLength(5)
     expect(pv.changes.every((c) => c.kind === 'added')).toBe(true)
     const findings = chainChecks({ rows: pv.rows, past: await pastPosts(db, org, pv.rows), chain: pv.chain })

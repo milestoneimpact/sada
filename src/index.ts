@@ -1011,6 +1011,12 @@ async function packageTick(env: Env, job: PackageSyncMessage['packageSync'] & { 
   }
   // ‏اكتمل النقلُ (أو بلغ السقف): الدفعةُ مراجعةٌ برقمها (D-370) — والتكرارُ ينتهي إلى صفٍّ واحد بمفتاح الالتزام
   // ‏ولا جديد في الفرع: مراجعةُ آخر التزامٍ تُعاد إن تعثّرت بعطلٍ عابر — وإلّا فهي «موجودة» بقراءةٍ واحدة من D1
+  // ‏ونقلٌ اكتمل في هذا الاستدعاء تُبنى مراجعتُه في رسالةٍ تالية (D-499): نقلُ عشرات المقاطع ثمّ قراءةُ الحزمة وبناءُ الخطّة في
+  // ‏استدعاءٍ واحد تجاوز حدَّ الطلبات على الحزمة الحيّة (يناير 2027: 44 ملفًّا). والتالية ترى الفرعَ «كما هو» فتراجع آخرَ التزام.
+  if (out.kind === 'synced' && out.deferred === 0 && out.stored > 0 && hop < 30) {
+    await env.GENERATE_QUEUE.send({ packageSync: { sourceId: source.id, hop: hop + 1 } })
+    return
+  }
   const commit = out.kind === 'synced' && (out.deferred === 0 || hop >= 30) ? out.commit : out.kind === 'unchanged' ? source.lastCommit : null
   if (commit !== null) {
     const fresh = (await sourceById(env.DB, source.id)) ?? source

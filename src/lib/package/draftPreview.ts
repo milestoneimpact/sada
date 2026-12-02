@@ -15,6 +15,7 @@ import { lastAppliedSnapshot, readCommit } from './revision'
 import { draftBranchName } from './draftBranch'
 import type { Chain } from './layout'
 import type { PackageSource } from './sync'
+import { emptyDays, prevMonth, tailGap } from './continuity'
 
 export interface KvLike {
   get(key: string): Promise<string | null>
@@ -71,5 +72,13 @@ export async function previewDraft(
   const prev = await lastAppliedSnapshot(deps.db, source.org).catch(() => null)
   const only = (s: Snapshot | null): Snapshot | null => (s === null ? null : { ...s, entries: s.entries.filter((e) => entryPeriod(e) === period) })
   const changes = diffSnapshots(only(prev), { entries: rows, copySha: null, planPath: null })
-  return { kind: 'ok', branch, commit, rows, changes, problems: got.problems, chain: got.chain }
+  // ‏الفجوةُ قبل الشهر وداخله (D-498): أيّامٌ بلا منشورٍ في آخر الشهر السابق، وفي هذا الشهر
+  const before = prevMonth(period)
+  const tail = tailGap(got.entries.filter((e) => entryPeriod(e) === before), before)
+  const empty = emptyDays(rows, period)
+  const gaps = [
+    ...(tail === null ? [] : [`${before}: من ${tail.from} إلى ${tail.to} (${tail.days} يومًا) بلا منشور قبل أن يبدأ ${period}. غطّها في ملفّ ${before} نفسِه`]),
+    ...(rows.length === 0 || empty.length === 0 ? [] : [`${period}: ${empty.length} يومًا بلا منشور: ${empty.map((d) => d.slice(8)).join('، ')}`]),
+  ]
+  return { kind: 'ok', branch, commit, rows, changes, problems: [...gaps, ...got.problems], chain: got.chain }
 }
