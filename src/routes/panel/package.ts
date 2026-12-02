@@ -35,13 +35,16 @@ import { ownerZone } from '../../lib/time/ownerZone'
 import { planPackageSchedule, schedulePackage, SKIP_SAY, type PackageSchedulePlan, type PackageSlot, type SkipReason } from '../../lib/package/schedule'
 import { dayLabel, clock } from '../../lib/time/zone'
 import { scheduleConfirmScreen } from '../ui/planPackageView'
-import { briefMarkdown, continuityBrief, continuityRules, ideaWithScript, libraryAssets, monthResults, prevMonth, snapshotMonths } from '../../lib/package/continuity'
+import { briefMarkdown, continuityBrief, continuityRules, ideaWithScript, libraryAssets, monthResults, nextMonth, prevMonth, snapshotMonths } from '../../lib/package/continuity'
 import type { PlanRules } from '../../lib/plan/guidelines'
 import type { Chain } from '../../lib/package/layout'
 import { chainChecks, pastPosts, revisionChain } from '../../lib/package/chainChecks'
 import { readDraft, writeBrief } from '../../lib/package/draftBranch'
 import { previewDraft } from '../../lib/package/draftPreview'
 import { draftPreviewScreen } from '../ui/draftPreviewView'
+import { monthBuildScreen } from '../ui/monthBuildView'
+import { mergeDraft } from '../../lib/package/github'
+import { estimateBuild, latestBuild, queueBuild, type MonthBuildMessage } from '../../lib/package/monthJob'
 import { continuityScreen } from '../ui/continuityView'
 
 export const pkg = new Hono<{ Bindings: Env }>()
@@ -496,12 +499,97 @@ pkg.get('/panel/plan/continue/draft', async (c) => {
       ...planChecks(await packageCheckInput(c.env.DB, org, preview.rows, zone, new Date()), await readRules(c.env.DB, org)),
       ...chainChecks({ rows: preview.rows, past: await pastPosts(c.env.DB, org, preview.rows), chain: preview.chain }),
     ], canFix: false })
+  const flash = await takeFlash(c.env, c.req.raw)
   const body = draftPreviewScreen({
-    period, preview, checks,
+    period, preview, checks, canMerge: allows(session.record.role ?? 'owner', 'admin'), flash: flash === null ? null : { tone: flash.kind, text: flash.text },
     branchUrl: preview.kind === 'ok' ? 'https://github.com/' + encodeURIComponent(source.owner) + '/' + encodeURIComponent(source.repo) + '/tree/' + preview.branch : null,
   })
   return page((nonce) => soloPage('صدى — عاين فرعَ الشهر القادم', { href: '/panel/plan/continue', label: 'تابِع من شهرك السابق', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
     '', buildCommands({ onPanel: false }), soloNav('plan')))
+})
+
+/**
+ * «اعتمد الشهر» (D-504): يدمج `draft/YYYY-MM` في الفرع المربوط بضغطة المالك بعد المعاينة، ثمّ يطلب المزامنةَ فيقرؤه صدى.
+ * للمدير فأعلى، ويُسجَّل في التدقيق. والتعارضُ يُقال ولا يُحلّ هنا.
+ */
+pkg.post('/panel/plan/continue/draft/merge', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const source = await readSource(c.env.DB, org)
+  if (source === null) return c.redirect('/panel/new', 303)
+  const period = String(gate.form.get('p') ?? '')
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return c.redirect('/panel/plan/continue', 303)
+  const back = (): Response => c.redirect('/panel/plan/continue/draft?p=' + period, 303)
+  if (!allows(gate.session.record.role ?? 'owner', 'admin')) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'الاعتمادُ للمدير فأعلى.' })
+    return back()
+  }
+  const token = await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN)
+  if (token === null) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'لا إذنَ لصدى على مستودعك بعد. اضبطه من «حزمة المحتوى».' })
+    return back()
+  }
+  const repo = { owner: source.owner, repo: source.repo, branch: source.branch, token }
+  const out = await mergeDraft(repo, 'draft/' + period, 'صدى: اعتمادُ ' + period)
+  await record(c.env.DB, { actor: 'panel', action: 'package.merge_draft', target: 'draft/' + period, detail: out.kind }, c.req.raw)
+  if (out.kind === 'merged') {
+    await c.env.GENERATE_QUEUE.send({ packageSync: { sourceId: source.id, force: true } } satisfies PackageSyncMessage).catch(() => undefined)
+    await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'اعتُمد ' + period + ' ودُمج في خطّتك. يقرؤه صدى الآن، ثمّ تجد منشوراتِه في «من حزمتك» لتجدولها.' })
+    return c.redirect('/panel/package', 303)
+  }
+  await setFlash(c.env, c.req.raw, { kind: out.kind === 'conflict' || out.kind === 'needs_write' ? 'warn' : 'bad', text: 'لم يُعتمد: ' + out.reason })
+  return back()
+})
+
+/** «ابنِ الشهر» (D-502): الحالُ والكلفةُ على الزرّ. لكلّ دورٍ قراءةً، والبناءُ للمدير فأعلى. */
+pkg.get('/panel/plan/build', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
+  const now = new Date().toISOString().slice(0, 7)
+  const periods = [now, nextMonth(now), nextMonth(nextMonth(now))]
+  const asked = c.req.query('p') ?? ''
+  const period = periods.includes(asked) ? asked : periods[1]!
+  const [build, estimate, flash] = await Promise.all([latestBuild(c.env.DB, org, period), estimateBuild(c.env.DB), takeFlash(c.env, c.req.raw)])
+  const body = monthBuildScreen({ period, periods, build, estimate, canBuild: allows(session.record.role ?? 'owner', 'admin'), flash: flash === null ? null : { tone: flash.kind, text: flash.text } })
+  return page((nonce) => soloPage('صدى — ابنِ الشهر', { href: '/panel/new', label: 'منشورات جديدة', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
+    '', buildCommands({ onPanel: false }), soloNav('plan')))
+})
+
+/** يحجز البناءَ بالكلفة التي رآها المالك ويرسله إلى الطابور — والنداءُ المدفوع هناك لا هنا. */
+pkg.post('/panel/plan/build', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const source = await readSource(c.env.DB, org)
+  if (source === null) return c.redirect('/panel/new', 303)
+  const period = String(gate.form.get('p') ?? '')
+  const back = (): Response => c.redirect('/panel/plan/build' + (/^\d{4}-\d{2}$/.test(period) ? '?p=' + period : ''), 303)
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return back()
+  if (!allows(gate.session.record.role ?? 'owner', 'admin')) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'البناءُ للمدير فأعلى.' })
+    return back()
+  }
+  const estimate = await estimateBuild(c.env.DB)
+  const seen = Number(gate.form.get('estimate') ?? 'NaN')
+  // ‏السعرُ الذي وافق عليه المالك هو سعرُ الآن: تغيّر السعرُ بين العرض والضغط فيُعرض من جديد
+  if (estimate === null || !Number.isFinite(seen) || Math.abs(seen - estimate.usd) > 0.005) {
+    await setFlash(c.env, c.req.raw, { kind: 'warn', text: 'تغيّر التقدير. راجعه ثمّ اضغط من جديد.' })
+    return back()
+  }
+  const last = await latestBuild(c.env.DB, org, period)
+  if (last !== null && (last.status === 'queued' || last.status === 'running')) return back()
+  if (await tokenFor(source, c.env.TOKEN_ENC_KEY, c.env.GITHUB_CONTENT_TOKEN) === null) {
+    await setFlash(c.env, c.req.raw, { kind: 'bad', text: 'لا إذنَ لصدى على مستودعك بعد. اضبطه من «حزمة المحتوى».' })
+    return back()
+  }
+  const id = await queueBuild(c.env.DB, org, period, String(gate.form.get('note') ?? '').trim(), estimate.usd)
+  await c.env.GENERATE_QUEUE.send({ monthBuild: { id, org } } satisfies MonthBuildMessage)
+  await record(c.env.DB, { actor: 'panel', action: 'package.month_build', target: period, detail: id }, c.req.raw)
+  await setFlash(c.env, c.req.raw, { kind: 'ok', text: 'بدأ بناءُ ' + period + '. يُكتب في فرع draft/' + period + ' خلال دقائق.' })
+  return back()
 })
 
 /** `00-brief.md` للوكيل: الملخّصُ نفسُه نصًّا يُنزَّل. */

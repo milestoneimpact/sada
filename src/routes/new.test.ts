@@ -89,8 +89,12 @@ describe('«منشورات جديدة» (D-387)', () => {
     const { cookie } = await session()
     await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
     const html = await (await app.request('/panel/new', { headers: { Cookie: cookie } }, env)).text()
-    expect(html.match(/class="card nw-way"/g)).toHaveLength(3)
+    // ‏و«ابنِ الشهر كاملًا» (D-502) أوّلًا، مدفوعة، ثمّ «تابِع»
+    expect(html.match(/class="card nw-way"/g)).toHaveLength(4)
     const main = html.slice(html.indexOf('</header>'), html.indexOf('</main>'))
+    expect(main.indexOf('id="nw-build-month"')).toBeLessThan(main.indexOf('id="nw-continue"'))
+    expect(main.slice(main.indexOf('id="nw-build-month"'), main.indexOf('id="nw-continue"'))).toContain('data-paid="yes"')
+    expect(main).toContain('href="/panel/plan/build"')
     expect(main.indexOf('id="nw-continue"')).toBeLessThan(main.indexOf('id="nw-assistant"'))
     expect(main).toContain('<h2 class="nw-t">تابِع من شهرك السابق <span class="st')
     expect(main.slice(main.indexOf('id="nw-continue"'), main.indexOf('id="nw-assistant"'))).toContain('data-paid="no"')
