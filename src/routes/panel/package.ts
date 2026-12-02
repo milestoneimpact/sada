@@ -35,6 +35,9 @@ import { ownerZone } from '../../lib/time/ownerZone'
 import { planPackageSchedule, schedulePackage, SKIP_SAY, type PackageSchedulePlan, type PackageSlot, type SkipReason } from '../../lib/package/schedule'
 import { dayLabel, clock } from '../../lib/time/zone'
 import { scheduleConfirmScreen } from '../ui/planPackageView'
+import { briefMarkdown, continuityBrief, libraryAssets, monthResults, snapshotMonths } from '../../lib/package/continuity'
+import type { Chain } from '../../lib/package/layout'
+import { continuityScreen } from '../ui/continuityView'
 
 export const pkg = new Hono<{ Bindings: Env }>()
 
@@ -391,4 +394,42 @@ pkg.post('/panel/package/changes/:rev/decide', async (c) => {
   await record(c.env.DB, { actor: 'panel', action: 'package.decide', target: rev, detail: verdict + ' · ' + String(out.done) + ' · ' + String(out.superseded) }, c.req.raw)
   await setFlash(c.env, c.req.raw, { kind: out.superseded > 0 ? 'warn' : 'ok', text: decidedSay(verdict, out.done, out.superseded) })
   return c.redirect('/panel/package/changes/' + rev, 303)
+})
+
+/** ملخّصُ الاستمرار لشهرٍ من آخر لقطةٍ طُبّقت (D-491) — و`null` بلا لقطةٍ أو بلا شهر. */
+async function briefFor(db: Env['DB'], org: string, asked: string): Promise<{ brief: ReturnType<typeof continuityBrief> | null; months: string[] }> {
+  const snap = await lastAppliedSnapshot(db, org).catch(() => null)
+  const months = snapshotMonths(snap)
+  const from = months.includes(asked) ? asked : months[0]
+  if (snap === null || from === undefined) return { brief: null, months }
+  const [results, assets] = await Promise.all([monthResults(db, org, from), libraryAssets(db, org)])
+  const chain = (snap as { chain?: Chain | null }).chain ?? null
+  return { brief: continuityBrief({ from, entries: snap.entries, chain, results, assets }), months }
+}
+
+/** «تابِع من شهرك السابق» (D-491): الملخّصُ صفحةً، من المحفوظ وحده. */
+pkg.get('/panel/plan/continue', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
+  const { brief, months } = await briefFor(c.env.DB, org, c.req.query('from') ?? '')
+  const body = continuityScreen({ brief, months })
+  return page((nonce) => soloPage('صدى — تابِع من شهرك السابق', { href: '/panel/new', label: 'منشورات جديدة', at: '/panel/new' }, injectCsrf(body, session.record.csrf), nonce,
+    '', buildCommands({ onPanel: false }), soloNav('plan')))
+})
+
+/** `00-brief.md` للوكيل: الملخّصُ نفسُه نصًّا يُنزَّل. */
+pkg.get('/panel/plan/continue/brief', async (c) => {
+  const session = await loadSession(c.env.KV, c.req.raw, c.env.ADMIN_TOKEN)
+  if (session === null) return loginResponse(c.env, c.req.raw)
+  const org = activeOrg(session.record)
+  if (await readSource(c.env.DB, org) === null) return c.redirect('/panel/new', 303)
+  const { brief } = await briefFor(c.env.DB, org, c.req.query('from') ?? '')
+  if (brief === null) return c.redirect('/panel/plan/continue', 303)
+  return new Response(briefMarkdown(brief), { headers: {
+    'Content-Type': 'text/markdown; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="00-brief-' + brief.next + '.md"',
+    'Cache-Control': 'no-store',
+  } })
 })
