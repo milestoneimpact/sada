@@ -4,7 +4,8 @@
  * الحزمةُ مجلّداتٌ مرقّمة: ‎01-plan الخطّة، و‎02-copy النصوص، و‎03-scripts السيناريوهات، و‎04-media المقاطعُ والأغلفة. وما سواها
  * (‎04-media/engine والصوتُ والهويّةُ والأدوات والدليل) أدواتُ صنعٍ لا مادّةٌ للنشر، فيُتجاهل ولا يُنزَّل.
  */
-import { isTemplatePath } from '../plan/template'
+import { isTemplatePath, templatePeriod } from '../plan/template'
+import { LIBRARY_DIR, qualifyItem, splitMonth } from './layout'
 
 export type FileRole = 'media' | 'cover' | 'plan' | 'copy' | 'script' | 'ignored'
 export type PackageVariant = 'dark' | 'light'
@@ -41,7 +42,26 @@ function versionOf(name: string): number | null {
   return m === null ? null : Number(m[1])
 }
 
+/**
+ * يصنّف مسارًا تحت جذر الحزمة. وبنيةُ سلسلة الشهور (D-490): ما تحت `months/YYYY-MM/` يُصنَّف كأنّه في الجذر ورقمُ مادّته
+ * مقيَّدٌ بشهره، وقالبُ شهرٍ في غير مجلّده لا يُقرأ؛ وما في `library/NN-اسم/` وسيطةٌ مشتركةٌ رقمُها «lib/NN».
+ */
 export function classifyPath(rel: string): Classified {
+  const { month, inner } = splitMonth(rel)
+  if (month !== null) {
+    if (inner.startsWith('months/') || (isTemplatePath(inner) && templatePeriod(inner) !== month)) return IGNORED
+    const c = classifyFlat(inner)
+    return c.itemNo === null ? c : { ...c, itemNo: qualifyItem(month, c.itemNo) }
+  }
+  const top = rel.split('/')[0]
+  if (top === LIBRARY_DIR) {
+    const c = classifyFlat('04-media/' + rel.slice(LIBRARY_DIR.length + 1))
+    return c.itemNo === null ? IGNORED : { ...c, itemNo: qualifyItem('lib', c.itemNo) }
+  }
+  return classifyFlat(rel)
+}
+
+function classifyFlat(rel: string): Classified {
   const parts = rel.split('/').filter((p) => p !== '')
   if (parts.length < 2) return IGNORED
   const top = parts[0]!

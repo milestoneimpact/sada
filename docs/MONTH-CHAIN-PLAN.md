@@ -79,7 +79,7 @@
 
 | المرحلة | ما يُبنى | ترحيل | كلفة |
 |---|---|---|---|
-| D-490 | قراءةُ `months/YYYY-MM/` و`chain.json` و`library/` في `classify.ts`، والقديمُ كما هو | `0077_month_chain`: `chain_series`، و`plan_items.series_id` و`episode_no` | صفر |
+| D-490 ✓ | قراءةُ `months/YYYY-MM/` و`chain.json` و`library/`، والقديمُ كما هو | لا (العقدُ في `snapshot_json`) | صفر |
 | D-491 | `continuityBrief()` نقيّةٌ من اللقطة و`metrics`، وصفحةُ «راجع الاستمرار» | لا | صفر |
 | D-492 | البطاقةُ الثالثة في `/panel/new` لمن ربط مستودعًا، وتحديثُ `new.test` و`lexicon.test` | لا | صفر |
 | D-493 | فحصُ التكرار عبر الشهور وتقدّمُ السلاسل في `checks.ts` | لا | صفر |

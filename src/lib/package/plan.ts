@@ -11,6 +11,7 @@ import { parseCsvRecords } from '../plan/import'
 import { widenPlan } from '../plan/widen'
 import { readGuidelines, type PlanRules } from '../plan/guidelines'
 import { excelDate, excelTime, readXlsx, type Sheet } from './xlsx'
+import { qualifyItem, splitMonth } from './layout'
 import { issueText, readTemplate, TEMPLATE_HEADER, templatePeriod } from '../plan/template'
 
 export interface PlanEntry {
@@ -39,12 +40,20 @@ export const toCsv = (rows: readonly (readonly string[])[]): string => rows.map(
 
 /** رقمُ النسخة في الاسم («…-v3.xlsx» ← 3)، و0 لما لا رقم له. */
 /** وقالبُ `plans/YYYY-MM` (D-390) يغلب xlsx شهرِه، و`.md` يغلب `.csv`: هو الصيغةُ القياسيّة التي قرّرها المالك. */
-export const planVersion = (p: string): number =>
-  /^plans\/[^/]+\.md$/i.test(p) ? 1_000_001 : /^plans\/[^/]+\.csv$/i.test(p) ? 1_000_000 : Number(/-v(\d+)\.xlsx$/i.exec(p)?.[1] ?? 0)
+/** وملفُّ الشهر في `months/YYYY-MM/` (D-490) يغلب ملفَّ الجذر لشهره: هو بنيةُ السلسلة التي قرّرها المالك. */
+export function planVersion(path: string): number {
+  const { month, inner: p } = splitMonth(path)
+  const base = /^plans\/[^/]+\.md$/i.test(p) ? 1_000_001 : /^plans\/[^/]+\.csv$/i.test(p) ? 1_000_000 : Number(/-v(\d+)\.xlsx$/i.exec(p)?.[1] ?? 0)
+  return month === null ? base : base + 2_000_000
+}
 
 /** كلُّ ملفّات الخطّة في `01-plan/` وقوالبُ `plans/YYYY-MM.(md|csv)`، الأعلى نسخةً أوّلًا. */
 export function planFiles(paths: readonly string[]): string[] {
-  return paths.filter((p) => /^01-plan\/[^/]+\.xlsx$/i.test(p) || templatePeriod(p) !== null).sort((a, b) => planVersion(b) - planVersion(a) || a.localeCompare(b))
+  return paths.filter((path) => {
+    const { month, inner: p } = splitMonth(path)
+    if (month !== null && p.startsWith('months/')) return false
+    return /^01-plan\/[^/]+\.xlsx$/i.test(p) || (templatePeriod(p) !== null && (month === null || templatePeriod(p) === month))
+  }).sort((a, b) => planVersion(b) - planVersion(a) || a.localeCompare(b))
 }
 
 /** شهرُ الصفّ «YYYY-MM» من تاريخه، و`null` لصفٍّ بلا تاريخٍ مفهوم. */
@@ -175,4 +184,21 @@ export function planFromTemplate(text: string, path: string): PackagePlan {
   })
   const name = path.split('/').pop() ?? path
   return { entries, rules: null, days: new Set(entries.map((e) => e.date)).size, columns: [...TEMPLATE_HEADER], problems: [...read.issues.map((i) => `${name}: ${issueText(i)}`)] }
+}
+
+/**
+ * خطّةُ ملفٍّ في `months/YYYY-MM/` (D-490): صفوفُ شهره وحده، ورقمُ كلّ مادّةٍ مقيَّدٌ بالشهر («2027-01/06») كما في وسائطه
+ * ونصوصه. والصفُّ المؤرَّخُ بشهرٍ آخر يُسقط بسببٍ مكتوب. وملفُّ البنية القديمة يمرّ كما هو.
+ */
+export function scopeToMonth(plan: PackagePlan, path: string): PackagePlan {
+  const { month } = splitMonth(path)
+  if (month === null) return plan
+  const entries = plan.entries.filter((e) => periodOf(e.date) === month)
+  const stray = plan.entries.length - entries.length
+  const name = path.split('/').pop() ?? path
+  return {
+    ...plan,
+    entries: entries.map((e) => ({ ...e, item: qualifyItem(month, e.item) })),
+    problems: stray === 0 ? plan.problems : [...plan.problems, `${name}: ${stray} صفًّا خارج شهر مجلّده ${month} لم تُقرأ`],
+  }
 }
