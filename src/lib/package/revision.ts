@@ -79,6 +79,48 @@ async function reviewedFiles(repo: RepoRef, commit: string, root: string, fetchI
   return tree.filter((b) => { const r = classifyPath(b.path).role; return r === 'plan' || r === 'copy' || r === 'script' || b.path === CHAIN_PATH }).map((b) => ({ path: b.path, blob_sha: b.sha }))
 }
 
+/** لقطةُ التزامٍ كما تُحفظ في المراجعة — مشتركةٌ بين المراجعة ومعاينة فرع المسوّدة (D-496). نداءاتُ GitHub مجّانيّة، ولا كتابة. */
+export interface CommitRead { readonly next: Snapshot; readonly stored: Snapshot & Record<string, unknown>; readonly copySha: string | null }
+
+export async function readCommit(db: Db, source: PackageSource, repo: RepoRef, commit: string, fetchImpl?: typeof fetch): Promise<CommitRead> {
+  const org = source.org
+  const full = (p: string): string => (source.root === '' ? p : source.root + '/' + p)
+  const files = await reviewedFiles(repo, commit, source.root, fetchImpl)
+  // ‏كلُّ ملفٍّ في 01-plan يُقرأ، والشهرُ من تواريخه، و`vN` يحسم داخل الشهر وحده
+  const read: { path: string; plan: PackagePlan }[] = []
+  for (const path of planFiles(files.map((f) => f.path))) {
+    const res = await rawFile(repo, full(path), commit, fetchImpl)
+    // ‏قالبُ الشهر نصٌّ (D-390)، وخطّةُ 01-plan xlsx
+    // ‏وملفُّ `months/YYYY-MM/` يُقرأ بمساره داخل الشهر، ثمّ يُقصَر على شهره (D-490)
+    const inner = splitMonth(path).inner
+    const one = isTemplatePath(inner) ? planFromTemplate(await res.text(), inner) : await readPackagePlan(new Uint8Array(await res.arrayBuffer()))
+    read.push({ path, plan: scopeToMonth(one, path) })
+  }
+  const months = mergeMonthPlans(read)
+  const plan = months.plan
+  const planPath = read[0]?.path ?? null
+  // ‏ترتيبُ `mergeCopies` نفسُه: الأعلى نسخةً آخرًا، فبصمةُ النصّ لملفّه الغالب
+  const copyFiles = files.filter((f) => classifyPath(f.path).role === 'copy')
+    .sort((a, b) => copyVersion(a.path) - copyVersion(b.path) || a.path.localeCompare(b.path))
+  const copies = []
+  for (const f of copyFiles) copies.push({ path: f.path, md: await (await rawFile(repo, full(f.path), commit, fetchImpl)).text() })
+  const copy = mergeCopies(copies)
+  const copySha = copyFiles.length === 0 ? null : copyFiles[copyFiles.length - 1]!.blob_sha
+  const picks = currentPicks(await readPackageMedia(db, org))
+  const next = snapshot({ plan, copy, copySha, planPath, picks, variants: { x: source.variants.x, linkedin: source.variants.linkedin } })
+  // ‏عقدُ السلسلة يُحفظ في اللقطة: يقرؤه ملخّصُ الاستمرار (D-491) بلا نداءٍ ثانٍ
+  const chainFile = files.find((f) => f.path === CHAIN_PATH)
+  const chain: Chain | null = chainFile === undefined ? null : readChain(await (await rawFile(repo, full(chainFile.path), commit, fetchImpl)).text())
+  // ‏وسيناريوهاتُ ‎03-scripts مقتطفًا لكلّ مادّة (D-495): «اكتب الناقص» يكتب بها، والأعلى نسخةً يغلب
+  const scripts: Record<string, string> = {}
+  const scriptFiles = files.map((f) => ({ f, c: classifyPath(f.path) })).filter((x) => x.c.role === 'script' && x.c.itemNo !== null)
+    .sort((a, b) => (a.c.version ?? 0) - (b.c.version ?? 0)).slice(-60)
+  for (const { f, c } of scriptFiles) scripts[c.itemNo!] = scriptExcerpt(await (await rawFile(repo, full(f.path), commit, fetchImpl)).text())
+  // ‏الإرشاداتُ في اللقطة: «اكتب الناقص» يكتب بها
+  const stored = { ...next, chain, scripts, planProblems: [...plan.problems, ...(chain?.problems ?? [])], planFiles: months.files, rules: plan.rules, rulesFound: plan.rules !== null, unparsed: copy.unparsed }
+  return { next, stored, copySha }
+}
+
 /**
  * يصنع مراجعةَ الالتزام ويطبّقها — والعطلُ مراجعةٌ «تعذّرت» بسببها لا استثناء.
  * والمطبَّقةُ أو المتعثّرةُ بعطلٍ دائم «موجودة». أمّا المتعثّرةُ بعطلٍ عابر، أو المحسوبةُ ولم تُطبَّق، فتُعاد بعدّاد محاولاتها
@@ -120,44 +162,11 @@ export async function revisePackage(deps: ReviseDeps, source: PackageSource, com
   }
   const repo: RepoRef = { owner: source.owner, repo: source.repo, branch: source.branch, token: deps.token }
   const id = 'rev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 20)
-  const full = (p: string): string => (source.root === '' ? p : source.root + '/' + p)
   try {
-    const files = await reviewedFiles(repo, commit, source.root, deps.fetchImpl)
-    // ‏كلُّ ملفٍّ في 01-plan يُقرأ، والشهرُ من تواريخه، و`vN` يحسم داخل الشهر وحده
-    const read: { path: string; plan: PackagePlan }[] = []
-    for (const path of planFiles(files.map((f) => f.path))) {
-      const res = await rawFile(repo, full(path), commit, deps.fetchImpl)
-      // ‏قالبُ الشهر نصٌّ (D-390)، وخطّةُ 01-plan xlsx
-      // ‏وملفُّ `months/YYYY-MM/` يُقرأ بمساره داخل الشهر، ثمّ يُقصَر على شهره (D-490)
-      const inner = splitMonth(path).inner
-      const one = isTemplatePath(inner) ? planFromTemplate(await res.text(), inner) : await readPackagePlan(new Uint8Array(await res.arrayBuffer()))
-      read.push({ path, plan: scopeToMonth(one, path) })
-    }
-    const months = mergeMonthPlans(read)
-    const plan = months.plan
-    const planPath = read[0]?.path ?? null
-    // ‏ترتيبُ `mergeCopies` نفسُه: الأعلى نسخةً آخرًا، فبصمةُ النصّ لملفّه الغالب
-    const copyFiles = files.filter((f) => classifyPath(f.path).role === 'copy')
-      .sort((a, b) => copyVersion(a.path) - copyVersion(b.path) || a.path.localeCompare(b.path))
-    const copies = []
-    for (const f of copyFiles) copies.push({ path: f.path, md: await (await rawFile(repo, full(f.path), commit, deps.fetchImpl)).text() })
-    const copy = mergeCopies(copies)
-    const copySha = copyFiles.length === 0 ? null : copyFiles[copyFiles.length - 1]!.blob_sha
-    const picks = currentPicks(await readPackageMedia(db, org))
-    const next = snapshot({ plan, copy, copySha, planPath, picks, variants: { x: source.variants.x, linkedin: source.variants.linkedin } })
+    const { next, stored, copySha } = await readCommit(db, source, repo, commit, deps.fetchImpl)
     const prev = await lastAppliedSnapshot(db, org)
     const changes = diffSnapshots(prev, next)
     const info = await commitInfo(repo, commit, deps.fetchImpl)
-    // ‏عقدُ السلسلة يُحفظ في اللقطة: يقرؤه ملخّصُ الاستمرار (D-491) بلا نداءٍ ثانٍ
-    const chainFile = files.find((f) => f.path === CHAIN_PATH)
-    const chain: Chain | null = chainFile === undefined ? null : readChain(await (await rawFile(repo, full(chainFile.path), commit, deps.fetchImpl)).text())
-    // ‏وسيناريوهاتُ ‎03-scripts مقتطفًا لكلّ مادّة (D-495): «اكتب الناقص» يكتب بها، والأعلى نسخةً يغلب
-    const scripts: Record<string, string> = {}
-    const scriptFiles = files.map((f) => ({ f, c: classifyPath(f.path) })).filter((x) => x.c.role === 'script' && x.c.itemNo !== null)
-      .sort((a, b) => (a.c.version ?? 0) - (b.c.version ?? 0)).slice(-60)
-    for (const { f, c } of scriptFiles) scripts[c.itemNo!] = scriptExcerpt(await (await rawFile(repo, full(f.path), commit, deps.fetchImpl)).text())
-    // ‏الإرشاداتُ في اللقطة: «اكتب الناقص» يكتب بها
-    const stored = { ...next, chain, scripts, planProblems: [...plan.problems, ...(chain?.problems ?? [])], planFiles: months.files, rules: plan.rules, rulesFound: plan.rules !== null, unparsed: copy.unparsed }
     const ins = await db.prepare(
       `INSERT OR IGNORE INTO package_revisions (id, org_id, source_id, commit_sha, parent_commit_sha, commit_message, status, snapshot_json, diff_json, summary_counts, attempts, created_at, claimed_at)
         VALUES (?, ?, ?, ?, ?, ?, 'analysed', ?, ?, ?, ?, COALESCE(?, datetime('now')), datetime('now'))`,

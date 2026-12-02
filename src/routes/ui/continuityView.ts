@@ -39,7 +39,7 @@ function draftCard(m: ContinuityScreen, next: string): string {
   const state = d === null ? html`<p class="m-0">يُفتح فرعٌ باسم <bdi>${draftBranchName(next)}</bdi> من فرعك المربوط، ويُكتب فيه الملخّص، فيكمل وكيلُك الشهرَ هناك. لا يُمسّ فرعُك المربوط، والدمجُ قرارُك.</p>`
     : html`<p class="m-0">${raw(statusBadge(d.status === 'written' ? 'ok' : d.status === 'needs_write' ? 'warn' : 'bad', d.status === 'written' ? '✓' : '!', DRAFT_SAY[d.status]))} <bdi>${d.branch}</bdi>${d.baseCommit === null ? '' : ' · فُتح من الالتزام ' + d.baseCommit.slice(0, 7)}</p>
       ${d.reason === null ? html`` : html`<p class="hint m-0">${d.reason}</p>`}
-      ${d.status === 'written' && m.draftUrl ? html`<p class="m-0"><a class="tap" href="${m.draftUrl}" rel="noopener">افتح الفرع</a></p>` : html``}`
+      ${d.status === 'written' ? html`<p class="row gap-2 m-0">${raw(button({ label: 'عاين الفرع قبل الدمج', size: 'sm', variant: 'secondary', href: '/panel/plan/continue/draft?p=' + next }))}${m.draftUrl ? html`<a class="tap" href="${m.draftUrl}" rel="noopener">افتح الفرع</a>` : html``}</p>` : html``}`
   const act = m.canWrite !== true ? html`<p class="hint m-0">الكتابةُ في المستودع للمدير فأعلى.</p>`
     : html`<form method="POST" action="/panel/plan/continue" class="row" data-busy="يُكتب…"><input type="hidden" name="from" value="${m.brief?.from ?? ''}">
       ${raw(button({ label: d?.status === 'written' ? 'حدّث الملخّص في الفرع' : 'اكتبه في فرع الشهر القادم', type: 'submit', variant: 'secondary' }))}</form>`
