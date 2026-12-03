@@ -620,10 +620,10 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .rv-sum em{font-style:normal; color:var(--warn)}
 .rv-bar{margin-block:var(--s-3)}
 .rv-seg{display:inline-flex; flex-wrap:wrap; gap:var(--s-1); padding:var(--s-1); border:var(--stroke) solid var(--line); border-radius:var(--r-pill); background:var(--surface)}
-.rv-seg a{display:inline-flex; align-items:center; gap:var(--s-1); padding:var(--s-1) var(--s-3); border-radius:var(--r-pill); color:var(--ink-2); text-decoration:none}
+.rv-seg a{display:inline-flex; align-items:center; min-height:var(--tap); gap:var(--s-1); padding:var(--s-1) var(--s-3); border-radius:var(--r-pill); color:var(--ink-2); text-decoration:none}
 .rv-seg a[aria-current="page"]{background:var(--selected); color:var(--ink)}
 .rv-list td:last-child{min-width:0; overflow-wrap:anywhere}
-.rv-list a{color:inherit; text-decoration-color:var(--line)}
+.rv-list a{display:flex; align-items:center; min-height:var(--tap); color:inherit; text-decoration-color:var(--line)}
 /* «أضف مصدرًا» (D-343): نموذجان جنبًا إلى جنب حيث يتّسع، ومتتابعان حيث يضيق */
 /* وحقلُ الملفّ هدفُ لمسٍ كاملٌ كسائر الحقول */
 .add-src input[type=file]{min-height:var(--tap); padding-block:var(--s-2)}
