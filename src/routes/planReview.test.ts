@@ -131,7 +131,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(db.raw.prepare('SELECT version, scheduled FROM plan_versions').all()).toEqual([{ version: 1, scheduled: 2 }])
     const after = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(after).toContain('action="/panel/plan/review/undo"')
-    expect(after).toContain('2 مجدول')
+    expect(after).toContain('<b class="num">2</b><span>مجدول</span>')
   })
 
   it('«اعتمد الخطّة كاملة» من شاشة الخطّة: تُعتمَد وتُجدوَل وتهبط في جدول النشر (D-388: لا «متابعة»)', async () => {
@@ -274,8 +274,9 @@ describe('بندٌ بمعرّفه، ولكلّ منصّةٍ صورتُها (D-32
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('id="rv-root"')
-    expect(html).toContain('class="rv-cal is-board"')
-    expect(html).toMatch(/<a class="rv-mini" href="\?w=1#c-0" data-sheet="0" data-st="wait" draggable="true" data-move="0" data-key="aaaaaaaaaa\|linkedin\|2099-02-01\|09:00">/)
+    // ‏D-506: التقويمُ نقاطٌ وعدد، واليومُ عمودٌ بجانبه يفتح كلُّ منشورٍ فيه لوحَه
+    expect(html).toContain('id="rv-agenda"')
+    expect(html).toMatch(/id="rv-agenda"[^]*?data-sheet="0"/)
     expect(html).toContain('<dialog class="rv-sheet" id="rv-sheet"')
     const card = await app.request('/panel/plan/review/card?i=1&w=1', { headers: { Cookie: cookie } }, env)
     expect(card.status).toBe(200)
@@ -377,7 +378,7 @@ describe('«أضف منشورًا» إلى يومٍ في الخطّة (D-336)', 
     const html = await (await app.request('/panel/plan/review?w=all', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('<div class="scroll rv-list"><table>')
     expect((html.match(/<tr><td><span class="ago">/g) ?? []).length).toBe(3)
-    expect(html).toMatch(/<a href="#c-0" data-sheet="0">نصُّ المنشور الأوّل/)
+    expect(html).toMatch(/<a class="rv-row" href="#c-0" data-sheet="0"><span class="rv-row-t">نصُّ المنشور الأوّل/)
     // ‏D-505: القائمةُ ظاهرةٌ دائمًا تحت التقويم، فلا مبدّلَ منظار
     expect(html).not.toContain('rv-vw')
   })

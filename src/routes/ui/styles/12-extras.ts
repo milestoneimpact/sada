@@ -615,7 +615,23 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 /* عرضُ القائمة (D-337): الجدولُ والبطاقاتُ لا يجتمعان — والمنظارُ على جذر الشاشة */
 .rv-vw{display:inline-flex; gap:var(--s-1)}
 .rv-vw .btn[aria-pressed="true"]{background:var(--selected); border-color:var(--accent)}
-/* D-505: الصفحةُ تقويمٌ وقائمة؛ والبطاقاتُ في طيّتها */
+/* D-506: بطاقاتُ الأرقام، والتقويمُ بجانبه اليوم، والقائمةُ بصورها، واللوحُ بعمودين */
+.rv-tiles{margin-bottom:var(--s-4)}
+.rv-strip{display:flex; flex-direction:column; gap:var(--s-2); margin-bottom:var(--s-4)}
+.rv-split{display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-5); margin-block:var(--s-4)}
+.rv-agenda{display:flex; flex-direction:column; gap:var(--s-3)}
+.rv-ag{display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4)}
+.rv-row{gap:var(--s-3)}
+.rv-list td:first-child, .rv-list td:nth-child(2){white-space:nowrap}
+.rv-th{flex:none; border-radius:var(--r-inline); object-fit:cover; background:var(--surface)}
+.rv-row-t{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+@media${atLeast('tab')}{
+  .rv-split{grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start}
+  .rv-agenda{position:sticky; inset-block-start:var(--s-4)}
+  .rv-sheet{width:min(100%,60rem)}
+  .rv-sh-b{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start}
+  .rv-sh-b > .rv-pv{grid-row:span 8}
+}
 .rv-sum{color:var(--ink-2)}
 .rv-sum em{font-style:normal; color:var(--warn)}
 .rv-bar{margin-block:var(--s-3)}
@@ -698,7 +714,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .pf-stripe[data-pf=instagram]{background:var(--pf-instagram)}
 .pf-stripe[data-pf=tiktok]{background:var(--pf-tiktok)}
 .pf-stripe[data-pf=youtube]{background:var(--pf-youtube)}
-.rv-status{flex-wrap:wrap; align-items:center}
+.rv-status{flex-wrap:wrap; align-items:center; margin-bottom:var(--s-3)}
 .rv-share{position:relative}
 .rv-share > summary{list-style:none}
 .rv-share > summary::-webkit-details-marker{display:none}

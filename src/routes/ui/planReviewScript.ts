@@ -112,7 +112,9 @@ export const PLAN_REVIEW_SCRIPT = compact(`(function(){
       box.appendChild(b);
     });
   }
-  document.addEventListener('input',function(e){if(e.target&&e.target.id==='rv-sh-text')tags();});
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='rv-sh-text'){tags();
+    // ‏D-506: النصُّ يُرى في المعاينة وأنت تكتبه
+    var pv=document.querySelector('#rv-sheet .np-text'); if(pv)pv.textContent=e.target.value;}});
   document.addEventListener('click',function(e){
     var b=e.target&&e.target.closest?e.target.closest('.rv-tag'):null, ta=document.getElementById('rv-sh-text'); if(!b||!ta)return;
     var t=b.getAttribute('data-tag');

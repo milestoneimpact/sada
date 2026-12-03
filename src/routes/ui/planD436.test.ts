@@ -55,7 +55,7 @@ describe('لوحةُ المراجعة', () => {
     expect(out).not.toContain('صفحات الخطّة')
     // ‏2026-11-10 ثلاثاء: الرأسُ يبدأ به ولا خاناتٍ فارغة قبله
     expect(out).toMatch(/aria-label="أيّام الخطّة"><span class="rv-wd" aria-hidden="true">ثلاثاء<\/span>/)
-    expect(out).toContain('href="?d=2026-11-10#d-2026-11-10"')
+    expect(out).toContain('href="?w=all&amp;d=2026-11-10#rv-agenda"')
   })
 
   it('التصفيةُ بالمنصّة وبـ«تنتظر» ويومٌ وحدَه — من العنوان، بلا سكربت', () => {

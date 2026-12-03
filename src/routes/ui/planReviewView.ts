@@ -21,6 +21,7 @@ import { LOGOS } from './logos'
 import { nativePost } from './nativePost'
 import { maySpend } from '../../lib/access'
 import { btnClass, button } from './components/button'
+import { cardClass } from './components/card'
 import { menu, menuAction, menuItem } from './components/menu'
 import { ICON } from './icons'
 import { platformLabel } from '../../lib/oauth/providers'
@@ -428,8 +429,8 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
     const text = c.post === null ? c.item.angle : c.post.text.replace(/\s+/g, ' ').trim()
     return html`<tr><td><span class="ago">${dayLabel(c.item.day, 'short')}</span> <bdi dir="ltr" class="mono">${c.item.time}</bdi></td>
-      <td>${platformLabel(c.item.platform as never)}</td><td><span class="st ${st.tone}">${st.text}</span></td>
-      <td><a href="#c-${String(c.index)}" data-sheet="${String(c.index)}">${text.length > 80 ? text.slice(0, 80) + '…' : text}</a></td>
+      <td><span class="pf-logo rv-pf rv-dot" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span> ${platformLabel(c.item.platform as never)}</td><td><span class="st ${st.tone}">${st.text}</span></td>
+      <td><a class="rv-row" href="#c-${String(c.index)}" data-sheet="${String(c.index)}">${c.mediaId === null ? html`` : html`<img class="rv-th" src="/panel/media/${encodeURIComponent(c.mediaId)}?w=128" alt="" width="48" height="48" loading="lazy">`}<span class="rv-row-t">${text.length > 160 ? text.slice(0, 160) + '…' : text}</span></a></td>
       <td>${c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'اعتمد', variant: 'secondary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``}</td></tr>`
   })
   const table = visible.length === 0 ? html`` : html`<div class="scroll rv-list"><table><caption class="vh">منشوراتُ ${scopeName(m, shown)} قائمةً</caption>
@@ -496,20 +497,48 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
       ${m.cards.filter((c) => c.post !== null && c.post.status === 'draft').map((c) => html`<input type="hidden" name="sel" value="${String(c.index)}|${c.key}|${c.post?.id ?? ''}">`)}
       ${raw(button({ label: 'اعتمد ما ينتظر (' + AR(waiting) + ')', variant: 'primary', type: 'submit', name: 'do', value: 'approve', icon: ICON.check }))}</form>`
   const published = m.cards.filter((c) => c.post?.status === 'published').length
-  const summary = html`<p class="rv-sum m-0"><b>${counted(m.cards.length, NOUNS.post)}</b>${waiting > 0 ? html` · <em>${AR(waiting)} تنتظرك</em>` : html``} · ${AR(settled - published)} مجدول · ${AR(published)} نُشر</p>`
   const only = fl.only ?? ''
-  const seg = (v: string, l: string): Html => html`<a href="?w=all${v === '' ? '' : '&only=' + v}${calQ}"${only === v ? raw(' aria-current="page"') : ''}>${l}</a>`
   const pfs = [...new Set(m.cards.map((c) => c.item.platform))]
-  const filters = html`<nav class="rv-seg" aria-label="اعرض">${seg('', 'الكلّ')}${seg('wait', 'ينتظرني')}${seg('set', 'مجدول')}${seg('done', 'نُشر')}${pfs.length > 1 ? pfs.map((p) => html`<a href="?w=all&only=${p}${calQ}"${only === p ? raw(' aria-current="page"') : ''}><span class="pf-logo rv-pf rv-dot" data-pf="${p}" aria-hidden="true">${raw(LOGOS[p] ?? '')}</span>${platformLabel(p as never)}</a>`) : ''}</nav>`
+  // ‏**بطاقاتُ الأرقام مرشِّحاتٌ** (D-506): أربعةُ أرقامٍ تُقرأ بالعين، وكلٌّ منها رابطٌ يصفّي الصفحة — فلا شريطَ مرشّحٍ ثانٍ
+  const busyDays = new Set(m.cards.map((c) => c.item.day))
+  const emptyDays = Array.from({ length: spanDays(m.plan.span ?? 'week') }, (_, i) => shift(m.plan.week, i)).filter((d) => !busyDays.has(d)).length
+  const tile = (v: string, n: number, l: string): Html => html`<li><a class="fd-chip" href="?w=all${v === '' ? '' : '&only=' + v}"${only === v && v !== '' ? raw(' aria-current="page"') : ''}><b class="num">${AR(n)}</b><span>${l}</span></a></li>`
+  const tiles = html`<nav class="fd-chips rv-tiles" aria-label="حالُ الخطّة"><ul class="plain">${tile('wait', waiting, 'تنتظرك')}${tile('set', settled - published, 'مجدول')}${tile('done', published, 'نُشر')}${tile('', emptyDays, 'يومًا بلا منشور')}</ul></nav>`
+  const pfNav = pfs.length < 2 && only === '' ? html`` : html`<nav class="rv-seg" aria-label="المنصّة"><a href="?w=all"${only === '' ? raw(' aria-current="page"') : ''}>الكلّ</a>${pfs.map((p) => html`<a href="?w=all&only=${p}"${only === p ? raw(' aria-current="page"') : ''}><span class="pf-logo rv-pf rv-dot" data-pf="${p}" aria-hidden="true">${raw(LOGOS[p] ?? '')}</span>${platformLabel(p as never)}</a>`)}</nav>`
   const busy = inFlight > 0 || failed.length > 0 || (view.seatedIdeas ?? 0) > 0
+  /*
+   * ‏**التقويمُ صغيرٌ وبجانبه اليوم** (D-506): الخاناتُ نقاطُ منصّاتٍ وعدد، واليومُ المختارُ عمودٌ بمنشوراته بشكل منصّتها.
+   * ‏اليومُ: ما في العنوان (`?d=`)، وإلّا اليومُ إن كان فيه شيء، وإلّا أوّلُ يومٍ ينتظر، وإلّا أوّلُ يومٍ فيه منشور
+   */
+  const todayK = todayKey(view.now ?? new Date(), zone)
+  const sorted = [...m.cards].sort((a, b) => (a.item.day + a.item.time).localeCompare(b.item.day + b.item.time))
+  const agendaDay = oneDay ?? (busyDays.has(todayK) ? todayK : (sorted.find((c) => c.post === null || waits(c)) ?? sorted.find((c) => c.item.day >= todayK) ?? sorted[0])?.item.day ?? null)
+  const dayCards = agendaDay === null ? [] : sorted.filter((c) => c.item.day === agendaDay).filter(kept)
+  const agendaCard = (c: ReviewCard): Html => {
+    const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
+    const pv = c.post === null
+      ? html`<p class="hint m-0">${c.item.angle}</p>`
+      : raw(nativePost({ platform: c.item.platform as never, id: 'ag-' + c.post.id, author: { name: view.authors?.[c.item.platform] ?? view.orgName ?? 'خطّتي', kind: null }, text: c.post.text, when: c.item.time,
+        media: c.mediaId === null ? null : { id: c.mediaId, mime: c.mediaMime ?? 'image/png', composed: true, width: c.mediaWidth ?? null, height: c.mediaHeight ?? null, small: true }, poster: null, metrics: null, variant: 'compact' }))
+    return html`<article class="${cardClass()} rv-ag">
+      <header class="rv-h"><span class="pf-logo rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${cardLabel(c)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
+      ${pv}
+      <div class="row gap-2">${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
+    </article>`
+  }
+  const agenda = html`<section class="rv-agenda" id="rv-agenda" aria-labelledby="rv-ag-h"><h2 class="rv-dh" id="rv-ag-h">${agendaDay === null ? 'لا منشورَ بعد' : dayLabel(agendaDay)}</h2>
+    ${dayCards.length === 0 ? html`<p class="hint">لا منشورَ في هذا اليوم${channels.length === 0 || agendaDay === null ? '' : '.'}${channels.length === 0 || agendaDay === null ? html`` : html` <a href="?w=all&add=${agendaDay}#rv-add">أضف منشورًا</a>`}</p>` : dayCards.map(agendaCard)}</section>`
+  const dayHref = (day: string): string => '?w=all&d=' + day + keep + '#rv-agenda'
   return html`${raw(head)}
     <div id="rv-root" data-live="${live}" data-plan="${m.plan.id}" data-w="${w}" data-view="list">
-    <div class="row gap-2 mb-3 rv-status">${state}${summary}<span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
-    ${unpinned}
-    ${busy ? progress : html``}
-    <div class="row gap-2 rv-bar">${filters}<span class="grow"></span>${calToggle}</div>
-    ${calendar(m, weekHref, { zone, kept, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + calQ + '#c-' + String(c.index),
-      addHref: channels.length === 0 ? undefined : (day) => '?w=' + String(weekOfDay(m.plan.week, day)) + calQ + '&add=' + day + '#rv-add', from: wk ? firstDayOf(m, Math.max(1, shown)) : undefined }, view.now)}
+    <div class="row gap-2 rv-status">${state}<span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
+    ${tiles}
+    ${unpinned.value === '' && !busy ? html`` : html`<div class="rv-strip">${unpinned}${busy ? progress : html``}</div>`}
+    ${pfNav}
+    <div class="rv-split">
+    ${calendar(m, dayHref, undefined, view.now)}
+    ${agenda}
+    </div>
     <h2 class="rv-dh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
     ${table}
     <details class="fold mt-4" id="rv-more"><summary><span>بطاقاتٌ وتحديدٌ بالجملة</span></summary>
