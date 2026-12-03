@@ -622,7 +622,6 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .rv-seg{display:inline-flex; flex-wrap:wrap; gap:var(--s-1); padding:var(--s-1); border:var(--stroke) solid var(--line); border-radius:var(--r-pill); background:var(--surface)}
 .rv-seg a{display:inline-flex; align-items:center; gap:var(--s-1); padding:var(--s-1) var(--s-3); border-radius:var(--r-pill); color:var(--ink-2); text-decoration:none}
 .rv-seg a[aria-current="page"]{background:var(--selected); color:var(--ink)}
-.rv-lh{margin-block:var(--s-5) var(--s-2)}
 .rv-list td:last-child{min-width:0; overflow-wrap:anywhere}
 .rv-list a{color:inherit; text-decoration-color:var(--line)}
 /* «أضف مصدرًا» (D-343): نموذجان جنبًا إلى جنب حيث يتّسع، ومتتابعان حيث يضيق */

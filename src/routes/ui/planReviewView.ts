@@ -509,7 +509,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     <div class="row gap-2 rv-bar">${filters}<span class="grow"></span>${calToggle}</div>
     ${calendar(m, weekHref, { zone, kept, cardHref: (c) => '?w=' + String(weekOfDay(m.plan.week, c.item.day)) + calQ + '#c-' + String(c.index),
       addHref: channels.length === 0 ? undefined : (day) => '?w=' + String(weekOfDay(m.plan.week, day)) + calQ + '&add=' + day + '#rv-add', from: wk ? firstDayOf(m, Math.max(1, shown)) : undefined }, view.now)}
-    <h2 class="rv-lh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
+    <h2 class="rv-dh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
     ${table}
     <details class="fold mt-4" id="rv-more"><summary><span>بطاقاتٌ وتحديدٌ بالجملة</span></summary>
     ${weekTabs(m, shown, keep + calQ)}
