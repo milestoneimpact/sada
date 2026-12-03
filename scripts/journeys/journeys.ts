@@ -844,7 +844,8 @@ const R13: Journey = {
   },
   async run({ page, m, stack }) {
     await m.tap(link(page, /راجع واعتمد/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
-    await m.tap(visible(page.locator('form[action="/panel/plan/review/approve"] button[type="submit"]')).first(), '«اعتمد» على البند الأوّل')
+    // ‏D-505: «اعتمد» على صفّ البند في القائمة تحت التقويم
+    await m.tap(visible(page.locator('.rv-list form[action="/panel/plan/review/approve"] button[type="submit"]')).first(), '«اعتمد» على البند الأوّل')
     // ‏ولا «ثبّت الخطّة» بعدها (D-327): الاعتمادُ نفسُه يجدول ويحفظ الإصدار
     await page.waitForURL(/\/panel\/plan\/review/)
     const versions = q<{ n: number }>(stack, 'SELECT COUNT(*) AS n FROM plan_versions WHERE plan_id = ? AND version = 1', r13Plan)?.n ?? 0
@@ -865,21 +866,20 @@ const R13: Journey = {
 const R16: Journey = {
   id: 'R-16',
   title: 'لوح البطاقة: من مصغَّرةٍ في لوحة الشهر إلى «اعتمد وجدوِل» بلا إعادة تحميل',
-  plan: { target: '3 = البابُ والمصغَّرةُ و«اعتمد وجدوِل» في اللوح (D-330)' },
+  plan: { target: '3 = البابُ والمنشورُ و«اعتمد وجدوِل» في اللوح (D-330)' },
   prepare: (stack) => R13.prepare!(stack),
   async run({ page, m, stack }) {
     await m.tap(link(page, /راجع واعتمد/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
     // ‏على العريض مصغَّرةُ اللوحة، وعلى الهاتف (المصغَّراتُ مطويّةٌ هناك) «عدّل» على البطاقة — كلاهما يفتح اللوحَ نفسَه
-    await m.tap(visible(page.locator('.rv-mini[data-sheet], .rv-acts a[data-sheet]')).first(), 'المنشورُ الأوّل: مصغَّرتُه في اللوحة، أو «عدّل» على بطاقته في الهاتف')
+    await m.tap(visible(page.locator('.rv-agenda a[data-sheet], .rv-list a[data-sheet]')).first(), 'المنشورُ الأوّل: «افتح» في عمود اليوم أو صفُّه في القائمة (D-506)')
     const sheet = page.locator('#rv-sheet[open]')
     await sheet.waitFor({ timeout: 8000 })
     await m.tap(sheet.locator('form[action="/panel/plan/review/approve"] button[type="submit"]'), '«اعتمد وجدوِل» في اللوح', { key: true })
     await sheet.locator('form[action="/panel/plan/review/undo"]').waitFor({ timeout: 8000 })
     const queued = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE plan_id = ? AND status = 'queued'", r13Plan)?.n ?? 0
-    const set = await page.locator('.rv-mini[data-st="set"]').count()
     return {
-      success: queued === 1 && set === 1,
-      verified: `مجدولٌ من الخطّة: ${queued} · مصغَّراتٌ بحال المجدول: ${set} · اللوحُ يعرض «تراجَع عن الاعتماد»`,
+      success: queued === 1,
+      verified: `مجدولٌ من الخطّة: ${queued} · اللوحُ يعرض «تراجَع عن الاعتماد»`,
     }
   },
 }

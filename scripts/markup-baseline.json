@@ -91,7 +91,7 @@
   },
   "routes/ui/planReviewView.ts": {
     "buttons": 4,
-    "cards": 3,
+    "cards": 2,
     "inputs": 1
   },
   "routes/ui/planSeatView.ts": {

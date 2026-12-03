@@ -123,7 +123,7 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(review.match(/name="back" value="feed"/g)!.length).toBeGreaterThanOrEqual(2)
     // ‏و«اعتمد المحدّد» يبقى في المراجعة (D-436): ما ردّه الفحصُ يُرى في بطاقته، لا في جدول النشر
     expect(review).toMatch(/id="rv-bulk"[\s\S]*?name="back" value="review"/)
-    expect(review).toContain('اعتمد الأسبوع (1)')
+    expect(review).toContain('اعتمد ما ينتظر (1)')
     expect(review).toContain('>اعتمد المحدّد</button>')
     expect(review).not.toContain('اعتمد الخطّة كاملة')
     expect(review).not.toContain('اعتمد فقط')

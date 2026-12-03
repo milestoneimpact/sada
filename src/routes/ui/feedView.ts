@@ -26,6 +26,7 @@ import { emptyState } from './components/empty'
 import { newFeedMenu } from './newMenu'
 import { menu, menuItem } from './components/menu'
 import { html, raw, type Html } from './html'
+import { nativePost, type NpPlatform } from './nativePost'
 
 export interface FeedView {
   readonly model: FeedModel
@@ -244,6 +245,20 @@ export function cardHref(c: FeedCard): string {
   return '/panel#d-' + encodeURIComponent(c.id)
 }
 
+/**
+ * ‏**المنشورُ بشكل منصّته في جدول النشر** (D-505): البطاقةُ نفسُها التي في لوح الخطّة، مضغوطةً — فيُرى المنشورُ كما سيراه قارئُه
+ * ‏في كلّ مكان. وبندٌ لم يُكتب، أو منصّةٌ لا قالبَ لها، يبقى نصًّا كما كان.
+ */
+const NATIVE: ReadonlySet<string> = new Set<NpPlatform>(['linkedin', 'x', 'instagram', 'tiktok', 'youtube'])
+function native(c: FeedCard): Html {
+  if (c.kind !== 'post' || !NATIVE.has(c.platform)) return html`<p class="fd-text">${excerpt(c.text)}</p>`
+  return raw(nativePost({
+    platform: c.platform as NpPlatform, id: c.id, author: { name: platformLabel(c.platform as never), kind: 'org' }, text: c.text, when: '',
+    media: c.media === null ? null : { id: c.media.id, mime: c.media.mime, composed: true, width: c.media.width, height: c.media.height, small: true },
+    poster: null, metrics: null, variant: 'compact',
+  }))
+}
+
 function card(c: FeedCard, v: FeedView): Html {
   const id = c.kind === 'item' ? 'f-item-' + c.id.slice(5).replace(/[^\w-]+/g, '_') : vtName(c.id)
   // ‏والصنفُ من `cardClass` (D-325): البطاقةُ عنصرُ قائمةٍ لا `div`، فلا يرسمها `card()`
@@ -253,9 +268,9 @@ function card(c: FeedCard, v: FeedView): Html {
       <span class="pf-logo rv-pf" data-pf="${c.platform}" aria-hidden="true">${raw(LOGOS[c.platform] ?? '')}</span>
       <a class="fd-who fd-link" href="${cardHref(c)}"><b>${platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></a>
       <span class="grow"></span>
-      <span class="fd-st">${badges(c)}</span>${thumb(c)}
+      <span class="fd-st">${badges(c)}</span>${NATIVE.has(c.platform) && c.kind === 'post' ? '' : thumb(c)}
     </div>
-    <p class="fd-text">${excerpt(c.text)}</p>
+    ${native(c)}
     ${hints(c).length === 0 ? '' : html`<p class="fd-hint">${hints(c).join(' · ')}</p>`}${correctionLine(c)}
     <div class="fd-acts">${action(c, v)}</div>
   </li>`

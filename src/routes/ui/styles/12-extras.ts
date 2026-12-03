@@ -615,10 +615,31 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 /* عرضُ القائمة (D-337): الجدولُ والبطاقاتُ لا يجتمعان — والمنظارُ على جذر الشاشة */
 .rv-vw{display:inline-flex; gap:var(--s-1)}
 .rv-vw .btn[aria-pressed="true"]{background:var(--selected); border-color:var(--accent)}
-#rv-root:not([data-view="list"]) .rv-list{display:none}
-#rv-root[data-view="list"] .rv-day{display:none}
+/* D-506: بطاقاتُ الأرقام، والتقويمُ بجانبه اليوم، والقائمةُ بصورها، واللوحُ بعمودين */
+.rv-tiles{margin-bottom:var(--s-4)}
+.rv-strip{display:flex; flex-direction:column; gap:var(--s-2); margin-bottom:var(--s-4)}
+.rv-split{display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-5); margin-block:var(--s-4)}
+.rv-agenda{display:flex; flex-direction:column; gap:var(--s-3)}
+.rv-ag{display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4)}
+.rv-row{gap:var(--s-3)}
+.rv-list td:first-child, .rv-list td:nth-child(2){white-space:nowrap}
+.rv-th{flex:none; border-radius:var(--r-inline); object-fit:cover; background:var(--surface)}
+.rv-row-t{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+@media${atLeast('tab')}{
+  .rv-split{grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start}
+  .rv-agenda{position:sticky; inset-block-start:var(--s-4)}
+  .rv-sheet{width:min(100%,60rem)}
+  .rv-sh-b{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start}
+  .rv-sh-b > .rv-pv{grid-row:span 8}
+}
+.rv-sum{color:var(--ink-2)}
+.rv-sum em{font-style:normal; color:var(--warn)}
+.rv-bar{margin-block:var(--s-3)}
+.rv-seg{display:inline-flex; flex-wrap:wrap; gap:var(--s-1); padding:var(--s-1); border:var(--stroke) solid var(--line); border-radius:var(--r-pill); background:var(--surface)}
+.rv-seg a{display:inline-flex; align-items:center; min-height:var(--tap); gap:var(--s-1); padding:var(--s-1) var(--s-3); border-radius:var(--r-pill); color:var(--ink-2); text-decoration:none}
+.rv-seg a[aria-current="page"]{background:var(--selected); color:var(--ink)}
 .rv-list td:last-child{min-width:0; overflow-wrap:anywhere}
-.rv-list a{color:inherit; text-decoration-color:var(--line)}
+.rv-list a{display:flex; align-items:center; min-height:var(--tap); color:inherit; text-decoration-color:var(--line)}
 /* «أضف مصدرًا» (D-343): نموذجان جنبًا إلى جنب حيث يتّسع، ومتتابعان حيث يضيق */
 /* وحقلُ الملفّ هدفُ لمسٍ كاملٌ كسائر الحقول */
 .add-src input[type=file]{min-height:var(--tap); padding-block:var(--s-2)}
@@ -693,7 +714,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .pf-stripe[data-pf=instagram]{background:var(--pf-instagram)}
 .pf-stripe[data-pf=tiktok]{background:var(--pf-tiktok)}
 .pf-stripe[data-pf=youtube]{background:var(--pf-youtube)}
-.rv-status{flex-wrap:wrap; align-items:center}
+.rv-status{flex-wrap:wrap; align-items:center; margin-bottom:var(--s-3)}
 .rv-share{position:relative}
 .rv-share > summary{list-style:none}
 .rv-share > summary::-webkit-details-marker{display:none}

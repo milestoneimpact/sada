@@ -37,8 +37,8 @@ describe('تقويمُ الخطّة (D-456)', () => {
   })
   it('الشاشةُ: منظارٌ برابطين، والتصفيةُ تحفظه وتصفّي التقويم، و«+» يفتح الطيّةَ بيومه', () => {
     const wk = planReviewScreen(m, null, { week: '2', now, cal: 'week', filter: { only: 'x' } })
-    expect(wk).toMatch(/<nav class="rv-calv"[^>]*><a href="\?w=2&amp;only=x">الشهر<\/a><a href="\?w=2&amp;only=x&amp;cal=week" aria-current="page">الأسبوع<\/a>/)
-    expect(wk).toContain('<input type="hidden" name="cal" value="week">')
+    // ‏D-506: التقويمُ شهرٌ صغيرٌ دائمًا، ومنظارُ الأسبوع يبقى في شريط الأسابيع
+    expect(wk).not.toContain('class="rv-calv"')
     expect(wk).not.toContain('data-key="k0"')
     const add = planReviewScreen(m, null, { week: '1', now, add: '2026-11-11' })
     expect(add).toMatch(/<details class="fold rv-add" id="rv-add" open>/)

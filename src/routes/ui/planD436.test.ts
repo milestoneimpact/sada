@@ -55,7 +55,7 @@ describe('لوحةُ المراجعة', () => {
     expect(out).not.toContain('صفحات الخطّة')
     // ‏2026-11-10 ثلاثاء: الرأسُ يبدأ به ولا خاناتٍ فارغة قبله
     expect(out).toMatch(/aria-label="أيّام الخطّة"><span class="rv-wd" aria-hidden="true">ثلاثاء<\/span>/)
-    expect(out).toContain('href="?d=2026-11-10#d-2026-11-10"')
+    expect(out).toContain('href="?w=all&amp;d=2026-11-10#rv-agenda"')
   })
 
   it('التصفيةُ بالمنصّة وبـ«تنتظر» ويومٌ وحدَه — من العنوان، بلا سكربت', () => {
@@ -65,7 +65,7 @@ describe('لوحةُ المراجعة', () => {
     const day = planReviewScreen(model([long, long]), null, { filter: { day: '2026-11-10' } })
     expect(day).toContain('id="c-0"')
     expect(day).not.toContain('id="c-1"')
-    expect(day).toContain('اعرض أسبوعه')
+    expect(day).toContain('اعرض الكلّ')
   })
 
   it('رابطُ العميل في حقلٍ للقراءة وحدها مع «انسخ الرابط» و«شارك»', () => {
