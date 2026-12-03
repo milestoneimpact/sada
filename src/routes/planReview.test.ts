@@ -55,7 +55,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(html).toContain('class="np np-li')
     expect(html).toContain('action="/panel/media/generate"')
     expect(html).not.toContain('action="/panel/plan/pin"')
-    expect(html).toContain('اعتمد الأسبوع (1)')
+    expect(html).toContain('اعتمد ما ينتظر (1)')
   })
 
   it('اعتمد · أخّر · احذف — والبصمةُ تردّ فعلًا من صفحةٍ قديمة', async () => {
@@ -131,7 +131,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(db.raw.prepare('SELECT version, scheduled FROM plan_versions').all()).toEqual([{ version: 1, scheduled: 2 }])
     const after = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(after).toContain('action="/panel/plan/review/undo"')
-    expect(after).toContain('2 مجدولةً من 3')
+    expect(after).toContain('2 مجدول')
   })
 
   it('«اعتمد الخطّة كاملة» من شاشة الخطّة: تُعتمَد وتُجدوَل وتهبط في جدول النشر (D-388: لا «متابعة»)', async () => {
@@ -378,8 +378,8 @@ describe('«أضف منشورًا» إلى يومٍ في الخطّة (D-336)', 
     expect(html).toContain('<div class="scroll rv-list"><table>')
     expect((html.match(/<tr><td><span class="ago">/g) ?? []).length).toBe(3)
     expect(html).toMatch(/<a href="#c-0" data-sheet="0">نصُّ المنشور الأوّل/)
-    expect(html).toContain('<span class="rv-vw" hidden><div class="seg" role="group" aria-label="طريقة العرض">')
-    expect(html).toContain('<button type="button" data-view="cards" aria-pressed="true">بطاقات</button>')
+    // ‏D-505: القائمةُ ظاهرةٌ دائمًا تحت التقويم، فلا مبدّلَ منظار
+    expect(html).not.toContain('rv-vw')
   })
 
   it('من المنشور إلى أصله (D-345): لوحُ البطاقة يسمّي مصدرَها برابطٍ إلى المكتبة، ورحلتُه بعد أن يُجدول', async () => {

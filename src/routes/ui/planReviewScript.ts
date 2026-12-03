@@ -33,6 +33,8 @@ export const PLAN_REVIEW_SCRIPT = compact(`(function(){
   function upd(){var bar=document.getElementById('rv-bulk'), n=document.getElementById('rv-n'); if(!bar||!n)return;
     var k=root.querySelectorAll('input[name="sel"]:checked').length; n.textContent=k<1?'حدّد بنودًا':k<2?'واحدٌ محدَّد':k<3?'اثنان محدَّدان':k+(k<11?' محدَّدة':' محدَّدًا'); bar.querySelector('[data-all]').hidden=false;}
   document.addEventListener('change',function(e){if(e.target&&e.target.name==='sel')upd();});
+  // ‏D-505: البطاقاتُ في طيّتها؛ ورابطٌ إلى بطاقةٍ بعينها يفتحها
+  if(/^#c-\d+$/.test(location.hash)){var mo=document.getElementById('rv-more'); if(mo)mo.open=true;}
   upd(); view(); setTimeout(function(){root.setAttribute('data-seen','1');},700);
   // ‏منظارُ العرض (D-337): بطاقاتٌ أو قائمة — يُحفظ في المتصفّح وحدَه (تفضيلُ عرضٍ لا بيان)، ويُعاد بعد كلّ تحديثٍ حيّ
   function view(set){

@@ -615,8 +615,14 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 /* عرضُ القائمة (D-337): الجدولُ والبطاقاتُ لا يجتمعان — والمنظارُ على جذر الشاشة */
 .rv-vw{display:inline-flex; gap:var(--s-1)}
 .rv-vw .btn[aria-pressed="true"]{background:var(--selected); border-color:var(--accent)}
-#rv-root:not([data-view="list"]) .rv-list{display:none}
-#rv-root[data-view="list"] .rv-day{display:none}
+/* D-505: الصفحةُ تقويمٌ وقائمة؛ والبطاقاتُ في طيّتها */
+.rv-sum{color:var(--ink-2)}
+.rv-sum em{font-style:normal; color:var(--warn)}
+.rv-bar{margin-block:var(--s-3)}
+.rv-seg{display:inline-flex; flex-wrap:wrap; gap:var(--s-1); padding:var(--s-1); border:var(--stroke) solid var(--line); border-radius:var(--r-pill); background:var(--surface)}
+.rv-seg a{display:inline-flex; align-items:center; gap:var(--s-1); padding:var(--s-1) var(--s-3); border-radius:var(--r-pill); color:var(--ink-2); text-decoration:none}
+.rv-seg a[aria-current="page"]{background:var(--selected); color:var(--ink)}
+.rv-lh{margin-block:var(--s-5) var(--s-2)}
 .rv-list td:last-child{min-width:0; overflow-wrap:anywhere}
 .rv-list a{color:inherit; text-decoration-color:var(--line)}
 /* «أضف مصدرًا» (D-343): نموذجان جنبًا إلى جنب حيث يتّسع، ومتتابعان حيث يضيق */

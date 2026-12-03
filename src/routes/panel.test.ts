@@ -2920,7 +2920,7 @@ describe('الفعل يعود إلى بطاقته، والموعد بتوقيت 
     const cookie = `${await login()}; sada_tz=Asia/Riyadh`
     await post(cookie, '/panel/drafts/decide', { id, do: 'approve-schedule', from: 'editor', account: (await db.prepare('SELECT id FROM accounts LIMIT 1').first<{ id: string }>())!.id, preset: 'custom', local: '2031-01-05T21:30', text: 'ن'.repeat(300) })
     const html = await (await app.request('/panel/feed', withSession(cookie), env)).text()
-    const card = html.slice(html.indexOf(`id="f-${id}"`)).slice(0, 4000)
+    const card = html.slice(html.indexOf(`id="f-${id}"`)).slice(0, 9000)
     expect(card).toContain('action="/panel/drafts/reschedule"')
     expect(card).toContain('name="back" value="feed"')
     expect(card).toContain('الأحد 9:00 ص')
