@@ -290,7 +290,7 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
     if (board === undefined) {
       // ‏والاسمُ ممّا يُرى (WCAG 2.5.3): رقمُ اليوم والعددُ نصٌّ ظاهر، وما يشرحهما نصٌّ لقارئ الشاشة بينهما — لا `aria-label` يحجبهما
       cells.push(html`<a class="rv-cd is-on${open > 0 ? ' is-wait' : ''}" href="${hrefOf(day)}"${raw(cur(day))}><b>${dayLabel(day, 'short')}</b>
-      <span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="pf-logo rv-pf rv-dot" data-pf="${p}">${raw(LOGOS[p] ?? '')}</span>`)}</span>${said}</a>`)
+      <span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="rv-pfc rv-pf" data-pf="${p}">${raw(LOGOS[p] ?? '')}<i>${AR(cards.filter((c) => c.item.platform === p).length)}</i></span>`)}</span>${said}</a>`)
       continue
     }
     /*
@@ -516,8 +516,8 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const agendaCard = (c: ReviewCard): Html => {
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
     // ‏ux-plan: سطرٌ واحدٌ بأوّل الكلمات و«افتح» — المعاينةُ الكاملةُ في اللوح وحدَه
-    return html`<article class="${cardClass()} rv-ag">
-      <header class="rv-h"><span class="pf-logo rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${cardLabel(c)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
+    return html`<article class="${cardClass()} rv-ag" data-pf="${c.item.platform}">
+      <header class="rv-h"><span class="rv-pfc rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${platformLabel(c.item.platform as never)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
       <div class="row gap-2"><span class="rv-ag-t">${firstWords(c.post === null ? c.item.angle : c.post.text)}</span><span class="grow"></span>${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
     </article>`
   }
@@ -526,9 +526,12 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const dayHref = (day: string): string => '?w=all&d=' + day + keep + '#rv-agenda'
   return html`${raw(head)}
     <div id="rv-root" data-live="${live}" data-plan="${m.plan.id}" data-w="${w}" data-view="list">
-    <div class="row gap-2 rv-status"><p class="rv-lead m-0"><b>${waiting === 0 ? 'لا شيءَ ينتظر موافقتك' : AR(waiting) + ' ينتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
+    <section class="${cardClass()} rv-hero" aria-labelledby="rv-hero-h">
+    <span class="rv-ring" style="--p:${String(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}%" aria-hidden="true"><b class="num">${AR(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}٪</b></span>
+    <div class="rv-hero-b"><div class="row gap-2 rv-status"><p class="rv-lead m-0" id="rv-hero-h"><b>${waiting === 0 ? 'لا شيءَ ينتظر موافقتك' : AR(waiting) + ' ينتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
+    <p class="hint m-0">${waiting === 0 ? 'كلُّ منشوراتك تُنشر وحدها في مواعيدها.' : 'وافق عليها، ثمّ تُنشر وحدها في مواعيدها.'}</p>
+    ${tiles}</div></section>
     ${progress}
-    ${tiles}
     ${unpinned}
     ${pfNav}
     ${oneDay === null ? calendar(m, dayHref, undefined, view.now) : html`<div class="rv-split">
