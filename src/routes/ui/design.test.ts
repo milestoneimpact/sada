@@ -124,7 +124,7 @@ describe('زرٌّ معطَّلٌ يقول لماذا (D-325)', () => {
     const html = planReviewScreen(m, null)
     expect(html).not.toContain('ثبّت الخطّة')
     expect(html).not.toMatch(/<button[^>]* disabled/)
-    expect(html).toMatch(/<button class="btn btn-primary" type="submit" name="do" value="approve"><svg[^>]*>.*?<\/svg><span>اعتمد ما ينتظر \(1\)<\/span><\/button>/)
+    expect(html).toMatch(/<button class="btn btn-primary" type="submit" name="do" value="approve"><svg[^>]*>.*?<\/svg><span>وافق على الكلّ \(1\)<\/span><\/button>/)
     expect(reasons(html)).toEqual([])
   })
 

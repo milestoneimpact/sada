@@ -237,9 +237,11 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
     line-height:var(--lh-caption); font-weight:600; color:var(--ink-2); margin-bottom:var(--s-0)}
   table:not(.pv) td:first-child::before{display:none}
   /* ‏وجدولُ قائمة الخطّة يأخذ عناوينَه من هنا لا من الوسم: شاشتُه على حدّ سقفها (D-421 · D-336) */
-  .rv-list td:nth-child(2)::before{content:"المنصّة"}
-  .rv-list td:nth-child(3)::before{content:"الحال"}
-  .rv-list td:nth-child(4)::before{content:"المنشور"}
+  /* ‏ux-plan: بلا عناوين — المنصّةُ والحالُ في سطرٍ واحد، والنصُّ تحتهما */
+  .rv-list td::before{display:none}
+  .rv-list tr{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-1) var(--s-2)}
+  .rv-list td:nth-child(2),.rv-list td:nth-child(3){inline-size:auto}
+  .rv-list td:nth-child(1),.rv-list td:nth-child(4),.rv-list td:nth-child(5){inline-size:100%}
 }
 
 /* ══ الرأسُ الموحَّد والرافدةُ المطويّة وتنبيهُ النظام (D-381، §4) ══════════════

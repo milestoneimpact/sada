@@ -47,7 +47,9 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     const { cookie } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('نصُّ المنشور الأوّل')
-    expect(html).toContain('مسوّدة · الإصدار 1')
+    expect(html).toContain('ينتظر موافقتك</b>')
+    // ‏ux-plan: لا شارةَ «مسوّدة · الإصدار» في الرأس — مصطلحٌ لم يفهمه المالك
+    expect(html).not.toContain('مسوّدة · الإصدار 1')
     // ‏بندٌ لم يُكتب، وواحدٌ ينتظر، واثنان بلا صورة، وموعدان مكرَّران لـ LinkedIn
     for (const s of ['1 لم تُكتب بعد', '1 تنتظر اعتمادك', '2 بلا صورة', '2 موعدٌ مكرَّر']) expect(html).toContain(s)
     expect(html).toContain('href="?w=1#c-2">1 لم تُكتب بعد')
@@ -55,7 +57,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(html).toContain('class="np np-li')
     expect(html).toContain('action="/panel/media/generate"')
     expect(html).not.toContain('action="/panel/plan/pin"')
-    expect(html).toContain('اعتمد ما ينتظر (1)')
+    expect(html).toContain('وافق على الكلّ (1)')
   })
 
   it('اعتمد · أخّر · احذف — والبصمةُ تردّ فعلًا من صفحةٍ قديمة', async () => {
@@ -93,7 +95,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(db.raw.prepare("SELECT status FROM posts WHERE id = 'p1'").get()).toEqual({ status: 'draft' })
     expect(db.raw.prepare('SELECT version, scheduled FROM plan_versions').all()).toEqual([{ version: 1, scheduled: 1 }])
     const pinned = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
-    expect(pinned).toContain('مثبَّتة · الإصدار 1')
+    expect(pinned).not.toContain('مثبَّتة · الإصدار 1')
     // ‏تأخيرُ بندٍ مجدول: يفتح الإصدار ٢، ويتحرّك موعدُ منشوره، والإصدارُ ١ في السجلّ كما ثُبّت
     await app.request('/panel/plan/review/delay', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', index: '1', key: keyOf(pinned, 1), days: '1' }), headers: { Cookie: cookie } }, env)
     expect(db.raw.prepare("SELECT version, locked_at FROM plans WHERE id = 'pl1'").get()).toEqual({ version: 2, locked_at: null })
@@ -104,8 +106,8 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(after).toContain('الإصدار 2 عُدّل ولم يُثبَّت')
     expect(after).toContain('href="#rv-versions">الإصدارات</a>')
     expect(after).toMatch(/<details class="fold mt-4" id="rv-versions" open>/)
-    expect(after).toContain('<label for="rv-prog">مجدولٌ أو منشور</label>')
-    expect(after).toMatch(/<span data-prog>[^<]+ من [^<]+<\/span><a href="">حدّث<\/a>/)
+    expect(after).toContain('<label for="rv-prog">جاهز للنشر:</label>')
+    expect(after).toMatch(/<span data-prog>[^<]+ من [^<]+<\/span><a class="rv-refresh" href="">حدّث<\/a>/)
     expect(after).toMatch(/<progress class="rv-prog" id="rv-prog" max="\d+" value="\d+">/)
     expect(pinned).not.toContain('id="rv-versions" open')
     expect(after).toContain('الإصدار 1 — ثُبّت')
@@ -131,7 +133,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(db.raw.prepare('SELECT version, scheduled FROM plan_versions').all()).toEqual([{ version: 1, scheduled: 2 }])
     const after = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(after).toContain('action="/panel/plan/review/undo"')
-    expect(after).toContain('<b class="num">2</b><span>مجدول</span>')
+    expect(after).toContain('<b class="num">2</b><span>سيُنشر تلقائيًا</span>')
   })
 
   it('«اعتمد الخطّة كاملة» من شاشة الخطّة: تُعتمَد وتُجدوَل وتهبط في جدول النشر (D-388: لا «متابعة»)', async () => {
@@ -274,9 +276,9 @@ describe('بندٌ بمعرّفه، ولكلّ منصّةٍ صورتُها (D-32
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('id="rv-root"')
-    // ‏D-506: التقويمُ نقاطٌ وعدد، واليومُ عمودٌ بجانبه يفتح كلُّ منشورٍ فيه لوحَه
-    expect(html).toContain('id="rv-agenda"')
-    expect(html).toMatch(/id="rv-agenda"[^]*?data-sheet="0"/)
+    // ‏ux-plan: المنشوراتُ تُعرض مرّةً — الجدولُ يفتح كلُّ صفٍّ فيه لوحَه، وعمودُ اليوم لا يظهر إلّا بـ`?d=`
+    expect(html).not.toContain('id="rv-agenda"')
+    expect(html).toMatch(/rv-list[^]*?data-sheet="0"/)
     expect(html).toContain('<dialog class="rv-sheet" id="rv-sheet"')
     const card = await app.request('/panel/plan/review/card?i=1&w=1', { headers: { Cookie: cookie } }, env)
     expect(card.status).toBe(200)

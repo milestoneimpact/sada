@@ -1083,4 +1083,16 @@ details.card .nt-list{margin-top:var(--s-4)}
 /* ux-start */
 .home-next{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2); margin-top:var(--s-2)}
 .home-setup .fold > summary h2{display:inline}
+/* ux-plan */
+.rv-lead{font-size:var(--t-h3); line-height:var(--lh-h3)}
+.rv-refresh{font-size:var(--t-caption); color:var(--ink-2)}
+.rv-ag-t{flex:1 1 0; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2)}
+.rv-sh-decide{display:flex; flex-wrap:wrap; gap:var(--s-2)}
+.rv-sh-decide form,.rv-sh-decide .btn{flex:1 1 auto}
+.rv-sh-decide form .btn{width:100%; justify-content:center}
+.rv-sh-more > summary{cursor:pointer}
+.rv-sh-more[open]{display:flex; flex-direction:column; gap:var(--s-3)}
+.rv-sh-f form:has(.btn-ghost){flex:0 0 auto}
+.rv-sh-f .btn-ghost{width:auto; color:var(--bad); text-decoration:underline}
+@media${below('sm')}{.rv-cal{display:none}}
 `
