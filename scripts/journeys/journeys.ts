@@ -136,6 +136,12 @@ async function writeDoors(page: Page): Promise<{ first: string[]; below: string[
  * كانت كلُّ محطّةٍ تشير إلى `#posts`، وصارت تشير إلى البطاقة نفسِها (`#d-…` و`#s-…`
  * و`#i-…`): والمالكُ يقرأ «الاعتماد» ولا يقرأ الرابط.
  */
+/** ‏D-509: رحلةُ المنشور في «المزيد» على الرئيسيّة — تُفتح بضغطةٍ تُعدّ خطوة. */
+async function openMore(page: Page, m: Meter): Promise<void> {
+  const more = page.locator('details:has(.jsteps)').first()
+  if ((await more.count()) > 0 && !(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await m.tap(more.locator('summary').first(), '«المزيد» على الرئيسيّة')
+}
+
 function station(page: Page, title: string): Locator {
   const trip = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'رحلة المنشور' }) })
   return visible(trip.getByRole('link', { name: new RegExp(`^${title}(\\s|$)`) })).first()
@@ -242,7 +248,7 @@ const R0: Journey = {
     // ‏**طريقُ §6** (D-326): «اعتمد» على صفّها في «بانتظار قرارك» على الرئيسيّة نفسِها (D-216) — كانت الرحلةُ تنزل من محطّة
     // ‏«الاعتماد» إلى بطاقتها في «المنشورات» فتعدّ خطوةً ليست في الهدف
     const desk = page.locator('#desk li.desk-row').filter({ has: page.locator(`input[name="id"][value="${id}"]`) })
-    await m.tap(button(desk, /^اعتمد/), '«اعتمد» في «بانتظار قرارك» على الرئيسيّة', { key: true })
+    await m.tap(button(desk, /^(وافق|اعتمد)/), '«وافق · غدًا» في «بانتظار قرارك» على الرئيسيّة', { key: true })
     const row = status(stack, id)
     crlf(m, stack, id)
     // ‏‏والحلقةُ اليوميّة (D-431): «اعتمد · غدًا» يعتمد ويُجدوِل بلا تحميل، فالنجاحُ «queued» لا «approved»
@@ -260,8 +266,9 @@ const R0undo: Journey = {
   plan: { target: 'خطوةٌ واحدة بعد الاعتماد (D-324 · §5.9)' },
   async run({ page, m, stack }) {
     const id = stack.seeded.posts.draft
+    await openMore(page, m)
     await m.tap(station(page, 'الاعتماد'), 'محطّة «الاعتماد» في الرئيسيّة')
-    await m.tap(button(draftForm(page, id), /^اعتمد/), '«اعتمد» على المسوّدة')
+    await m.tap(button(draftForm(page, id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة')
     const queued = status(stack, id)
     m.mark('approved')
     await m.tap(button(page.locator('#flash'), 'تراجَع'), '«تراجَع» في الإشعار', { key: true })
@@ -364,7 +371,7 @@ const R2: Journey = {
     const fresh = all<{ id: string; status: string }>(stack, "SELECT id, status FROM posts WHERE status = 'draft'").filter((r) => !before.has(r.id))
     if (fresh.length === 0) return { success: false, verified: 'لم تُكتب مسوّدة' }
     const id = fresh[0]!.id
-    await m.tap(button(draftForm(page, id), /^اعتمد/), '«اعتمد» على المسوّدة الجديدة')
+    await m.tap(button(draftForm(page, id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة الجديدة')
     const row = status(stack, id)
     crlf(m, stack, id)
     const cost = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM cost_ledger WHERE operation LIKE 'draft:linkedin:%' AND at >= datetime('now', '-5 minutes')")?.n ?? 0
@@ -469,6 +476,7 @@ const R3: Journey = {
   plan: { target: '2 (§6)' },
   async run({ page, m, stack }) {
     const id = stack.seeded.posts.draft
+    await openMore(page, m)
     await m.tap(station(page, 'الصورة'), 'محطّة «الصورة» في الرئيسيّة')
     const gen = page.locator(`form[action="/panel/media/generate"]:has(input[name="id"][value="${id}"])`).filter({ hasText: 'ولّد إنفوجرافيك' })
     await m.tap(button(gen, 'ولّد إنفوجرافيك'), '«ولّد إنفوجرافيك»', { key: true })
@@ -613,6 +621,7 @@ const R6: Journey = {
   async run(j) {
     const { page, m, stack } = j
     const id = stack.seeded.posts.youtubeEdited
+    await openMore(page, m)
     await m.tap(station(page, 'الموعد'), 'محطّة «الموعد» في الرئيسيّة')
     await scheduleTomorrow(j, id, 'YouTube المعتمَد', true)
     const row = status(stack, id)
@@ -845,7 +854,7 @@ const R13: Journey = {
   async run({ page, m, stack }) {
     await m.tap(link(page, /راجع ووافق/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
     // ‏D-505: «اعتمد» على صفّ البند في القائمة تحت التقويم
-    await m.tap(visible(page.locator('.rv-list form[action="/panel/plan/review/approve"] button[type="submit"]')).first(), '«اعتمد» على البند الأوّل')
+    await m.tap(visible(page.locator('.rv-agenda form[action="/panel/plan/review/approve"] button[type="submit"], .rv-list form[action="/panel/plan/review/approve"] button[type="submit"]')).first(), '«اعتمد» على البند الأوّل')
     // ‏ولا «ثبّت الخطّة» بعدها (D-327): الاعتمادُ نفسُه يجدول ويحفظ الإصدار
     await page.waitForURL(/\/panel\/plan\/review/)
     const versions = q<{ n: number }>(stack, 'SELECT COUNT(*) AS n FROM plan_versions WHERE plan_id = ? AND version = 1', r13Plan)?.n ?? 0
@@ -905,7 +914,7 @@ const R14: Journey = {
     m.mark('saved')
     const row = q<{ id: string; text: string; model: string }>(stack, "SELECT id, text, model FROM posts WHERE model = 'owner' AND text = ?", OWN_TEXT)
     if (row === undefined) return { success: false, verified: 'لم تُحفظ مسوّدةٌ بالنصّ كما كُتب' }
-    await m.tap(button(draftForm(page, row.id), /^اعتمد/), '«اعتمد» على المسوّدة')
+    await m.tap(button(draftForm(page, row.id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة')
     const after = status(stack, row.id)
     const paid = ledger() - spent
     return {
@@ -1054,7 +1063,7 @@ const O2: Journey = {
     if ((await page.locator('#first-run[data-surface="onboard"]').count()) === 0) return { success: false, verified: 'البدءُ الموجَّه غائب: لا لحظةَ تُنتظر' }
     m.note(`البدء قبل الاعتماد: ${await firstRunText(page)}`)
     const desk = page.locator('#desk li.desk-row').filter({ has: page.locator(`input[name="id"][value="${id}"]`) })
-    await m.tap(button(desk, /^اعتمد/), '«اعتمد · غدًا» في «بانتظار قرارك» على الرئيسيّة', { key: true })
+    await m.tap(button(desk, /^(وافق|اعتمد)/), '«وافق · غدًا» في «بانتظار قرارك» على الرئيسيّة', { key: true })
     const row = status(stack, id)
     const win = page.locator('#first-run .ob-win')
     const said = (await win.count()) === 0 ? '' : ((await win.innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim()
@@ -1144,7 +1153,7 @@ const R15: Journey = {
     m.mark('drafted')
     const fresh = all<{ id: string }>(stack, "SELECT id FROM posts WHERE status = 'draft'").filter((r) => !before.has(r.id))
     if (fresh.length === 0) return { success: false, verified: 'لم تُكتب مسوّدة من الفكرة' }
-    await m.tap(button(draftForm(page, fresh[0]!.id), /^اعتمد/), '«اعتمد» على المسوّدة الأولى')
+    await m.tap(button(draftForm(page, fresh[0]!.id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة الأولى')
     const row = status(stack, fresh[0]!.id)
     const cost = q<{ n: number }>(stack, 'SELECT COUNT(*) AS n FROM cost_ledger')?.n ?? 0
     const home = await page.evaluate(async () => (await fetch('/panel', { credentials: 'same-origin' })).text())
@@ -1175,7 +1184,7 @@ const R17: Journey = {
     const first = visible(page.locator('li.fd-card[data-status="draft"]:has(form[action="/panel/plan/review/approve"])')).first()
     const id = (await first.getAttribute('id') ?? '').replace(/^f-/, '')
     // ‏«اعتمد» صار «اعتمد وجدوِل» واسمُه لقارئ الشاشة يحمل الموعد (D-417)
-    await m.tap(button(first, /^اعتمد وجدوِل/), '«اعتمد وجدوِل» على أوّل بطاقةٍ تنتظر في جدول النشر')
+    await m.tap(button(first, /^وافق/), '«وافق» على أوّل بطاقةٍ تنتظر في جدول النشر')
     await page.waitForURL(/\/panel\/feed/)
     const queued = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE plan_id = ? AND status = 'queued'", r13Plan)?.n ?? 0
     const card = page.locator(`#f-${id}`)

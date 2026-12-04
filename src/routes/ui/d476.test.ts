@@ -55,7 +55,7 @@ describe('D-476 · صفُّ البتّ ومنشوراتٌ جديدة', () => {
   it('«اعتمد» بعرض الصفّ وموعدُه تحته، و«عدّل» و«ارفض» صفٌّ ثانويّ', () => {
     const row = { id: 'w', status: 'draft', platform: 'linkedin', accountName: null, text: 'نصّ', createdAt: '2026-10-15 09:00:00', scheduledAt: null } as unknown as DraftRow
     const h = deskQueue([row], NOW, [{ id: 'a1', platform: 'linkedin', label: 'عمر · LinkedIn' }], [])
-    expect(h).toMatch(/<form class="desk-decide"[\s\S]*?class="btn btn-primary"[^>]*aria-describedby="at-w"><span>اعتمد<\/span><\/button>\s*<small class="desk-at" id="at-w">غدًا/)
+    expect(h).toMatch(/<form class="desk-decide"[\s\S]*?class="btn btn-primary"[^>]*aria-describedby="at-w"><span>وافق<\/span><\/button>\s*<small class="desk-at" id="at-w">غدًا/)
     const more = h.slice(h.indexOf('class="desk-more"'))
     expect(more).toContain('عدّل')
     expect(more).toContain('value="reject"')

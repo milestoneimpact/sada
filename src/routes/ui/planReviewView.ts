@@ -163,7 +163,7 @@ function card(c: ReviewCard, m: ReviewModel, zone: string | null, view: ReviewVi
     }))
   const approve = c.post === null || (status !== 'draft' && status !== 'approved' && status !== 'edited')
     ? html``
-    : html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}"><input type="hidden" name="back" value="feed">${raw(button({ label: status === 'draft' ? 'اعتمد' : 'جدوِل', variant: 'primary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>`
+    : html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}"><input type="hidden" name="back" value="feed">${raw(button({ label: status === 'draft' ? 'وافق' : 'جدوِل', variant: 'primary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>`
   // ‏**الفحصُ نفسُه الذي يردّ الاعتماد** (D-436): مسوّدةٌ نصُّها أقصرُ من منشورٍ تُبرَز قبل «اعتمد المحدّد» لا بعده
   const short = c.post !== null && waits(c) ? textProblem(c.item.platform, c.post.text) : null
   const undo = c.post === null || status !== 'queued'
@@ -449,7 +449,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   // ‏زرٌّ واحدٌ في الذيل (D-387): «اعتمد الأسبوع» يعتمد ويجدول في المواعيد، ويعود إلى جدول النشر (`back=feed`). وكان بجواره
   // ‏«اعتمد الخطّة كاملة» ثانيًا؛ فصار في رأس جدول النشر «اعتمد كلّ ما ينتظر» وحدَه
   const approveWeek = weekDrafts.length === 0 ? html`` : html`<form class="inline" method="POST" action="/panel/plan/review/bulk" data-busy="جار الاعتماد…" data-away
-      data-confirm="${'اعتمد ' + counted(weekDrafts.length, NOUNS.post, 'acc') + ' وجدوِلها في مواعيدها؟ تُنشر بعدها وحدَها.'}">
+      data-confirm="${'وافق على ' + counted(weekDrafts.length, NOUNS.post, 'acc') + ' وجدوِلها في مواعيدها؟ تُنشر بعدها وحدَها.'}">
       <input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="back" value="feed">
       ${weekDrafts.map((c) => html`<input type="hidden" name="sel" value="${String(c.index)}|${c.key}|${c.post?.id ?? ''}">`)}
       ${raw(button({ label: 'اعتمد ' + scope + ' (' + AR(weekDrafts.length) + ')', variant: 'primary', type: 'submit', name: 'do', value: 'approve', icon: ICON.check }))}</form>`
@@ -538,8 +538,11 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     <section class="${cardClass()} rv-panel" aria-label="التقويم">${calendar(m, dayHref, undefined, view.now)}</section>
     <div class="${cardClass()} rv-panel">${agenda}</div>
     </div>
-    <h2 class="rv-dh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
+    ${oneDay === null ? html`` : html`<p class="hint mt-4"><a class="tap" href="?w=all${keep}${calQ}">اعرض كلّ الأيّام</a></p>`}
+    ${/* ‏D-509: القائمةُ الكاملةُ مطويّةٌ — العمودُ الجانبيُّ يعرض اليومَ، فلا تُعاد المنشوراتُ مرّتين */''}
+    <details class="fold mt-4" id="rv-all"${oneDay === null ? '' : ' open'}><summary><span>كلُّ المنشورات قائمةً</span></summary>
     ${table}
+    </details>
     <details class="fold mt-4" id="rv-more"><summary><span>تعديل عدّة منشورات معًا</span></summary>
     ${weekTabs(m, shown, keep + calQ)}
     ${gapsBar(m)}

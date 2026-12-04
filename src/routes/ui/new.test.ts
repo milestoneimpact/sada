@@ -30,7 +30,7 @@ describe('جدول النشر: اعتمادٌ بلا ضياع', () => {
     const b = html.slice(html.indexOf('id="f-' + B + '"'))
     expect(a).toContain('name="next" value="' + B + '"')
     expect(b).toContain('name="next" value="' + B + '"')
-    expect(a).toContain('اعتمد وجدوِل')
+    expect(a).toContain('وافق')
     expect(a).toMatch(/title="يُنشر [^"]+ · [^"]+"/)
     expect(a).toContain('data-busy="يُعتمَد…"')
     expect(b).not.toContain('title="يُنشر')

@@ -65,7 +65,7 @@ describe('لوحةُ المراجعة', () => {
     const day = planReviewScreen(model([long, long]), null, { filter: { day: '2026-11-10' } })
     expect(day).toContain('id="c-0"')
     expect(day).not.toContain('id="c-1"')
-    expect(day).toContain('اعرض الكلّ')
+    expect(day).toContain('اعرض كلّ الأيّام')
   })
 
   it('رابطُ العميل في حقلٍ للقراءة وحدها مع «انسخ الرابط» و«شارك»', () => {
