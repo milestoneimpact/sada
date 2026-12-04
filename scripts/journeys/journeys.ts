@@ -371,7 +371,7 @@ const R2: Journey = {
     const fresh = all<{ id: string; status: string }>(stack, "SELECT id, status FROM posts WHERE status = 'draft'").filter((r) => !before.has(r.id))
     if (fresh.length === 0) return { success: false, verified: 'لم تُكتب مسوّدة' }
     const id = fresh[0]!.id
-    await m.tap(button(draftForm(page, id), /^اعتمد/), '«اعتمد» على المسوّدة الجديدة')
+    await m.tap(button(draftForm(page, id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة الجديدة')
     const row = status(stack, id)
     crlf(m, stack, id)
     const cost = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM cost_ledger WHERE operation LIKE 'draft:linkedin:%' AND at >= datetime('now', '-5 minutes')")?.n ?? 0
@@ -914,7 +914,7 @@ const R14: Journey = {
     m.mark('saved')
     const row = q<{ id: string; text: string; model: string }>(stack, "SELECT id, text, model FROM posts WHERE model = 'owner' AND text = ?", OWN_TEXT)
     if (row === undefined) return { success: false, verified: 'لم تُحفظ مسوّدةٌ بالنصّ كما كُتب' }
-    await m.tap(button(draftForm(page, row.id), /^اعتمد/), '«اعتمد» على المسوّدة')
+    await m.tap(button(draftForm(page, row.id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة')
     const after = status(stack, row.id)
     const paid = ledger() - spent
     return {
@@ -1153,7 +1153,7 @@ const R15: Journey = {
     m.mark('drafted')
     const fresh = all<{ id: string }>(stack, "SELECT id FROM posts WHERE status = 'draft'").filter((r) => !before.has(r.id))
     if (fresh.length === 0) return { success: false, verified: 'لم تُكتب مسوّدة من الفكرة' }
-    await m.tap(button(draftForm(page, fresh[0]!.id), /^اعتمد/), '«اعتمد» على المسوّدة الأولى')
+    await m.tap(button(draftForm(page, fresh[0]!.id), /^(وافق|اعتمد)/), '«وافق» على المسوّدة الأولى')
     const row = status(stack, fresh[0]!.id)
     const cost = q<{ n: number }>(stack, 'SELECT COUNT(*) AS n FROM cost_ledger')?.n ?? 0
     const home = await page.evaluate(async () => (await fetch('/panel', { credentials: 'same-origin' })).text())
