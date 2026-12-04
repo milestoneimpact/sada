@@ -481,7 +481,8 @@ plan.post('/panel/plan/approve-all', async (c) => {
   // ‏ومن جدول النشر إليه (D-386)
   if (gate.form.get('back') === 'feed') return feedNext(gate.form, '')
   // ‏ومن المراجعة إلى جدول النشر حين لا فشل (D-388: لا «متابعة»)، وإلى المراجعة حين تعثّر شيء
-  return c.redirect(gate.form.get('back') === 'review' ? (done.failed.length === 0 ? '/panel/feed' : '/panel/plan/review') : '/panel/client', 303)
+  // ‏D-507: بعد الموافقة الناجحة إلى جدول النشر دائمًا؛ وحين تعثّر شيءٌ إلى المراجعة
+  return c.redirect(done.failed.length === 0 ? '/panel/feed' : '/panel/plan/review', 303)
 })
 
 /**
@@ -505,9 +506,9 @@ plan.post('/panel/plan/schedule', async (c) => {
   await record(c.env.DB, { actor: 'panel', action: 'plan.schedule', target: plan.id, detail: `${done.scheduled} جُدول · ${done.skipped.length} لم يُجدوَل` }, c.req.raw)
   const first = done.skipped[0]
   await setFlash(c.env, c.req.raw, done.skipped.length === 0
-    ? { kind: 'ok', text: `جُدول ${done.scheduled} — كلٌّ في يوم بنده وأرجح ساعات منصّته. شكرًا.` }
+    ? { kind: 'ok', text: `جُدول ${done.scheduled}. ${CALM}` }
     : { kind: done.scheduled > 0 ? 'warn' : 'bad', text: `جُدول ${done.scheduled}، وبقي ${done.skipped.length}: ${first?.reason ?? ''}` })
-  return c.redirect('/panel/client', 303)
+  return c.redirect(done.skipped.length === 0 ? '/panel/feed' : '/panel/plan/review', 303)
 })
 
 /** إضافةُ بندٍ إلى الخطّة (D-264) — والتحقّقُ كلُّه في `addPlanItem`. */
@@ -731,11 +732,14 @@ async function settleNow(env: Env, org: string, plan: NonNullable<Awaited<Return
 }
 
 /** جملةُ ما جُدول بعد الاعتماد — وما تعذّر بسببه الأوّل. */
+/** ‏D-507: بعد الموافقة جملةٌ تجيب «وماذا الآن؟». */
+const CALM = 'ستُنشر وحدها في مواعيدها، ولا شيء مطلوب منك الآن.'
+
 function saySettled(settled: PlanSchedule | 'paused'): string {
   if (settled === 'paused') return 'وصدى موقوفٌ مؤقّتًا، فلا يُجدوَل شيءٌ حتّى يُرفع الإيقاف.'
   const first = settled.skipped[0]
   return (settled.scheduled === 0 ? 'ولم يُجدوَل شيء' : settled.scheduled === 1 ? 'وجُدول منشورٌ في موعده' : 'وجُدول ' + String(settled.scheduled) + ' في مواعيدها') +
-    (first === undefined ? '.' : '، وتعذّر ' + String(settled.skipped.length) + ': ' + first.reason + '.')
+    (first === undefined ? '.' + (settled.scheduled > 0 ? ' ' + CALM : '') : '، وتعذّر ' + String(settled.skipped.length) + ': ' + first.reason + '.')
 }
 
 plan.get('/panel/plan/review', async (c) => {

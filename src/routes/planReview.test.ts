@@ -618,8 +618,8 @@ describe('«خطّةُ الشهر» في الرئيسيّة (D-289)', () => {
     const { cookie } = await session()
     const html = await (await app.request('/panel', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('class="card home-plan"')
-    expect(html).toContain('مسوّدة · الإصدار 1')
-    expect(html).toContain('<b>1</b> من 3 معتمَدة')
+    expect(html).toContain('<span class="st idle">لم تُراجَع بعد</span>')
+    expect(html).toContain('<b>1</b> من 3 وافقتَ عليها')
     expect(html).not.toContain('خطّة منتهية')
     expect(html).toContain('href="/panel/plan/review">تابع الكتابة</a>')
     expect(html).toContain('class="hp-next"')
@@ -628,8 +628,7 @@ describe('«خطّةُ الشهر» في الرئيسيّة (D-289)', () => {
     db.raw.exec("UPDATE plans SET status = 'superseded'")
     const none = await (await app.request('/panel', { headers: { Cookie: cookie } }, env)).text()
     // ‏بابٌ واحد (D-387)
-    expect(none).toContain('href="/panel/new">منشورات جديدة</a>')
-    expect(none).not.toContain('ابنِ خطّة')
+    expect(none).toMatch(/href="\/panel\/new"[^>]*>(<[^>]+>)*ابنِ خطّة الشهر/)
   })
 
   it('إذنٌ انتهى: الشريطُ يقوله، والرئيسيّةُ زرٌّ صغيرٌ بجانب التحيّة لا بطاقةٌ حمراء', async () => {
