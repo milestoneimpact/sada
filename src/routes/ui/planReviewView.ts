@@ -290,7 +290,7 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
     if (board === undefined) {
       // ‏والاسمُ ممّا يُرى (WCAG 2.5.3): رقمُ اليوم والعددُ نصٌّ ظاهر، وما يشرحهما نصٌّ لقارئ الشاشة بينهما — لا `aria-label` يحجبهما
       cells.push(html`<a class="rv-cd is-on${open > 0 ? ' is-wait' : ''}" href="${hrefOf(day)}"${raw(cur(day))}><b>${dayLabel(day, 'short')}</b>
-      <span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="rv-pfc rv-pf" data-pf="${p}">${raw(LOGOS[p] ?? '')}<i>${AR(cards.filter((c) => c.item.platform === p).length)}</i></span>`)}</span>${said}</a>`)
+      ${cards.some((c) => c.mediaId !== null) ? html`<span class="rv-cth" aria-hidden="true">${cards.filter((c) => c.mediaId !== null).slice(0, 2).map((c) => html`<img src="/panel/media/${encodeURIComponent(c.mediaId ?? '')}?w=96" alt="" width="40" height="40" loading="lazy">`)}</span>` : html``}<span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="rv-pfc rv-pf" data-pf="${p}">${raw(LOGOS[p] ?? '')}<i>${AR(cards.filter((c) => c.item.platform === p).length)}</i></span>`)}</span>${said}</a>`)
       continue
     }
     /*
@@ -387,7 +387,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   // ‏**«غير مثبَّت» شريطٌ يُفعل به** (D-447): الشارةُ كانت تقول الحالَ ولا تدلّ على ما بعده، فصارت سطرَ `.notice` فيه «قارن»
   // ‏إلى الإصدارات المحفوظة (D-448: الطيّةُ مفتوحةٌ ما دام غيرَ مثبَّت، فالرابطُ لا يقع على ملخّصٍ مغلق). ولا زرَّ تثبيتٍ هنا: الاعتمادُ يجدول (D-327) و«ثبّت» خرج من هذه الشاشة عمدًا
   const unpinned = m.lockedAt === null && m.versions.length > 0
-    ? html`<p class="notice">الإصدار ${AR(m.version)} عُدّل ولم يُثبَّت. <a href="#rv-versions">الإصدارات</a></p>`
+    ? html`<p class="hint m-0 rv-ver">الإصدار ${AR(m.version)} عُدّل ولم يُثبَّت · <a href="#rv-versions">الإصدارات</a></p>`
     : html``
   // ‏بلا لصيقةٍ فوق العنوان (§8 «رأسٌ واحد بلا روابط رجوع»): «المنشورات» فوق «خطّةُ النشر» كانت فتاتَ خبزٍ في ثوبٍ آخر، والموضعُ في الرافدة
   const head = pageHead('', 'خطّةُ النشر', span + ' · ' + dayLabel(m.plan.week) + ' – ' + dayLabel(end))
@@ -513,12 +513,14 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const sorted = [...m.cards].sort((a, b) => (a.item.day + a.item.time).localeCompare(b.item.day + b.item.time))
   const agendaDay = oneDay ?? (busyDays.has(todayK) ? todayK : (sorted.find((c) => c.post === null || waits(c)) ?? sorted.find((c) => c.item.day >= todayK) ?? sorted[0])?.item.day ?? null)
   const dayCards = agendaDay === null ? [] : sorted.filter((c) => c.item.day === agendaDay).filter(kept)
+  const okForm = (c: ReviewCard): Html => c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'وافق', variant: 'primary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``
   const agendaCard = (c: ReviewCard): Html => {
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
     // ‏ux-plan: سطرٌ واحدٌ بأوّل الكلمات و«افتح» — المعاينةُ الكاملةُ في اللوح وحدَه
     return html`<article class="${cardClass()} rv-ag" data-pf="${c.item.platform}">
       <header class="rv-h"><span class="rv-pfc rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${platformLabel(c.item.platform as never)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
-      <div class="row gap-2"><span class="rv-ag-t">${firstWords(c.post === null ? c.item.angle : c.post.text)}</span><span class="grow"></span>${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
+      <div class="rv-ag-b">${c.mediaId === null ? html`<span class="rv-ag-img" data-pf="${c.item.platform}" aria-hidden="true"></span>` : html`<img class="rv-ag-img" src="/panel/media/${encodeURIComponent(c.mediaId)}?w=256" alt="" width="96" height="96" loading="lazy">`}<p class="rv-ag-t m-0">${(c.post === null ? c.item.angle : c.post.text).replace(/\s+/g, ' ').trim().slice(0, 180)}</p></div>
+      <div class="row gap-2">${okForm(c)}${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
     </article>`
   }
   const agenda = html`<section class="rv-agenda" id="rv-agenda" aria-labelledby="rv-ag-h"><h2 class="rv-dh" id="rv-ag-h">${agendaDay === null ? 'لا منشورَ بعد' : dayLabel(agendaDay)}</h2>
@@ -530,14 +532,12 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     <span class="rv-ring" style="--p:${String(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}%" aria-hidden="true"><b class="num">${AR(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}٪</b></span>
     <div class="rv-hero-b"><div class="row gap-2 rv-status"><p class="rv-lead m-0" id="rv-hero-h"><b>${waiting === 0 ? 'لا شيءَ ينتظر موافقتك' : AR(waiting) + ' ينتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
     <p class="hint m-0">${waiting === 0 ? 'كلُّ منشوراتك تُنشر وحدها في مواعيدها.' : 'وافق عليها، ثمّ تُنشر وحدها في مواعيدها.'}</p>
-    ${tiles}</div></section>
-    ${progress}
-    ${unpinned}
+    ${tiles}${live !== '' || failed.length > 0 ? progress : html``}${unpinned}</div></section>
     ${pfNav}
-    ${oneDay === null ? calendar(m, dayHref, undefined, view.now) : html`<div class="rv-split">
-    ${calendar(m, dayHref, undefined, view.now)}
-    ${agenda}
-    </div>`}
+    <div class="rv-split">
+    <section class="${cardClass()} rv-panel" aria-label="التقويم">${calendar(m, dayHref, undefined, view.now)}</section>
+    <div class="${cardClass()} rv-panel">${agenda}</div>
+    </div>
     <h2 class="rv-dh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
     ${table}
     <details class="fold mt-4" id="rv-more"><summary><span>تعديل عدّة منشورات معًا</span></summary>

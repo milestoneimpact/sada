@@ -277,7 +277,7 @@ describe('بندٌ بمعرّفه، ولكلّ منصّةٍ صورتُها (D-32
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('id="rv-root"')
     // ‏ux-plan: المنشوراتُ تُعرض مرّةً — الجدولُ يفتح كلُّ صفٍّ فيه لوحَه، وعمودُ اليوم لا يظهر إلّا بـ`?d=`
-    expect(html).not.toContain('id="rv-agenda"')
+    expect(html).toContain('id="rv-agenda"') // D-508: منشوراتُ اليوم بجانب التقويم دائمًا
     expect(html).toMatch(/rv-list[^]*?data-sheet="0"/)
     expect(html).toContain('<dialog class="rv-sheet" id="rv-sheet"')
     const card = await app.request('/panel/plan/review/card?i=1&w=1', { headers: { Cookie: cookie } }, env)
