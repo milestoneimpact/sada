@@ -336,5 +336,9 @@ export const TOUCH = `/* ══════════════════�
   .row > *:not(button):not(.btn),.field{min-width:0}
   /* ‏وشريطُ الخطّ الزمنيّ على اللوح اللمسيّ (‏768–1023 فوق «md» منذ D-381) هدفُ لمسٍ ‏44px كالهاتف */
   .gt-tier{height:2.75rem} .gt-bar{min-inline-size:2.75rem}
+  /* ‏ux-mobile: روابطُ الأشهر ورقمُ اليوم و«+N» قِيست ‏30 و‏24 و‏13px؛ ترتفع إلى هدف اللمس */
+  span.row > a.tap[href^="/panel/plan/month"],.cal-cell > a.tap,.cal-more{display:inline-flex; align-items:center;
+    justify-content:center; min-height:var(--tap)}
+  input[type=checkbox]{width:var(--s-6); height:var(--s-6)}
 }
 `
