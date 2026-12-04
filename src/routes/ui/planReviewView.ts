@@ -530,7 +530,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
     <div id="rv-root" data-live="${live}" data-plan="${m.plan.id}" data-w="${w}" data-view="list">
     <section class="${cardClass()} rv-hero" aria-labelledby="rv-hero-h">
     <span class="rv-ring" style="--p:${String(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}%" aria-hidden="true"><b class="num">${AR(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}٪</b></span>
-    <div class="rv-hero-b"><div class="row gap-2 rv-status"><p class="rv-lead m-0" id="rv-hero-h"><b>${waiting === 0 ? 'لا شيءَ ينتظر موافقتك' : AR(waiting) + ' ينتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
+    <div class="rv-hero-b"><div class="row gap-2 rv-status"><p class="rv-lead m-0" id="rv-hero-h"><b>${waiting === 0 ? 'كلُّ شيءٍ جاهز' : 'منشوراتٌ تنتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
     <p class="hint m-0">${waiting === 0 ? 'كلُّ منشوراتك تُنشر وحدها في مواعيدها.' : 'وافق عليها، ثمّ تُنشر وحدها في مواعيدها.'}</p>
     ${tiles}${live !== '' || failed.length > 0 ? progress : html``}${unpinned}</div></section>
     ${pfNav}

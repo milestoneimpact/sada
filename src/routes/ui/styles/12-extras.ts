@@ -1121,4 +1121,16 @@ details.card .nt-list{margin-top:var(--s-4)}
 .rv-ag .rv-ag-t{white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; color:var(--ink)}
 .rv-ver{margin-top:var(--s-1)}
 .rv-hero .rv-progress{margin:0}
+@media (prefers-reduced-motion:no-preference){
+  .rv-ag,.rv-panel .rv-cd.is-on{transition:transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease)}
+  .rv-ag{animation:rv-in var(--dur-3) var(--ease) both}
+  .rv-ag:nth-child(3){animation-delay:var(--dur-1)}
+  .rv-ag:nth-child(4){animation-delay:var(--dur-2)}
+  .rv-ring{animation:rv-in var(--dur-3) var(--ease) both}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .rv-ag:hover,.rv-panel .rv-cd.is-on:hover{transform:translateY(calc(-1 * var(--stroke) * 2)); box-shadow:var(--sh-2)}
+}
+@keyframes rv-in{from{opacity:0; transform:translateY(var(--s-2))}}
+.rv-panel .rv-cd.is-on > span:last-child{position:absolute; width:var(--stroke); height:var(--stroke); overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 `

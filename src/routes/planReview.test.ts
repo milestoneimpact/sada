@@ -47,7 +47,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     const { cookie } = await session()
     const html = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('نصُّ المنشور الأوّل')
-    expect(html).toContain('ينتظر موافقتك</b>')
+    expect(html).toContain('تنتظر موافقتك</b>')
     // ‏ux-plan: لا شارةَ «مسوّدة · الإصدار» في الرأس — مصطلحٌ لم يفهمه المالك
     expect(html).not.toContain('مسوّدة · الإصدار 1')
     // ‏بندٌ لم يُكتب، وواحدٌ ينتظر، واثنان بلا صورة، وموعدان مكرَّران لـ LinkedIn
