@@ -429,7 +429,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const rows = visible.map((c) => {
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
     const text = c.post === null ? c.item.angle : c.post.text.replace(/\s+/g, ' ').trim()
-    return html`<tr><td><span class="ago">${dayLabel(c.item.day, 'short')}</span> <bdi dir="ltr" class="mono">${c.item.time}</bdi></td>
+    return html`<tr><td><span>${dayLabel(c.item.day, 'short')}</span> <bdi dir="ltr" class="mono">${c.item.time}</bdi></td>
       <td><span class="pf-logo rv-pf rv-dot" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span> ${platformLabel(c.item.platform as never)}</td><td><span class="st ${st.tone}">${st.text}</span></td>
       <td><a class="rv-row" href="#c-${String(c.index)}" data-sheet="${String(c.index)}">${c.mediaId === null ? html`` : html`<img class="rv-th" src="/panel/media/${encodeURIComponent(c.mediaId)}?w=128" alt="" width="48" height="48" loading="lazy">`}<span class="rv-row-t">${text.length > 160 ? text.slice(0, 160) + '…' : text}</span></a></td>
       <td>${c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'وافق', variant: 'secondary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``}</td></tr>`

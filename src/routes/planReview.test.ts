@@ -379,7 +379,7 @@ describe('«أضف منشورًا» إلى يومٍ في الخطّة (D-336)', 
     const { cookie } = await session()
     const html = await (await app.request('/panel/plan/review?w=all', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('<div class="scroll rv-list"><table>')
-    expect((html.match(/<tr><td><span class="ago">/g) ?? []).length).toBe(3)
+    expect((html.match(/<tr><td><span>/g) ?? []).length).toBe(3)
     expect(html).toMatch(/<a class="rv-row" href="#c-0" data-sheet="0"><span class="rv-row-t">نصُّ المنشور الأوّل/)
     // ‏D-505: القائمةُ ظاهرةٌ دائمًا تحت التقويم، فلا مبدّلَ منظار
     expect(html).not.toContain('rv-vw')

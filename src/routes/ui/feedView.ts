@@ -292,7 +292,7 @@ function approveAll(v: FeedView): Html {
   // ‏كلُّ ما ينتظر من الخطّة الحاليّة: اعتمادُ الخطّة يجدول في مواعيد بنودها (D-327). وما خالطه غيرُه: «اعتمد المحدّد» على الكلّ
   const viaPlan = m.plan !== null && m.plan.awaiting === m.awaitingIds.length
   const label = 'اعتمد كلّ ما ينتظر (' + String(m.awaitingIds.length) + ')'
-  const hint = html`<p class="fd-hint">يُنشر كلٌّ في موعده دون أن تفعل شيئًا</p>`
+  const hint = html`<p class="hint m-0">يُنشر كلٌّ في موعده دون أن تفعل شيئًا</p>`
   return viaPlan
     ? html`<form class="inline" method="POST" action="/panel/plan/approve-all" data-busy="يُعتمَد…">
         <input type="hidden" name="id" value="${m.plan!.id}"><input type="hidden" name="back" value="feed">

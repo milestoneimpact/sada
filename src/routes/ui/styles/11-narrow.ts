@@ -231,8 +231,6 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   /* ‏ومعاينةُ المنصّة في بطاقة الجدول بلا إطارٍ ثانٍ، وصفُّ الأفعال المرسوم (أعجبني/تعليق) يُطوى */
   .draft > .pv{border:0; padding:0}
   .draft .np-bar{display:none}
-  /* ‏وشاراتُ رحلة الشهر صفٌّ واحدٌ يتمرّر بدل سطرين قبل أوّل فعل */
-  span.row:has(> a.tap[href^="/panel/plan/month"]){flex-wrap:nowrap; overflow-x:auto; max-width:100%}
   /* **والجدولُ المحوريُّ مستثنًى** (D-151): أعمدتُه أرقامٌ تُقارَن، وتكديسُها
      يُسقط رؤوسَها؛ فيبقى جدولًا ويتمرّر في .pv-wrap كما صُمّم. */
   table:not(.pv){min-width:0; display:block}

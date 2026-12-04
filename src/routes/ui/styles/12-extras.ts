@@ -563,7 +563,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
    تقويمٌ بسبعة أعمدة، وشريطُ أسابيع، و«ما ينقص» سطرٌ واحد، والبطاقاتُ شبكةٌ تحت رأس يومها،
    وشريطا الجملة والاعتماد ملتصقان (D-327). والسطوحُ من العُدّة (card · card-inset). */
 .rv-cal{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:var(--s-1); margin:var(--s-3) 0 var(--s-4)}
-.rv-wd{font-size:var(--t-caption); line-height:var(--lh-caption); font-weight:600; color:var(--ink-2); text-align:center}
+.rv-wd{font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--ink-2); text-align:center}
 .rv-cd{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--s-0); min-height:var(--tap);
   border-radius:var(--r-control); color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small); text-decoration:none}
 .rv-cd.is-on{background:var(--selected); color:var(--ink); border:var(--bd-soft)}
@@ -1085,7 +1085,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .home-setup .fold > summary h2{display:inline}
 /* ux-plan */
 .rv-lead{font-size:var(--t-h3); line-height:var(--lh-h3)}
-.rv-refresh{font-size:var(--t-caption); color:var(--ink-2)}
+.rv-refresh{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
 .rv-ag-t{flex:1 1 0; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2)}
 .rv-sh-decide{display:flex; flex-wrap:wrap; gap:var(--s-2)}
 .rv-sh-decide form,.rv-sh-decide .btn{flex:1 1 auto}
