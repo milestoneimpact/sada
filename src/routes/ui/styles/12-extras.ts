@@ -1104,10 +1104,11 @@ details.card .nt-list{margin-top:var(--s-4)}
 .rv-hero-b{flex:1; min-width:0; display:grid; gap:var(--s-2)}
 .rv-hero .rv-status{margin-bottom:0}
 .rv-hero .rv-tiles{margin-bottom:0}
+.rv-hero .rv-tiles span{font-size:var(--t-ui); line-height:var(--lh-ui)}
 .rv-ring{flex:none; display:grid; place-items:center; width:var(--s-16); height:var(--s-16); border-radius:50%; background:conic-gradient(var(--accent) 0 var(--p),var(--surface-2) 0)}
 .rv-ring b{display:grid; place-items:center; width:calc(100% - 2 * var(--s-2)); height:calc(100% - 2 * var(--s-2)); border-radius:50%; background:var(--surface)}
-.rv-cd .rv-pf.rv-pfc,.rv-h .rv-pf.rv-pfc{color:var(--pf-fg)}
-.rv-pf.rv-pfc{width:auto; height:auto; min-height:var(--s-5); display:inline-flex; align-items:center; gap:var(--s-0); padding:0 var(--s-1); border-radius:var(--r-inline); color:var(--pf-fg); font-size:var(--t-caption); line-height:var(--lh-caption); font-style:normal}
+.rv-cd .rv-pf.rv-pfc,.rv-h .rv-pf.rv-pfc{color:var(--pf-fg); font-size:var(--t-small); line-height:var(--lh-small)}
+.rv-pf.rv-pfc{width:auto; height:auto; min-height:var(--s-5); display:inline-flex; align-items:center; gap:var(--s-0); padding:0 var(--s-1); border-radius:var(--r-inline); color:var(--pf-fg); font-size:var(--t-small); line-height:var(--lh-small); font-style:normal}
 .rv-pfc i{font-style:normal; font-weight:600}
 .rv-pfc svg{width:var(--icon-xs); height:var(--icon-xs)}
 @media${below('sm')}{.rv-hero{align-items:flex-start; padding:var(--s-4); gap:var(--s-3)} .rv-ring{width:var(--s-12); height:var(--s-12)}}
