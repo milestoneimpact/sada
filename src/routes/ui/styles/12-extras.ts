@@ -1115,11 +1115,13 @@ details.card .nt-list{margin-top:var(--s-4)}
 .rv-panel .rv-cal{margin:0}
 .rv-panel .rv-cd{min-height:var(--s-16); border-radius:var(--r-control)}
 .rv-cth{display:flex; gap:var(--s-0); justify-content:center}
+.rv-panel .rv-dots{flex-wrap:wrap; max-width:100%}
 .rv-cth img{width:var(--s-8); height:var(--s-8); border-radius:var(--r-inline); object-fit:cover}
 .rv-ag-b{display:flex; gap:var(--s-3); align-items:flex-start}
 .rv-ag-img{flex:none; width:var(--s-16); height:var(--s-16); border-radius:var(--r-control); object-fit:cover; background:var(--surface-2)}
 .rv-ag .rv-ag-t{white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; color:var(--ink)}
 .rv-ver{margin-top:var(--s-1)}
+.rv-ver a{display:inline-flex; align-items:center; min-height:var(--tap)}
 .rv-hero .rv-progress{margin:0}
 @media (prefers-reduced-motion:no-preference){
   .rv-ag,.rv-panel .rv-cd.is-on{transition:transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease)}
