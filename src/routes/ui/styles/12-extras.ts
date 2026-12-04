@@ -1095,4 +1095,7 @@ details.card .nt-list{margin-top:var(--s-4)}
 .rv-sh-f form:has(.btn-ghost){flex:0 0 auto}
 .rv-sh-f .btn-ghost{width:auto; color:var(--bad); text-decoration:underline}
 @media${below('sm')}{.rv-cal{display:none}}
+/* ux-feed */
+.fd-card .np-bar,.fd-card .np-head{display:none}
+.fd-card .np-media>img,.fd-card .np-media>video{max-block-size:10rem; object-fit:cover}
 `
