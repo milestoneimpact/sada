@@ -7,6 +7,9 @@
  */
 import { html, raw } from './html'
 import { TASKS_DOC } from '../../lib/owner'
+import { postStatus } from '../../lib/status'
+import { button } from './components/button'
+import { card } from './components/card'
 
 const STATIONS: ReadonlyArray<{ readonly title: string; readonly what: string; readonly href: string; readonly go: string }> = [
   { title: 'العميل', what: 'اسمُه وعلامتُه وصوتُه. تبدّل بين عملائك من قائمة الحساب.', href: '/panel/client', go: 'رحلة العميل' },
@@ -20,7 +23,8 @@ const STATIONS: ReadonlyArray<{ readonly title: string; readonly what: string; r
 
 const QUESTIONS: ReadonlyArray<{ readonly id: string; readonly q: string; readonly a: string }> = [
   { id: 'accounts', q: 'كيف أربط حسابًا؟', a: 'من <a href="/panel/accounts">الحسابات</a>: اضغط «اربط» عند المنصّة، فتفتح صفحتُها وتوافق، ثمّ تعود إلى صدى والحسابُ مربوط. وأوّلَ مرّةٍ لكلّ منصّة يُضبط تطبيقُها في بوّابة مطوّريها: «أكمل الإعداد» يفتح مساعدًا مرقّمًا بأزرار نسخ، تلصق فيه المعرّفَ والسرّ وتضغط «احفظ» ثمّ «اربط». وفي يومك الأوّل تبدأ من «ابدأ مع صدى» أعلى الرئيسيّة. وإن قالت البطاقةُ «منقطعة» أو «تحتاج إعادة ربط» فاضغط «أعد الربط».' },
-  { id: 'states', q: 'ما الفرق بين مسوّدةٍ ومعتمَدةٍ ومجدولة؟', a: 'المسوّدةُ نصٌّ كُتب ولم تقل عنه شيئًا. المعتمَدةُ قلتَ عنها «نعم» ولم يُحدَّد موعدُها. المجدولةُ معتمَدةٌ لها موعد، وتخرج فيه وحدَها.' },
+  // ‏‏والحالاتُ بأسماء الشارات نفسِها من مصدرها (D-340)، فلا يختلف ما يُشرح عمّا يُرى
+  { id: 'states', q: 'ماذا تعني حالات المنشور؟', a: `«${postStatus('draft').label}»: نصٌّ كُتب ولم تقل عنه شيئًا بعد. «${postStatus('approved').label}»: قلتَ «نعم» ولم يُحدَّد وقتُ نشره. «${postStatus('queued').label}»: له موعد، ويخرج فيه وحدَه. «${postStatus('published').label}»: خرج على المنصّة. وإن قالت الشارةُ «${postStatus('failed').label}» فالسببُ على بطاقته.` },
   { id: 'idea', q: 'كيف أكتب منشورًا من فكرة؟', a: 'من «منشور جديد» (في رأس كلّ صفحة، وعلى الهاتف بجانب التحيّة في الرئيسيّة) ثمّ <a href="/panel#idea">من فكرة</a>: اكتب الفكرةَ، واختر الحسابات، واضغط «اكتب المسوّدات». ومن هاتفك: شارك أيَّ رابطٍ أو نصٍّ إلى صدى فتُملأ الفكرةُ به.' },
   { id: 'own', q: 'كيف أكتب منشوري بنفسي، أو سلسلةً على X؟', a: 'من «منشور جديد» ثمّ <a href="/panel#own">بنفسي</a>: اكتب نصَّك واختر LinkedIn أو X واضغط «احفظ مسوّدة». يُحفظ كما كتبته بلا نموذج ولا كلفة، ثمّ تعتمده كأيّ مسوّدة. ولسلسلةٍ على X ضع بين كلّ تغريدتين سطرًا فيه --- وحدها، والعدّادُ يعدّ كلَّ تغريدة. وتُنشَر السلسلةُ تغريدةً تردّ على التي قبلها، من الحساب نفسِه. وإن انقطع جوابُ تغريدةٍ فلا تُعاد وحدها: تقول البطاقةُ أيّها، فتحقّق على X ثمّ اضغط «وجدتُها» برابطها أو «لم أجدها».' },
   { id: 'plan', q: 'كيف أبدأ خطّةً لشهر؟', a: 'من <a href="/panel/plan/new">خطّة جديدة</a>: المدّةُ، ثمّ المصادرُ، ثمّ الحساباتُ، ثمّ «حلّل وابنِ الخطّة». تُكتب الخطّةُ في الخلفيّة وتراجعها وتثبّتها. وإن كانت عندك خطّةٌ في ملفّ فمن «عندي خطّة».' },
@@ -46,7 +50,20 @@ const KEYS: ReadonlyArray<readonly [string, string, string]> = [
   ['?', 'في المنشورات', 'لوحُ الاختصارات في مكانه'],
 ]
 
+// ‏‏ابدأ من هنا: مهمّةُ المالك في أربع خطوات، وما سواها مطويٌّ تحتها
+const START: ReadonlyArray<{ readonly title: string; readonly what: string; readonly href?: string; readonly go?: string }> = [
+  { title: 'ابنِ خطّة شهر أو ارفعها', what: 'صدى يكتب لك خطّة الشهر، أو ترفع خطّتك من ملف.', href: '/panel/plan/new', go: 'خطّة شهر جديدة' },
+  { title: 'راجع المنشورات', what: 'اقرأ ما كُتب، وعدّل ما شئت.', href: '/panel/feed', go: 'جدول النشر' },
+  { title: 'وافق فتُنشر وحدها', what: 'لا يُنشر شيءٌ قبل موافقتك، وبعدها يخرج في موعده دون أن تفعل شيئًا.' },
+  { title: 'انظر ما نُشر', what: 'ما خرج، ونتائجه.', href: '/panel/report', go: 'النتائج' },
+]
+
 export function helpScreen(): string {
+  const start = START.map((s, i) => html`<li>
+      <span class="flow-n" aria-hidden="true">${i + 1}</span>
+      <span class="body"><span class="what"><b>${s.title}</b></span><span class="why">${s.what}</span></span>
+      ${s.href === undefined || s.go === undefined ? '' : raw(button({ label: s.go, href: s.href, size: 'sm' }))}
+    </li>`)
   const stations = STATIONS.map((s, i) => html`<li>
       <span class="flow-n" aria-hidden="true">${i + 1}</span>
       <span class="body"><span class="what"><b>${s.title}</b></span><span class="why">${s.what} <a href="${s.href}">${s.go}</a></span></span>
@@ -57,15 +74,15 @@ export function helpScreen(): string {
     <div class="txt">
       <div class="eyebrow"><span class="ln"></span>دليلُ المالك</div>
       <h1>المساعدة</h1>
-      <p class="lede">كيف يعمل صدى في سبع محطّات، والأسئلةُ الأولى بجوابٍ يأخذك إلى مكانه، واختصاراتُ لوحة المفاتيح. وهذه الصفحةُ في قائمة الحساب على كلّ صفحة.</p>
+      <p class="lede">كيف يعمل صدى في أربع خطوات، ثمّ الأسئلةُ الأولى. وهذه الصفحةُ في قائمة الحساب على كلّ صفحة.</p>
     </div>
   </div>
 
-  <div class="card mb-3" id="stations">
-    <div class="card-head"><h2>سبعُ محطّات</h2></div>
-    <p class="hint">بالترتيب الذي تمشيه مع كلّ عميل. ولا يُنشَر شيءٌ قبل أن تقول «نعم».</p>
-    <ol class="steps wiz nodot">${stations}</ol>
-  </div>
+  ${raw(card({ id: 'start', classes: 'mb-3', title: 'ابدأ من هنا', body: html`<ol class="steps wiz nodot">${start}</ol>
+    <details class="setup" id="stations"><summary>التفصيل الكامل</summary>
+      <p class="hint">سبعُ محطّات بالترتيب الذي تمشيه مع كلّ عميل. ولا يُنشَر شيءٌ قبل أن تقول «نعم».</p>
+      <ol class="steps wiz nodot">${stations}</ol>
+    </details>`.value }))}
 
   <div class="card mb-3" id="questions">
     <div class="card-head"><h2>الأسئلةُ العشر الأولى</h2></div>
@@ -73,13 +90,14 @@ export function helpScreen(): string {
   </div>
 
   <div class="card mb-3" id="keys">
-    <div class="card-head"><h2>اختصاراتُ لوحة المفاتيح</h2></div>
+    <details class="setup"><summary>اختصاراتُ لوحة المفاتيح</summary>
     <p class="hint">تُقاس بموضع المفتاح لا بحرفه، فتعمل بالتخطيط العربيّ كما تعمل بالإنجليزيّ. ولا تعمل وأنت داخل مربّع كتابة أو حوار.
       <b>وتُطفأ</b> إن كانت تعترض قارئَ الشاشة أو الإدخالَ الصوتيّ: من لوح الاختصارات في المنشورات، أو من <a href="/panel/settings#appearance">الإعدادات ← المظهر</a>، ويُحفظ اختيارُك في هذا المتصفّح.</p>
     <div class="scroll"><table>
       <thead><tr><th>المفتاح</th><th>أين</th><th>ماذا يفعل</th></tr></thead>
       <tbody>${keys}</tbody>
     </table></div>
+    </details>
   </div>
 
   <div class="card">

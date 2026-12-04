@@ -390,7 +390,7 @@ describe('اللوح المحوريّ (D-120)', () => {
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const csv = await res.text()
     expect(csv).toContain('LinkedIn')
-    expect(csv).toContain('نُشرت')
+    expect(csv).toContain('نُشر')
     expect(csv).not.toContain('linkedin')
     expect(csv).not.toContain('published')
 
@@ -410,7 +410,7 @@ describe('اللوح المحوريّ (D-120)', () => {
     seed()
     const url = '/panel/analysis?rows=status&cols=none&m=count&days=30'
     const html = await (await app.request(url, withSession(cookie), env)).text()
-    expect(html).toContain('<th scope="row">تنتظر قرارك</th>')
+    expect(html).toContain('<th scope="row">تنتظر موافقتك</th>')
   })
 
   /** **والعنوانُ يحمل العرضَ**: يُنسَخ ويُرسَل ويُحفَظ في المفضّلة. */
