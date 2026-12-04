@@ -152,7 +152,7 @@ describe('مراجعةُ الخطّة (D-286)', () => {
     expect(db.raw.prepare("SELECT status FROM posts WHERE id = 'p1'").get()).toEqual({ status: 'approved' })
     const held = await (await app.request('/panel/plan/review', { headers: { Cookie: cookie } }, env)).text()
     expect(held).toContain('موقوفٌ مؤقّتًا')
-    expect(held).toContain('معتمَدة بلا موعد')
+    expect(held).toContain('وافقتَ عليه ويحتاج موعدًا')
     db.raw.exec("UPDATE settings SET value = 'false' WHERE key = 'paused'")
     await app.request('/panel/plan/review/approve', { method: 'POST', body: form({ _csrf: csrf, id: 'pl1', index: '0', key: keyOf(held, 0), post: 'p1' }), headers: { Cookie: cookie } }, env)
     expect(db.raw.prepare("SELECT status FROM posts WHERE id = 'p1'").get()).toEqual({ status: 'queued' })
