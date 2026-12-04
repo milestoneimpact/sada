@@ -170,7 +170,7 @@ describe('الاعتماد يعرض الموعد (D-218)', () => {
     expect(html).toContain('value="approve-schedule"')
     expect(html).toContain('name="account" value="a1"')
     expect(html).toContain('name="preset" value="tomorrow"')
-    expect(html).toContain('اعتمد · غدًا 9:00 ص')
+    expect(html).toContain('وافق · غدًا 9:00 ص')
     expect(html).not.toContain('اعتمد فقط')
     expect(html).not.toContain('value="approve" data-optimistic')
     expect(html).toContain('<input type="hidden" name="back" value="feed">')
@@ -180,7 +180,7 @@ describe('الاعتماد يعرض الموعد (D-218)', () => {
     expect(section([])).not.toContain('approve-schedule')
     const two = section([{ id: 'a1', platform: 'linkedin', label: 'عمر' }, { id: 'a2', platform: 'linkedin', label: 'الشركة' }])
     expect(two).not.toContain('approve-schedule')
-    expect(two).toContain('value="approve" data-optimistic="اعتُمدت">اعتمد</button>')
+    expect(two).toContain('value="approve" data-optimistic="اعتُمدت">وافق</button>')
   })
 
   it('«ارفض» ظاهرٌ بجانب «اعتمد» في النموذج نفسِه، لا في «أفعال أخرى» (D-267)', () => {

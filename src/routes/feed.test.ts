@@ -68,7 +68,7 @@ describe('جدول النشر (D-386)', () => {
     // ‏بابُ «منشور جديد» واحدٌ في جدول النشر: رأسُه يحمله، فلا يُكرَّر في رأس الصفحة (D-420)
     expect(html.match(/<summary[^>]*>[^]*?منشور جديد/g)?.length ?? 0).toBeLessThanOrEqual(1)
     expect(html).not.toContain('data-tb-new')
-    expect(html).toContain('ينتظر اعتمادك')
+    expect(html).toContain('تنتظر موافقتك')
     // ‏الحالاتُ من مصدرها الواحد (D-340)، والبندُ الذي لم يُكتب «يُكتب الآن»
     for (const s of ['تنتظر موافقتك', 'سيُنشر في موعده', 'نُشر', 'لم يُنشر، يحتاجك', 'يُكتب الآن', 'بندٌ لم يُكتب بعد']) expect(html).toContain(s)
     // ‏ترتيبُ القسمين وخطُّ الآن بينهما
@@ -92,7 +92,7 @@ describe('جدول النشر (D-386)', () => {
     expect(html).toContain('href="/panel/journey/p3">النتائج</a>')
     // ‏وزرٌّ أوّليٌّ واحد في الرأس: كلُّ ما ينتظر من الخطّة فاعتمادُها
     expect(html).toContain('action="/panel/plan/approve-all"')
-    expect(html).toContain('اعتمد كلّ ما ينتظر (1)')
+    expect(html).toContain('وافق على كلّ ما ينتظر (1)')
     // ‏والرافدةُ تعلّم جدول النشر
     expect(html).toContain('href="/panel/feed" data-bar aria-current="page"')
     // ‏وبابُ «منشورات جديدة» ثانويٌّ بجوار الاعتماد (D-387)، و«ورشة الخطّة» رابطٌ صغير
@@ -122,7 +122,7 @@ describe('جدول النشر (D-386)', () => {
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     expect(html).toContain('action="/panel/drafts/approve-many"')
-    expect(html).toContain('اعتمد كلّ ما ينتظر (2)')
+    expect(html).toContain('وافق على كلّ ما ينتظر (2)')
     // ‏ومسوّدةٌ من خارج الخطّة تُعتمَد بقرار المسوّدات وتعود إلى بطاقتها
     const one = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0005-4000-8000-000000000005', do: 'approve', back: 'feed' }), headers: { Cookie: cookie } }, env)
     expect(one.headers.get('Location')).toBe('/panel/feed#f-0a1b2c3d-0005-4000-8000-000000000005')
@@ -152,7 +152,7 @@ describe('جدول النشر (D-386)', () => {
     const { cookie, csrf } = await session()
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     // ‏الزرُّ يقول ما يفعل، وجدولُ النشر يملأ «next» لكلّ بطاقةٍ تنتظر
-    expect(html).toContain('اعتمد وجدوِل')
+    expect(html).toContain('وافق')
     expect(html).toContain('data-busy="يُعتمَد…"')
     expect(html.match(/name="next" value="[0-9a-f-]+"/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
     const one = await app.request('/panel/drafts/decide', { method: 'POST', body: form({ _csrf: csrf, id: '0a1b2c3d-0005-4000-8000-000000000005', do: 'approve', back: 'feed', next: '0a1b2c3d-0001-4000-8000-000000000001' }), headers: { Cookie: cookie } }, env)
@@ -169,7 +169,7 @@ describe('جدول النشر (D-386)', () => {
     expect(html).not.toContain('action="/panel/plan/review/approve"')
     expect(html).not.toContain('action="/panel/plan/approve-all"')
     expect(html).not.toContain('action="/panel/drafts/requeue"')
-    expect(html).not.toContain('اعتمد كلّ ما ينتظر')
+    expect(html).not.toContain('وافق على كلّ ما ينتظر')
     // ‏والبطاقةُ كلُّها رابطٌ إلى شاشتها (D-480)، بلا زرّ «افتح»
     expect(html).toContain('class="fd-who fd-link" href="/panel/plan/post/0a1b2c3d-0001-4000-8000-000000000001"')
     expect(html).not.toMatch(/>\s*افتح\s*</)
@@ -204,13 +204,13 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     const h = head(html)
     // ‏«اعتمد كلّ ما ينتظر» خرج من الرأس إلى ما فوق أوّل بطاقةٍ تنتظر مباشرةً (D-480)، والرأسُ بلا أوّليّ
-    expect(h).not.toContain('اعتمد كلّ ما ينتظر')
+    expect(h).not.toContain('وافق على كلّ ما ينتظر')
     const bulk = html.indexOf('<li class="fd-bulk">')
     const firstAwaiting = html.lastIndexOf('<li', html.indexOf('data-status="draft"'))
     expect(bulk).toBeGreaterThan(-1)
     expect(bulk).toBeLessThan(firstAwaiting)
     expect(html.slice(bulk, firstAwaiting)).not.toContain('class="card')
-    expect(html.slice(bulk, firstAwaiting)).toContain('اعتمد كلّ ما ينتظر')
+    expect(html.slice(bulk, firstAwaiting)).toContain('وافق على كلّ ما ينتظر')
     expect((html.match(/btn-primary/g) ?? []).length).toBeGreaterThan(0)
     expect(h.indexOf('data-feed-new')).toBeLessThan(h.indexOf('data-feed-more'))
     expect(h).toMatch(/<details[^>]*data-feed-new[^>]*>\s*<summary class="btn btn-secondary/)
@@ -226,7 +226,7 @@ describe('رأس جدول النشر بحالاته (D-388)', () => {
     db.raw.exec("UPDATE posts SET status = 'queued', scheduled_at = '2099-01-04 06:00:00', approved_by = 'owner', approved_at = datetime('now') WHERE status = 'draft'")
     const { cookie } = await session()
     let h = head(await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text())
-    expect(h).not.toContain('اعتمد كلّ ما ينتظر')
+    expect(h).not.toContain('وافق على كلّ ما ينتظر')
     expect(h).toMatch(/<details[^>]*data-feed-new[^>]*>\s*<summary class="btn btn-primary/)
     expect((h.match(/btn-primary/g) ?? []).length).toBe(1)
     db.raw.exec("UPDATE plans SET status = 'superseded'")

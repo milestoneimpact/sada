@@ -39,9 +39,9 @@ export interface FeedView {
 
 /** ‏**شرائحُ الحال** بترتيبها (D-446): ما يطلب يدَك أوّلًا، ثمّ ما يجري، ثمّ ما انتهى. */
 export const FEED_FILTERS = [
-  { key: 'awaiting', label: 'ينتظر اعتمادك' },
+  { key: 'awaiting', label: 'تنتظر موافقتك' },
   { key: 'writing', label: 'يُكتب' },
-  { key: 'queued', label: 'مجدول' },
+  { key: 'queued', label: 'سيُنشر في موعده' },
   { key: 'published', label: 'نُشر' },
 ] as const
 /** ‏و`failed` شريحةٌ بلا رقاقة (D-482): تُبلَغ من رقم «فشل» في «كل العملاء»، ولا تزيد صفَّ الرقائق الأربع. */
@@ -131,7 +131,7 @@ function publishAttrs(c: FeedCard, v: FeedView): string {
   const d = parseSqliteUtc(c.at)
   if (d === null) return ''
   const say = 'يُنشر ' + dayLabel(d, v.zone, false) + ' · ' + clock(d, v.zone)
-  return html`title="${say}" aria-label="${'اعتمد وجدوِل: ' + say}"`.value
+  return html`title="${say}" aria-label="${'وافق: ' + say}"`.value
 }
 
 /** ‏الموعدُ نصًّا ظاهرًا في زرّ الاعتماد (الهاتفُ لا يرى `title`): «الأربعاء · 9:00 ص»، أو لا شيء. */
@@ -149,7 +149,7 @@ function action(c: FeedCard, v: FeedView): Html {
   if (c.status === 'draft') {
     if (!mayDo(role, 'approve', 'draft').ok) return html``
     const at = publishWhen(c, v)
-    const approve = { label: at === '' ? 'اعتمد وجدوِل' : 'اعتمد وجدوِل · ' + at, variant: 'primary' as const, size: 'sm' as const, type: 'submit' as const, icon: ICON.check, attrs: publishAttrs(c, v) }
+    const approve = { label: at === '' ? 'وافق' : 'وافق · ' + at, variant: 'primary' as const, size: 'sm' as const, type: 'submit' as const, icon: ICON.check, attrs: publishAttrs(c, v) }
     // ‏مسوّدةُ الخطّة تُعتمَد بمسار المراجعة (D-327: الاعتمادُ يجدول في موعد بندها)، وما سواها بقرار المسوّدات
     return c.planId !== null
       ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="يُعتمَد…">
@@ -291,7 +291,7 @@ function approveAll(v: FeedView): Html {
   if (m.awaitingIds.length === 0 || !mayDo(v.role, 'approve', 'draft').ok) return html``
   // ‏كلُّ ما ينتظر من الخطّة الحاليّة: اعتمادُ الخطّة يجدول في مواعيد بنودها (D-327). وما خالطه غيرُه: «اعتمد المحدّد» على الكلّ
   const viaPlan = m.plan !== null && m.plan.awaiting === m.awaitingIds.length
-  const label = 'اعتمد كلّ ما ينتظر (' + String(m.awaitingIds.length) + ')'
+  const label = 'وافق على كلّ ما ينتظر (' + String(m.awaitingIds.length) + ')'
   const hint = html`<p class="hint m-0">يُنشر كلٌّ في موعده دون أن تفعل شيئًا</p>`
   return viaPlan
     ? html`<form class="inline" method="POST" action="/panel/plan/approve-all" data-busy="يُعتمَد…">

@@ -331,8 +331,8 @@ export function decideForm(d: DraftRow, targets: readonly Target[], media: reado
     ? `<input type="hidden" name="account" value="${escapeHtml(fit[0]!.id)}">
              <input type="hidden" name="preset" value="${APPROVE_AT.kind}">
              <button class="btn btn-primary btn-sm" type="submit" name="do" value="approve-schedule" data-optimistic="اعتُمدت وجُدولت"
-               data-tip="على ${escapeHtml(fit[0]!.label)}">اعتمد · ${escapeHtml(APPROVE_AT.label)}</button>${several ? ` <span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}`
-    : '<button class="btn btn-primary btn-sm" type="submit" name="do" value="approve" data-optimistic="اعتُمدت">اعتمد</button>'}
+               data-tip="على ${escapeHtml(fit[0]!.label)}">وافق · ${escapeHtml(APPROVE_AT.label)}</button>${several ? ` <span class="ago">على <bdi>${escapeHtml(fit[0]!.label)}</bdi></span>` : ''}`
+    : '<button class="btn btn-primary btn-sm" type="submit" name="do" value="approve" data-optimistic="اعتُمدت">وافق</button>'}
              <button class="btn btn-danger btn-sm" type="submit" name="do" value="reject" data-optimistic="رُفضت">ارفض</button></form>`
 }
 
@@ -345,9 +345,9 @@ function decideStack(d: DraftRow, back: 'feed' | 'home', to: Target | null, edit
   const who = to === null ? '' : to.label.replace(/ · [^·]+$/, '')
   const at = 'at-' + d.id
   const ok = to === null
-    ? raw(button({ label: 'اعتمد', variant: 'primary', type: 'submit', name: 'do', value: 'approve', attrs: 'data-optimistic="اعتُمدت"' }))
+    ? raw(button({ label: 'وافق', variant: 'primary', type: 'submit', name: 'do', value: 'approve', attrs: 'data-optimistic="اعتُمدت"' }))
     : html`<input type="hidden" name="account" value="${to.id}"><input type="hidden" name="preset" value="${APPROVE_AT.kind}">${
-      raw(button({ label: 'اعتمد', variant: 'primary', type: 'submit', name: 'do', value: 'approve-schedule',
+      raw(button({ label: 'وافق', variant: 'primary', type: 'submit', name: 'do', value: 'approve-schedule',
         attrs: html`data-optimistic="اعتُمدت وجُدولت" data-tip="على ${who}" aria-describedby="${at}"`.value }))}
       <small class="desk-at" id="${at}">${APPROVE_AT.label}${
         // ‏‏والوجهةُ ظاهرةٌ حين تتعدّد (D-440) — باسم الحساب بلا اسم المنصّة: رأسُ الصفّ يحمله

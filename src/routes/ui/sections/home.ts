@@ -379,11 +379,13 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
   ${/* ‏‏وصندوقٌ فارغٌ تحت البدء لا يُرسم (D-455): «لا شيء ينتظرك» بجوار ثلاث خطواتٍ تنتظر تناقض */''}
   ${(guided && rows === '' && kpis === '' && rest.length === 0 && waiting.tools === '') || (kpis === '' && setup.value !== '') ? '' : box.value}
   ${lead}
-  ${setup.value}
-  ${bare ? '' : stats(f)}
   ${/* ‏وطابورُ القرار بعد الأرقام (§6.1): بطاقةٌ بمنشورين كاملين كانت تدفع الأرقامَ تحت الطيّة، والخطوةُ الأولى في «ما ينتظرك» أصلًا */''}
+  ${bare ? '' : raw(week(f.scheduled ?? [], now, f.zone))}
+  ${/* ‏D-509: ثلاثُ كتلٍ تُرى — الخطوةُ التالية، وما ينتظر، وهذا الأسبوع؛ وما عداها في «المزيد» */''}
+  ${bare && setup.value === '' ? '' : html`<details class="fold mt-4"><summary><span>المزيد: الأرقام والإعداد ورحلة المنشور</span></summary>
+  ${raw(setup.value)}
+  ${bare ? '' : raw(stats(f))}
   ${bare ? '' : html`<div class="home-grid">
-    <div class="home-main">${raw(week(f.scheduled ?? [], now, f.zone))}</div>
     <aside class="home-aside" aria-label="رحلة المنشور">
       <div class="card home-card">
         <div class="card-head"><h2>رحلة المنشور</h2><div class="grow"></div>
@@ -391,7 +393,7 @@ export function homeTop(f: HomeFacts, now: Date, kpis = '', lead = '', entry = '
         <ol class="jsteps">${raw(trip.map((s, i) => leg(s, i, focus)).join(''))}</ol>
       </div>
     </aside>
-  </div>`.value}`
+  </div>`}</details>`.value}`
 }
 
 /**

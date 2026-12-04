@@ -52,7 +52,7 @@ export function planBuildScreen(build: PlanBuild, now: Date): string {
         <progress class="rv-prog" id="pb-prog" max="${String(build.total)}" value="${String(Math.min(build.total, build.done))}" aria-label="أجزاءُ التخطيط المكتملة"></progress>`)}
       ${step('pb-write', writing, 'كتابةُ المنشورات وصورِها', html`تبدأ حين يكتمل التخطيط، وتظهر في شاشة الخطّة واحدًا واحدًا.`)}
     </ol>
-    <p class="hint m-0 mt-3" id="pb-time" role="status">${failed || done ? '' : mins === 0 ? 'بدأ للتوّ. يأخذ التخطيطُ عادةً من نصف دقيقةٍ إلى ثلاث دقائق لكلّ جزء.' : 'منذ ' + AR(mins) + (mins === 1 ? ' دقيقة' : ' دقائق') + '. يأخذ التخطيطُ عادةً من نصف دقيقةٍ إلى ثلاث دقائق لكلّ جزء.'}</p>
+    <p class="hint m-0 mt-3" id="pb-time" role="status">${failed || done ? '' : mins === 0 ? 'بدأ للتوّ. يأخذ التخطيطُ عادةً من نصف دقيقةٍ إلى ثلاث دقائق لكلّ جزء.' : mins > 30 ? 'بدأ ' + (mins < 120 ? 'منذ ' + AR(mins) + ' دقيقة' : mins < 2880 ? 'منذ ' + AR(Math.round(mins / 60)) + ' ساعة' : 'منذ ' + AR(Math.round(mins / 1440)) + ' يومًا') + '، وهذا أطول من المعتاد. اضغط «حدّث الحال»، وإن لم يتقدّم فابدأ خطّةً جديدة.' : 'منذ ' + AR(mins) + (mins === 1 ? ' دقيقة' : ' دقائق') + '. يأخذ التخطيطُ عادةً من نصف دقيقةٍ إلى ثلاث دقائق لكلّ جزء.'}</p>
     ${failed ? html`<p class="m-0 mt-3" role="alert"><b>السبب:</b> ${build.note ?? 'عطلٌ غير متوقّع'}</p>` : html``}
     <div class="row gap-2 mt-4">${failed
       ? html`${raw(button({ label: 'عُد إلى «خطّة جديدة»', variant: 'primary', href: '/panel/plan/new' }))}${/توجيه المهامّ|نموذج/.test(build.note ?? '') ? raw(button({ label: 'اضبط النموذج', variant: 'secondary', href: panelHref('providers') })) : ''}`
@@ -89,6 +89,7 @@ export const PLAN_BUILD_SCRIPT = `(function(){
   // ‏العدّادُ كلَّ ثانية، لا كلَّ دقيقة: المالكُ يرى أنّ شيئًا يجري (D-362)
   function clock(){
     if(!time)return; var s=Math.max(0,Math.floor((Date.now()-started)/1000)), m=Math.floor(s/60);
+    if(m>30)return;
     time.textContent='منذ '+(m===0?s+' ثانية':m+(m===1?' دقيقة و':' دقائق و')+(s%60)+' ثانية')+'. يأخذ التخطيطُ عادةً من نصف دقيقةٍ إلى ثلاث دقائق لكلّ جزء.';
   }
   setInterval(tick,2000); setInterval(clock,1000); tick(); clock();

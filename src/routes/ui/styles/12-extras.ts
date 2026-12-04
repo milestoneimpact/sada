@@ -1094,7 +1094,14 @@ details.card .nt-list{margin-top:var(--s-4)}
 .rv-sh-more[open]{display:flex; flex-direction:column; gap:var(--s-3)}
 .rv-sh-f form:has(.btn-ghost){flex:0 0 auto}
 .rv-sh-f .btn-ghost{width:auto; color:var(--bad); text-decoration:underline}
-@media${below('sm')}{.rv-cal{display:none}}
+@media${below('sm')}{
+  /* ‏D-509: على الجوّال شريطُ أيّامٍ أفقيّ بدل التقويم المخفيّ — الأيّامُ التي فيها منشوراتٌ وحدَها، تُسحب بالإصبع */
+  .rv-panel .rv-cal{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:var(--s-2); scroll-snap-type:x mandatory; padding-bottom:var(--s-1)}
+  .rv-panel .rv-cd.is-on{flex:none; min-width:var(--s-16); min-height:var(--s-16); scroll-snap-align:start}
+  .rv-panel .rv-cth{display:none}
+  /* ‏D-509: البطاقةُ العلويّةُ على الجوّال جملةٌ وزرٌّ — المربّعاتُ الثلاثة تقولها الحلقةُ وشريطُ الأيّام */
+  .rv-hero .rv-tiles{display:none}
+}
 /* ux-feed */
 .fd-card .np-bar,.fd-card .np-head{display:none}
 .fd-card .np-media>img,.fd-card .np-media>video{max-block-size:10rem; object-fit:cover}
