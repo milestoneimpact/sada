@@ -59,8 +59,10 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(html.match(/class="nw-cost m-0"/g)).toHaveLength(2)
     // ‏وبلا سابقةٍ في الدفتر لا رقمَ مخترَع
     expect(main).toContain('تُقدَّر الكلفةُ بعد أوّل منشورٍ يُكتب')
-    // ‏وزرٌّ أوّليٌّ ثالثٌ هو «منشور جديد» في رأس الصفحة (D-419)، والبطاقتان في المحتوى
-    expect(main.match(/btn btn-primary/g)).toHaveLength(2)
+    // ‏وفي المحتوى زرٌّ رئيسيٌّ واحد: «اكتبها لي» الأولى، و«ارفع الملفّ» ثانويّ — فيُعرف من أين يُبدأ
+    const ways = main.slice(main.indexOf('nw-ways'))
+    expect(ways.match(/btn btn-primary/g)).toHaveLength(1)
+    expect(ways.match(/btn btn-secondary/g)).toHaveLength(1)
     expect((await app.request('/panel/new', {}, env)).status).toBe(401)
   })
 
@@ -85,19 +87,20 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(block).toContain('زامن الحزمة')
   })
 
-  it('وبمستودعٍ مربوط بطاقةٌ ثالثةٌ أوّلًا: «تابِع من شهرك السابق»، مجّانيّة، بلغة المالك (D-492)', async () => {
+  it('وبمستودعٍ مربوط: «ابنِ الشهر» بطاقةٌ أولى بالزرّ الرئيسيّ الوحيد، و«تابِع» رابطٌ هادئٌ تحت البطاقات (D-492 · D-502)', async () => {
     const { cookie } = await session()
     await saveSource(db, 'org_owner', { owner: 'o', repo: 'r', branch: 'b', root: '' })
     const html = await (await app.request('/panel/new', { headers: { Cookie: cookie } }, env)).text()
-    // ‏و«ابنِ الشهر كاملًا» (D-502) أوّلًا، مدفوعة، ثمّ «تابِع»
-    expect(html.match(/class="card nw-way"/g)).toHaveLength(4)
+    expect(html.match(/class="card nw-way"/g)).toHaveLength(3)
     const main = html.slice(html.indexOf('</header>'), html.indexOf('</main>'))
-    expect(main.indexOf('id="nw-build-month"')).toBeLessThan(main.indexOf('id="nw-continue"'))
-    expect(main.slice(main.indexOf('id="nw-build-month"'), main.indexOf('id="nw-continue"'))).toContain('data-paid="yes"')
+    expect(main.indexOf('id="nw-build-month"')).toBeLessThan(main.indexOf('id="nw-assistant"'))
+    expect(main.slice(main.indexOf('id="nw-build-month"'), main.indexOf('id="nw-assistant"'))).toContain('data-paid="yes"')
     expect(main).toContain('href="/panel/plan/build"')
-    expect(main.indexOf('id="nw-continue"')).toBeLessThan(main.indexOf('id="nw-assistant"'))
-    expect(main).toContain('<h2 class="nw-t">تابِع من شهرك السابق <span class="st')
-    expect(main.slice(main.indexOf('id="nw-continue"'), main.indexOf('id="nw-assistant"'))).toContain('data-paid="no"')
+    // ‏زرٌّ رئيسيٌّ واحد في الطرق كلّها
+    const ways = main.slice(main.indexOf('nw-ways'))
+    expect(ways.match(/btn-primary/g)).toHaveLength(1)
+    expect(main.indexOf('id="nw-file"')).toBeLessThan(main.indexOf('id="nw-continue"'))
+    expect(main.slice(main.indexOf('id="nw-continue"'))).toContain('data-paid="no"')
     expect(main).toContain('href="/panel/plan/continue"')
     expect(main).toContain('href="/panel/plan/new?way=build"')
     for (const gone of ['/panel/package', 'GitHub', 'نداء']) expect(main).not.toContain(gone)
@@ -123,7 +126,7 @@ describe('«منشورات جديدة» (D-387)', () => {
     expect(review.match(/name="back" value="feed"/g)!.length).toBeGreaterThanOrEqual(2)
     // ‏و«اعتمد المحدّد» يبقى في المراجعة (D-436): ما ردّه الفحصُ يُرى في بطاقته، لا في جدول النشر
     expect(review).toMatch(/id="rv-bulk"[\s\S]*?name="back" value="review"/)
-    expect(review).toContain('اعتمد ما ينتظر (1)')
+    expect(review).toContain('وافق على الكلّ (1)')
     expect(review).toContain('>اعتمد المحدّد</button>')
     expect(review).not.toContain('اعتمد الخطّة كاملة')
     expect(review).not.toContain('اعتمد فقط')

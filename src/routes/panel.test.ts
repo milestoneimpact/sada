@@ -390,7 +390,7 @@ describe('اللوح المحوريّ (D-120)', () => {
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const csv = await res.text()
     expect(csv).toContain('LinkedIn')
-    expect(csv).toContain('نُشرت')
+    expect(csv).toContain('نُشر')
     expect(csv).not.toContain('linkedin')
     expect(csv).not.toContain('published')
 
@@ -410,7 +410,7 @@ describe('اللوح المحوريّ (D-120)', () => {
     seed()
     const url = '/panel/analysis?rows=status&cols=none&m=count&days=30'
     const html = await (await app.request(url, withSession(cookie), env)).text()
-    expect(html).toContain('<th scope="row">تنتظر قرارك</th>')
+    expect(html).toContain('<th scope="row">تنتظر موافقتك</th>')
   })
 
   /** **والعنوانُ يحمل العرضَ**: يُنسَخ ويُرسَل ويُحفَظ في المفضّلة. */
@@ -4333,7 +4333,7 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     expect(html).toContain('فشلت')
     expect(html).not.toContain('ساقطة</span>')
     // ‏والفعلُ إلى صفّ الفشل بسببه وزرّه (ر-8)
-    expect(html).toContain('href="/panel/channels/x?filter=failed#history">أصلح المنشور</a>')
+    expect(html).toContain('href="/panel/channels/x?filter=failed#history"><span>أصلح المنشور</span></a>')
   })
 
   it('وحبّة النظام من النبض: إرسال توقّف منذ أيّام يُقال في الرأس وفي «خطوتك التالية»', async () => {
@@ -4355,7 +4355,7 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     // ‏والبطاقةُ في «النظام» بالإعدادات (D-221)، والمرساةُ تُتبَع إليها
     expect(html).not.toContain('id="machine"')
     expect(await (await app.request('/panel/settings', withSession(await login()), env)).text()).toContain('id="machine"')
-    const next = html.slice(html.indexOf('<li class="todo-next"'), html.indexOf('</li>', html.indexOf('<li class="todo-next"')))
+    const next = html.slice(html.indexOf('<p class="home-next'), html.indexOf('</p>', html.indexOf('<p class="home-next')))
     expect(next).toContain('href="#machine"')
     expect(next).toContain('قبل 3 أيّام')
   })
@@ -4391,7 +4391,7 @@ describe('الرئيسيّة: خطوتُك، ثمّ الرحلة، ثمّ الم
     await recordCost(db, { provider: 'anthropic', operation: 'draft:x', units: 1, unitCost: 6.06 })
     const cookie = await login()
     const html = await (await everyPane((p) => app.request(p, withSession(cookie), env)))
-    const next = html.slice(html.indexOf('<li class="todo-next"'), html.indexOf('</li>', html.indexOf('<li class="todo-next"')))
+    const next = html.slice(html.indexOf('<p class="home-next'), html.indexOf('</p>', html.indexOf('<p class="home-next')))
     expect(next).toContain('href="#c2"')
     expect(next).toContain('⁦6.06$⁩ من ⁦5.00$⁩')
     expect(html).toContain('id="c2"')

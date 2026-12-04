@@ -30,9 +30,9 @@ describe('D-476 · جدولُ النشر', () => {
 
   it('المجدولةُ: لا نموذجَ نقلٍ خارج «أجّل ▾»', () => {
     const li = queued.slice(0, queued.indexOf('</li>'))
-    expect(li).toMatch(/<details class="menu" data-fd-later>/)
+    expect(li).toMatch(/<details class="menu" data-fd-later[^>]*>/)
     expect(li).toContain('أجّل')
-    const outside = li.replace(/<details class="menu" data-fd-later>[\s\S]*?<\/details>/, '')
+    const outside = li.replace(/<details class="menu" data-fd-later[^>]*>[\s\S]*?<\/details>/, '')
     expect(outside).not.toContain('/panel/drafts/reschedule')
     expect(li).toContain('/panel/drafts/reschedule')
   })

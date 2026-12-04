@@ -31,7 +31,7 @@
   },
   "routes/ui/helpView.ts": {
     "buttons": 0,
-    "cards": 4,
+    "cards": 3,
     "inputs": 0
   },
   "routes/ui/insightsView.ts": {
@@ -130,7 +130,7 @@
     "inputs": 0
   },
   "routes/ui/sections/home.ts": {
-    "buttons": 6,
+    "buttons": 4,
     "cards": 6,
     "inputs": 0
   },

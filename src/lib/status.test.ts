@@ -16,7 +16,7 @@ describe('حالُ المنشور مصدرٌ واحد (D-340)', () => {
   it('سبعُ حالاتٍ لكلٍّ نصٌّ ونغمةٌ وعلامة، وما لا يُعرَف محايدٌ باسمه', () => {
     expect(Object.keys(POST_STATUS).sort()).toEqual(['approved', 'draft', 'edited', 'failed', 'published', 'queued', 'rejected'])
     for (const f of Object.values(POST_STATUS)) { expect(f.label.length).toBeGreaterThan(3); expect(f.glyph.length).toBe(1) }
-    expect(postStatus('queued')).toEqual({ label: 'مجدولة', tone: 'ok', glyph: '◔' })
+    expect(postStatus('queued')).toEqual({ label: 'سيُنشر في موعده', tone: 'ok', glyph: '◔' })
     expect(postStatus('archived')).toEqual({ label: 'archived', tone: 'idle', glyph: '○' })
   })
 

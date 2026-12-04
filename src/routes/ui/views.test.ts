@@ -91,7 +91,7 @@ const precedes = (selector: string, a: string, b: string): boolean => {
 
 describe('اللوح المحوريّ يقرأ الأسماء لا المفاتيح', () => {
   it('مفتاح القاعدة له اسم، وما ليس له اسم يُعرَض بحرفه', () => {
-    expect(keyLabel('status', 'published')).toBe('نُشرت')
+    expect(keyLabel('status', 'published')).toBe('نُشر')
     expect(keyLabel('platform', 'linkedin')).toBe('LinkedIn')
     expect(keyLabel('type', 'thread')).toBe('سلسلة')
     expect(keyLabel('status', 'weird')).toBe('weird')
@@ -108,7 +108,7 @@ describe('اللوح المحوريّ يقرأ الأسماء لا المفات�
       table, rows: 'platform', cols: 'status', measure: 'count', sinceDays: 30,
       capped: false, cap: 1500,
     })
-    expect(html).toContain('<th scope="col">نُشرت</th>')
+    expect(html).toContain('<th scope="col">نُشر</th>')
     // ورأسُ صفّ المنصّة رابطٌ إلى شاشتها منذ D-132 — والاسمُ فيه لا المفتاح
     expect(html).toContain('data-tip="شاشة LinkedIn">LinkedIn</a></th>')
     expect(html).not.toMatch(/>published</)
@@ -866,7 +866,7 @@ describe('رأس صفّ الجدول المحوريّ (D-132)', () => {
       table: pivot(facts, { rows: 'status', cols: null, measure: 'count' }),
       rows: 'status', cols: null, measure: 'count', sinceDays: 30, capped: false, cap: 1500,
     })
-    expect(byStatus).toContain('<th scope="row">نُشرت</th>')
+    expect(byStatus).toContain('<th scope="row">نُشر</th>')
     expect(byStatus).not.toContain('/panel/channels/')
   })
 })

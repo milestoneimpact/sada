@@ -134,13 +134,22 @@ function publishAttrs(c: FeedCard, v: FeedView): string {
   return html`title="${say}" aria-label="${'اعتمد وجدوِل: ' + say}"`.value
 }
 
+/** ‏الموعدُ نصًّا ظاهرًا في زرّ الاعتماد (الهاتفُ لا يرى `title`): «الأربعاء · 9:00 ص»، أو لا شيء. */
+function publishWhen(c: FeedCard, v: FeedView): string {
+  if (c.at === null) return ''
+  const d = parseSqliteUtc(c.at)
+  if (d === null) return ''
+  return dayLabel(d, v.zone, false) + ' ' + clock(d, v.zone)
+}
+
 function action(c: FeedCard, v: FeedView): Html {
   const role = v.role
   if (c.kind === 'item') return html``
   const next = html`<input type="hidden" name="next" value="${nextOf(c, v)}">`
   if (c.status === 'draft') {
     if (!mayDo(role, 'approve', 'draft').ok) return html``
-    const approve = { label: 'اعتمد وجدوِل', variant: 'primary' as const, size: 'sm' as const, type: 'submit' as const, icon: ICON.check, attrs: publishAttrs(c, v) }
+    const at = publishWhen(c, v)
+    const approve = { label: at === '' ? 'اعتمد وجدوِل' : 'اعتمد وجدوِل · ' + at, variant: 'primary' as const, size: 'sm' as const, type: 'submit' as const, icon: ICON.check, attrs: publishAttrs(c, v) }
     // ‏مسوّدةُ الخطّة تُعتمَد بمسار المراجعة (D-327: الاعتمادُ يجدول في موعد بندها)، وما سواها بقرار المسوّدات
     return c.planId !== null
       ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="يُعتمَد…">
@@ -190,7 +199,7 @@ function quickMove(id: string): Html {
  * ‏الهاتف. فصارت النماذجُ نفسُها داخل `<details>` يعمل بلا سكربت، ويبقى «افتح» الفعلَ الظاهر.
  */
 function laterMenu(id: string): Html {
-  return raw(menu({ label: 'أجّل', variant: 'quiet', size: 'sm', caret: ICON.chevron, attrs: 'data-fd-later', items: [quickMove(id).value] }))
+  return raw(menu({ label: 'أجّل', variant: 'quiet', size: 'sm', caret: ICON.chevron, attrs: 'data-fd-later title="انقل الموعد إلى يوم آخر"', items: [quickMove(id).value] }))
 }
 
 /**
@@ -231,7 +240,8 @@ function badges(c: FeedCard): Html {
 /** ‏والأعلامُ الثانويّة (التكرار، التعديل، التصحيح) نصٌّ تلميحٌ صغير تحت النصّ لا شاراتٌ (D-480). */
 export function hints(c: FeedCard): string[] {
   const out: string[] = []
-  if (c.warning !== null) out.push(c.warning.label)
+  if (c.warning !== null) out.push(c.warning.label + ' — افتحه لتعديله')
+  if (c.kind === 'post' && c.status === 'failed') out.push('لم يصل المنشور إلى ' + platformLabel(c.platform as never) + '. اضغط «أعد المحاولة» فنحاول مرّة أخرى الآن')
   if (c.edited) out.push(EDITED_MARK)
   if (c.correction !== null && (c.correction.corrected || c.correction.deleted)) out.push('صُحّح')
   return out
@@ -282,13 +292,14 @@ function approveAll(v: FeedView): Html {
   // ‏كلُّ ما ينتظر من الخطّة الحاليّة: اعتمادُ الخطّة يجدول في مواعيد بنودها (D-327). وما خالطه غيرُه: «اعتمد المحدّد» على الكلّ
   const viaPlan = m.plan !== null && m.plan.awaiting === m.awaitingIds.length
   const label = 'اعتمد كلّ ما ينتظر (' + String(m.awaitingIds.length) + ')'
+  const hint = html`<p class="hint m-0">يُنشر كلٌّ في موعده دون أن تفعل شيئًا</p>`
   return viaPlan
     ? html`<form class="inline" method="POST" action="/panel/plan/approve-all" data-busy="يُعتمَد…">
         <input type="hidden" name="id" value="${m.plan!.id}"><input type="hidden" name="back" value="feed">
-        ${raw(button({ label, variant: 'primary', type: 'submit' }))}</form>`
+        ${raw(button({ label, variant: 'primary', type: 'submit' }))}</form>${hint}`
     : html`<form class="inline" method="POST" action="/panel/drafts/approve-many" data-busy="يُعتمَد…">
         ${m.awaitingIds.map((id) => html`<input type="hidden" name="id" value="${id}">`)}<input type="hidden" name="back" value="feed">
-        ${raw(button({ label, variant: 'primary', type: 'submit' }))}</form>`
+        ${raw(button({ label, variant: 'primary', type: 'submit' }))}</form>${hint}`
 }
 
 /**
@@ -300,6 +311,8 @@ function entry(v: FeedView, approve: string): Html {
   const parts: Html[] = []
   const editor = allows(v.role, 'editor')
   if (editor) parts.push(raw(newFeedMenu('data-feed-new', approve === '' ? 'primary' : 'secondary')))
+  // ‏بدايةُ الرحلة ظاهرةٌ لا في «المزيد»: بلا خطّةٍ «ابنِ خطّة الشهر» — ثانويٌّ إن كان «اعتمد كلّ ما ينتظر» أوّليًّا (D-446)
+  if (editor && v.model.plan === null) parts.unshift(raw(button({ label: 'ابنِ خطّة الشهر', variant: 'secondary', size: 'sm', href: '/panel/plan/new' })))
   const more: string[] = []
   if (v.model.plan !== null) {
     more.push(menuItem({ label: 'ورشة الخطّة', note: 'راجع ما كُتب', href: '/panel/plan/review' }))
@@ -342,7 +355,7 @@ export function feedScreen(v: FeedView): string {
   const first = m.upcoming.findIndex((c) => c.kind === 'post' && c.status === 'draft')
   const bulkLi = bulk === '' ? '' : html`<li class="fd-bulk">${raw(bulk)}</li>`.value
   const upcoming = m.upcoming.length === 0
-    ? emptyState({ title: 'لا شيء ينتظر النشر', html: 'اعتمد مسوّدةً أو ابنِ خطّةً فيظهر هنا ما سيُنشر بموعده.', echo: true,
+    ? emptyState({ title: 'لا منشورات قادمة', html: 'ابنِ خطّة الشهر أو ارفع خطّتك لتبدأ.', echo: true,
         action: button({ label: 'منشورات جديدة', size: 'sm', href: '/panel/new' }) })
     : html`<ol class="plain fd-list">${m.upcoming.map((c, i) => html`${i === first ? raw(bulkLi) : ''}${card(c, v)}`)}</ol>`.value
   const past = m.past.length === 0

@@ -12,7 +12,7 @@
 export type StatusTone = 'ok' | 'warn' | 'bad' | 'idle'
 
 export interface StatusFace {
-  /** النصُّ على الشارة — بصيغة «المنشورات» (مؤنّث). */
+  /** النصُّ على الشارة — بلغة المالك: ما يعنيه له لا اسمُ الحال. */
   readonly label: string
   readonly tone: StatusTone
   /** علامةٌ تُقرأ بلا لون (D-198): الحالُ لا تُعرَف باللون وحدَه. */
@@ -20,13 +20,13 @@ export interface StatusFace {
 }
 
 export const POST_STATUS: Readonly<Record<string, StatusFace>> = {
-  draft: { label: 'تنتظر قرارك', tone: 'warn', glyph: '○' },
-  approved: { label: 'معتمَدة بلا موعد', tone: 'warn', glyph: '●' },
-  edited: { label: 'معتمَدة بعد تعديل', tone: 'warn', glyph: '●' },
-  queued: { label: 'مجدولة', tone: 'ok', glyph: '◔' },
-  published: { label: 'نُشرت', tone: 'ok', glyph: '✓' },
-  failed: { label: 'فشل النشر', tone: 'bad', glyph: '▲' },
-  rejected: { label: 'مرفوضة', tone: 'idle', glyph: '✕' },
+  draft: { label: 'تنتظر موافقتك', tone: 'warn', glyph: '○' },
+  approved: { label: 'وافقتَ عليه ويحتاج موعدًا', tone: 'warn', glyph: '●' },
+  edited: { label: 'وافقتَ عليه ويحتاج موعدًا', tone: 'warn', glyph: '●' },
+  queued: { label: 'سيُنشر في موعده', tone: 'ok', glyph: '◔' },
+  published: { label: 'نُشر', tone: 'ok', glyph: '✓' },
+  failed: { label: 'لم يُنشر، يحتاجك', tone: 'bad', glyph: '▲' },
+  rejected: { label: 'استبعدتَه', tone: 'idle', glyph: '✕' },
 }
 
 /** وجهُ الحال — وما لا يُعرَف محايدٌ باسمه لا أحمر: حالٌ جديدةٌ في القاعدة لا تُقرأ عطلًا. */

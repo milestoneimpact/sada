@@ -21,7 +21,7 @@ const now = new Date('2026-11-08T10:00:00Z')
 describe('تقويمُ الخطّة (D-456)', () => {
   it('المصغَّرةُ بشعارها وساعتها وأوائل نصّها وكلمة حالها ظاهرةً', () => {
     const h = calendar(m, undefined, { zone: null, cardHref: () => '#' }, now).value
-    expect(h).toMatch(/data-st="wait"[\s\S]*?<span class="rv-st">تنتظر<\/span><span class="rv-mini-t"[^>]*>نصُّ المنشور الأوّل/)
+    expect(h).toMatch(/data-st="wait"[\s\S]*?<span class="rv-st">بانتظار موافقتك<\/span><span class="rv-mini-t"[^>]*>نصُّ المنشور الأوّل/)
     expect(h).toContain('<span class="rv-st">يُكتب</span>')
   })
   it('اليومُ الفارغُ يحمل «+» إلى «أضف منشورًا» بيومه، والمشغولُ لا', () => {

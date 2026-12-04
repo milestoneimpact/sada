@@ -147,12 +147,12 @@ export const SECTIONS: readonly Section[] = [
    */
   { id: 'overview', label: 'الرئيسيّة', note: 'خطوتُك التالية، واليوم بالأرقام، وما بانتظار قرارك', icon: ICON.overview, group: 'العمل', alias: 'overview home', bar: true },
   // ‏**وجدولُ النشر بعد الرئيسيّة** (D-386) وفي شريط الهاتف (D-387): الاعتمادُ يقع فيه، ومنه الورشةُ والتقويمُ وبابا المنشور (D-388)
-  { id: 'feed', label: 'جدول النشر', note: 'ما سيُنشر وما نُشر في صفحةٍ واحدة — وهنا يقع الاعتماد', icon: ICON.feed, group: 'العمل', alias: 'feed stream timeline تيار سيل جدول نشر', page: '/panel/feed', bar: true },
+  { id: 'feed', label: 'جدول النشر', note: 'هنا توافق على المنشورات، وترى ما سيُنشر وما نُشر', icon: ICON.feed, group: 'العمل', alias: 'feed stream timeline تيار سيل جدول نشر', page: '/panel/feed', bar: true },
   { id: 'results', label: 'النتائج', note: 'هذا الأسبوع، وما أُنفق هذا الشهر، وتحليل مفصّل', icon: ICON.report, group: 'العمل', alias: 'spend cost month انفاق انفقت كلفه تكلفه مصروف results report weekly pivot analysis تقرير اسبوعي جدول محوري تحليل', bar: true, page: '/panel/report' },
   // ‏والمنشوراتُ مطويّة (D-388): لوحُها باقٍ بمسوّداته ومحرّره، يُبلَغ من «المزيد» ومن بطاقات جدول النشر، لا من الرافدة
-  { id: 'posts', label: 'المسوّدات والفيديو', note: 'المسوّدات والكتابة والفيديو', icon: ICON.posts, group: 'العمل', alias: 'posts drafts video منشورات مسودات فيديو', tight: 'مسوّدات', tucked: 'more' },
+  { id: 'posts', label: 'المنشورات والفيديو', note: 'ما كُتب ولم تراجعه بعد، والكتابة، والفيديو', icon: ICON.posts, group: 'العمل', alias: 'posts drafts video منشورات مسودات فيديو', tight: 'منشورات', tucked: 'more' },
   // ‏والخطّةُ ورشةٌ لا وجهة (D-388، بعد D-289): `/panel/plan` يفتح المراجعةَ، و«ورشة الخطّة» رابطُها في رأس جدول النشر
-  { id: 'plan', label: 'الخطّة', note: 'ورشةُ الخطّة: راجعها واعتمدها وعدّلها', icon: ICON.plan, group: 'العمل', alias: 'plan calendar month خطه تقويم شهر اسبوع ورشه', page: '/panel/plan' },
+  { id: 'plan', label: 'الخطّة', note: 'راجع الخطّة ووافق عليها أو عدّلها', icon: ICON.plan, group: 'العمل', alias: 'plan calendar month خطه تقويم شهر اسبوع ورشه', page: '/panel/plan' },
   // ‏والثانيةُ ما يُعدّ له: المكتبةُ ثمّ الحساباتُ ثمّ ما عليك
   { id: 'library', label: 'المكتبة', note: 'ملفّات Drive — ومسحُها وتحليلُها', icon: ICON.sources, group: 'الموارد', alias: 'library sources drive scan مصادر درايف ملفات', page: '/panel/library' },
   // ‏وحزمةُ المحتوى من الإعدادات («المصادر والقواعد») ومن بطاقة «من GitHub» (D-388)، ولوحةُ الأوامر تفهرسها دائمًا
@@ -236,11 +236,33 @@ export function buildCommands(
    * فيديو» و«خطّة من ملفّ» أبوابٌ في آخر «المنشورات»، ومرساةُ اللوح تُنزل إلى
    * رأسه — فكانت ثلاثتُها غائبةً من اللوحة. و`show()` تفتح لوحَ البطاقة ثمّ تنزل إليها.
    */
+  // ‏و«خطّة جديدة» شاشتُها (D-283): كان «ولّد خطّة الأسبوع» ينقل إلى رأس «المنشورات» والنموذجُ في آخرها
+  out.push({
+    label: 'خطّة شهر جديدة', note: 'أسبوع أو أسبوعان أو شهر — على المنصّات المربوطة', group: 'الأفعال',
+    href: '/panel/plan/new', icon: '', alias: 'plan generate new week month خطه جديده اسبوع شهر',
+  })
+  // ‏و«عندي خطّة» شاشتُها (D-287): CSV وExcel وPDF وWord ونصٌّ يُلصق، تُسكَّن في المراجعة
+  out.push({
+    label: 'عندي خطّة في ملف', note: 'ارفع خطّتك بأيّ صيغة أو الصقها — تُسكَّن في المراجعة', group: 'الأفعال',
+    href: '/panel/plan/import', icon: '', alias: 'import plan csv excel sheet pdf word استيراد جدول خطه ملف',
+  })
+  // ‏ومهمّةُ المالك بترتيبها: ابنِ الخطّة أو ارفعها، ثمّ راجع ووافق، ثمّ انظر ما نُشر
+  out.push({
+    label: 'راجع ووافق', note: 'المنشورات التي تنتظر موافقتك — في جدول النشر', group: 'الأفعال',
+    href: '/panel/feed', icon: '', alias: 'review approve feed راجع وافق موافقه',
+  }, {
+    label: 'ما نُشر', note: 'ما خرج ونتائجه — في النتائج', group: 'الأفعال',
+    href: '/panel/report', icon: '', alias: 'published results report منشور نشر نتائج',
+  })
+  out.push({
+    label: 'منشورات جديدة', note: 'اكتبها لي، أو عندي خطّة في ملف', group: 'الأفعال',
+    href: '/panel/new', icon: ICON.add, alias: 'new posts plan منشورات جديده خطه جديده',
+  })
   for (const a of [
     { label: 'اكتب منشورًا من مصدر', note: 'من خلاصة مصدر محلَّل — نداء مدفوع', id: 'posts', anchor: 'write', alias: 'write new post draft جديد كتابه مسوده' },
     { label: 'ارفع فيديو', note: 'مقطعُك إلى YouTube وTikTok وInstagram', id: 'posts', anchor: 'videos', alias: 'upload video clip reel short مقطع رفع' },
     { label: 'امسح Drive', note: 'يقرأ الملفّات الجديدة — والزرّ في المكتبة', id: 'library', anchor: 'sources', alias: 'scan drive درايف مسح' },
-    { label: 'اعتمد مسوّدة', note: 'القرار لك وحدَك — في جدول النشر', id: 'feed', alias: 'approve draft' },
+    { label: 'وافق على منشور', note: 'القرار لك وحدك، في جدول النشر', id: 'feed', alias: 'approve draft اعتمد مسوده موافقه وافق' },
     { label: 'اربط حسابًا جديدًا', note: 'LinkedIn · X · YouTube · TikTok', id: 'accounts', anchor: 'channels', alias: 'connect account oauth ربط حساب' },
     { label: 'بدّل سقف الإنفاق', note: 'الحدّ اليوميّ وعدد التحليلات', id: 'settings', anchor: 'limits', alias: 'budget cap spend ميزانيه انفاق سقف' },
     { label: 'راجع الجلسات', note: 'ما هو مفتوح الآن، وإنهاؤه', id: 'settings', anchor: 'security', alias: 'sessions revoke' },
@@ -256,19 +278,6 @@ export function buildCommands(
       icon: '', alias: a.alias,
     })
   }
-  // ‏و«خطّة جديدة» شاشتُها (D-283): كان «ولّد خطّة الأسبوع» ينقل إلى رأس «المنشورات» والنموذجُ في آخرها
-  out.push({
-    label: 'منشورات جديدة', note: 'اكتبها لي، أو عندي خطّة في ملف', group: 'الأفعال',
-    href: '/panel/new', icon: ICON.add, alias: 'new posts plan منشورات جديده خطه جديده',
-  }, {
-    label: 'خطّة جديدة', note: 'أسبوع أو أسبوعان أو شهر — على المنصّات المربوطة', group: 'الأفعال',
-    href: '/panel/plan/new', icon: '', alias: 'plan generate new week month خطه جديده اسبوع شهر',
-  })
-  // ‏و«عندي خطّة» شاشتُها (D-287): CSV وExcel وPDF وWord ونصٌّ يُلصق، تُسكَّن في المراجعة
-  out.push({
-    label: 'عندي خطّة', note: 'ارفع خطّتك بأيّ صيغة أو الصقها — تُسكَّن في المراجعة', group: 'الأفعال',
-    href: '/panel/plan/import', icon: '', alias: 'import plan csv excel sheet pdf word استيراد جدول خطه ملف',
-  })
   // ‏ورحلةُ العميل (D-257): المحطّاتُ السبع والموجز
   out.push({
     label: 'رحلة العميل', note: 'الموجز والقنوات والخطّة والكلفة في شاشة', group: 'الأفعال',
@@ -287,12 +296,12 @@ export function buildCommands(
     href: '/panel/library#add-source', icon: '', alias: 'add source upload link url file اضف مصدر ارفع ملف رابط',
   },
   {
-    label: 'المساعدة', note: 'كيف يعمل صدى في سبع محطّات، والأسئلةُ الأولى، والاختصارات', group: 'الأفعال',
+    label: 'المساعدة', note: 'كيف يعمل صدى في أربع خطوات، والأسئلةُ الأولى، والاختصارات', group: 'الأفعال',
     href: '/panel/help', icon: '', alias: 'help faq keys shortcuts guide مساعده اسئله اختصارات دليل',
   },
   // ‏وتقويمُ الشهر (D-388) بدل الخطّ الزمنيّ للمحفظة الذي حلّ جدولُ النشر محلَّه: شاراتُ الحمل و«اعتمد الشهر»
   {
-    label: 'تقويم الشهر', note: 'شهرٌ بشارات حمل كلّ يوم، و«اعتمد الشهر» — من رأس جدول النشر', group: 'الأفعال',
+    label: 'تقويم الشهر', note: 'شهرٌ بشارات حمل كلّ يوم، ووافق على الشهر كلّه (زرّ «اعتمد الشهر») — من رأس جدول النشر', group: 'الأفعال',
     href: '/panel/plan/month', icon: '', alias: 'calendar month timeline gantt تقويم شهر خط زمني',
   })
 

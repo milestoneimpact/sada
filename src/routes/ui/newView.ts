@@ -83,7 +83,7 @@ export function newWays(hasPackage: boolean, perPost?: string | null): readonly 
  * ‏‏**بطاقةُ الطريق مختصرة** (D-476): عنوانٌ وسطرٌ واحد وشارةُ الكلفة («مجاني»/«مدفوع») وزرٌّ واحد؛ وما يفعله ومتى يُختار
  * ‏‏وكلفتُه كاملةً في `<details>` «كيف يعمل» بلا سكربت. وروابطُ القوالب أزرارٌ هادئة لا سطرُ روابطَ بنقاط.
  */
-function way(w: Way): Html {
+function way(w: Way, primary: boolean): Html {
   return html`<li class="${cardClass()} nw-way" id="nw-${w.id}">
     <span class="nw-ico" aria-hidden="true">${raw(w.icon)}</span>
     <h2 class="nw-t">${w.title} ${raw(w.paid ? statusBadge('warn', '!', 'مدفوع', 'data-paid="yes"') : statusBadge('ok', '✓', 'مجاني', 'data-paid="no"'))}</h2>
@@ -92,11 +92,16 @@ function way(w: Way): Html {
       <p class="m-0">${w.what}</p>
       <p class="hint m-0">${w.when}</p>
       <p class="nw-cost m-0">${w.cost}</p></details>
-    <div class="row mt-3">${raw(button({ label: w.label, variant: 'primary', size: 'lg', href: w.href }))}</div>
+    <div class="row mt-3">${raw(button({ label: w.label, variant: primary ? 'primary' : 'secondary', size: 'lg', href: w.href }))}</div>
   </li>`
 }
 
 export function newScreen(v: NewView): string {
-  const head = pageHead('', 'منشورات جديدة', 'من أين تأتي المنشورات؟ اختر طريقًا — وبعده المراجعةُ والاعتمادُ في جدول النشر.')
-  return head + html`<ol class="plain nw-ways" aria-label="طرق المنشورات الجديدة">${newWays(v.hasPackage, v.perPost).map(way)}</ol>`.value
+  const head = pageHead('', 'منشورات جديدة', 'اختر طريقًا واحدًا. وقبل أن يُنشر شيءٌ تراجعه وتوافق عليه.')
+  const all = newWays(v.hasPackage, v.perPost)
+  // ‏زرٌّ رئيسيٌّ واحد في الصفحة: للبطاقة الأولى وحدها، و«تابِع» رابطٌ هادئٌ تحت البطاقات لا طريقٌ رابع يتنافس
+  const cards = all.filter((w) => w.id !== 'continue')
+  const cont = all.find((w) => w.id === 'continue')
+  const more = cont === undefined ? '' : html`<p class="m-0 mt-3" id="nw-${cont.id}"><a class="tap" href="${cont.href}">${cont.title}</a> ${raw(statusBadge('ok', '✓', 'مجاني', 'data-paid="no"'))} <span class="hint">${cont.line}</span></p>`.value
+  return head + html`<ol class="plain nw-ways" aria-label="طرق المنشورات الجديدة">${cards.map((w, i) => way(w, i === 0))}</ol>`.value + more
 }

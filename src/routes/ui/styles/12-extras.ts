@@ -563,7 +563,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
    تقويمٌ بسبعة أعمدة، وشريطُ أسابيع، و«ما ينقص» سطرٌ واحد، والبطاقاتُ شبكةٌ تحت رأس يومها،
    وشريطا الجملة والاعتماد ملتصقان (D-327). والسطوحُ من العُدّة (card · card-inset). */
 .rv-cal{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:var(--s-1); margin:var(--s-3) 0 var(--s-4)}
-.rv-wd{font-size:var(--t-caption); line-height:var(--lh-caption); font-weight:600; color:var(--ink-2); text-align:center}
+.rv-wd{font-size:var(--t-small); line-height:var(--lh-small); font-weight:600; color:var(--ink-2); text-align:center}
 .rv-cd{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--s-0); min-height:var(--tap);
   border-radius:var(--r-control); color:var(--ink-2); font-size:var(--t-small); line-height:var(--lh-small); text-decoration:none}
 .rv-cd.is-on{background:var(--selected); color:var(--ink); border:var(--bd-soft)}
@@ -620,7 +620,7 @@ a{transition:color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) 
 .rv-strip{display:flex; flex-direction:column; gap:var(--s-2); margin-bottom:var(--s-4)}
 .rv-split{display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-5); margin-block:var(--s-4)}
 .rv-agenda{display:flex; flex-direction:column; gap:var(--s-3)}
-.rv-ag{display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4)}
+.rv-ag{display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4); box-shadow:var(--sh-2)}
 .rv-row{gap:var(--s-3)}
 .rv-list td:first-child, .rv-list td:nth-child(2){white-space:nowrap}
 .rv-th{flex:none; border-radius:var(--r-inline); object-fit:cover; background:var(--surface)}
@@ -1080,4 +1080,59 @@ details.card .nt-list{margin-top:var(--s-4)}
   body:has(details.fab) .fd{padding-bottom:var(--s-12)}
 }
 @media(forced-colors:active){.fd-card.fd-failed{border-inline-start-color:CanvasText}}
+/* ux-start */
+.home-next{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2); margin-top:var(--s-2)}
+.home-setup .fold > summary h2{display:inline}
+/* ux-plan */
+.rv-lead{font-size:var(--t-h3); line-height:var(--lh-h3)}
+.rv-refresh{font-size:var(--t-small); line-height:var(--lh-small); color:var(--ink-2)}
+.rv-ag-t{flex:1 1 0; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2)}
+.rv-sh-decide{display:flex; flex-wrap:wrap; gap:var(--s-2)}
+.rv-sh-decide form,.rv-sh-decide .btn{flex:1 1 auto}
+.rv-sh-decide form .btn{width:100%; justify-content:center}
+.rv-sh-more > summary{cursor:pointer}
+.rv-sh-more[open]{display:flex; flex-direction:column; gap:var(--s-3)}
+.rv-sh-f form:has(.btn-ghost){flex:0 0 auto}
+.rv-sh-f .btn-ghost{width:auto; color:var(--bad); text-decoration:underline}
+@media${below('sm')}{.rv-cal{display:none}}
+/* ux-feed */
+.fd-card .np-bar,.fd-card .np-head{display:none}
+.fd-card .np-media>img,.fd-card .np-media>video{max-block-size:10rem; object-fit:cover}
+
+/* ‏D-508 فخامةٌ أوضح: بطاقةٌ علويّةٌ بحلقة تقدّم، وهويّةُ كلّ منصّةٍ بلونها */
+.rv-hero{display:flex; align-items:center; gap:var(--s-5); padding:var(--s-5); margin-bottom:var(--s-5); box-shadow:var(--sh-2)}
+.rv-hero-b{flex:1; min-width:0; display:grid; gap:var(--s-2)}
+.rv-hero .rv-status{margin-bottom:0}
+.rv-hero .rv-tiles{margin-bottom:0}
+.rv-hero .rv-tiles span{font-size:var(--t-ui); line-height:var(--lh-ui)}
+.rv-ring{flex:none; display:grid; place-items:center; width:var(--s-16); height:var(--s-16); border-radius:50%; background:conic-gradient(var(--accent) 0 var(--p),var(--surface-2) 0)}
+.rv-ring b{display:grid; place-items:center; width:calc(100% - 2 * var(--s-2)); height:calc(100% - 2 * var(--s-2)); border-radius:50%; background:var(--surface)}
+.rv-cd .rv-pf.rv-pfc,.rv-h .rv-pf.rv-pfc{color:var(--pf-fg); font-size:var(--t-small); line-height:var(--lh-small)}
+.rv-pf.rv-pfc{width:auto; height:auto; min-height:var(--s-5); display:inline-flex; align-items:center; gap:var(--s-0); padding:0 var(--s-1); border-radius:var(--r-inline); color:var(--pf-fg); font-size:var(--t-small); line-height:var(--lh-small); font-style:normal}
+.rv-pfc i{font-style:normal; font-weight:600}
+.rv-pfc svg{width:var(--icon-xs); height:var(--icon-xs)}
+@media${below('sm')}{.rv-hero{align-items:flex-start; padding:var(--s-4); gap:var(--s-3)} .rv-ring{width:var(--s-12); height:var(--s-12)}}
+.rv-panel .rv-cal{margin:0}
+.rv-panel .rv-cd{min-height:var(--s-16); border-radius:var(--r-control)}
+.rv-cth{display:flex; gap:var(--s-0); justify-content:center}
+.rv-panel .rv-dots{flex-wrap:wrap; max-width:100%}
+.rv-cth img{width:var(--s-8); height:var(--s-8); border-radius:var(--r-inline); object-fit:cover}
+.rv-ag-b{display:flex; gap:var(--s-3); align-items:flex-start}
+.rv-ag-img{flex:none; width:var(--s-16); height:var(--s-16); border-radius:var(--r-control); object-fit:cover; background:var(--surface-2)}
+.rv-ag .rv-ag-t{white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; color:var(--ink)}
+.rv-ver{margin-top:var(--s-1)}
+.rv-ver a{display:inline-flex; align-items:center; min-height:var(--tap)}
+.rv-hero .rv-progress{margin:0}
+@media (prefers-reduced-motion:no-preference){
+  .rv-ag,.rv-panel .rv-cd.is-on{transition:transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease)}
+  .rv-ag{animation:rv-in var(--dur-3) var(--ease) both}
+  .rv-ag:nth-child(3){animation-delay:var(--dur-1)}
+  .rv-ag:nth-child(4){animation-delay:var(--dur-2)}
+  .rv-ring{animation:rv-in var(--dur-3) var(--ease) both}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .rv-ag:hover,.rv-panel .rv-cd.is-on:hover{transform:translateY(calc(-1 * var(--stroke) * 2)); box-shadow:var(--sh-2)}
+}
+@keyframes rv-in{from{opacity:0; transform:translateY(var(--s-2))}}
+.rv-panel .rv-cd.is-on > span:last-child{position:absolute; width:var(--stroke); height:var(--stroke); overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 `

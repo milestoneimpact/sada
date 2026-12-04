@@ -59,7 +59,7 @@ describe('القمعُ يُبرز ما ينتظرك الآن وحدَه (D-325 �
   it('وحافّةُ الرقم ملوّنةٌ لما ليس صفرًا وحدَه، و«بانتظار قرارك» بلا برتقاليّ', () => {
     const tones = [...homeTop(busy, NOW).matchAll(/<li data-tone="([a-z]+)"><a href="[^"]*"><span class="hs-k">([^<]+)</g)]
       .map((m) => [m[2], m[1]])
-    expect(tones).toEqual([['بانتظار قرارك', 'wait'], ['مجدولة', 'idle'], ['نُشرت هذا الأسبوع', 'idle'], ['فشلت هذا الأسبوع', 'idle']])
+    expect(tones).toEqual([['تنتظر موعد نشرها', 'idle'], ['نُشرت هذا الأسبوع', 'idle'], ['فشلت هذا الأسبوع', 'idle']])
     expect(css.rule('.hstats [data-tone=wait] a')['border-inline-start-color']).not.toBe('var(--warn)')
   })
 })
@@ -124,7 +124,7 @@ describe('زرٌّ معطَّلٌ يقول لماذا (D-325)', () => {
     const html = planReviewScreen(m, null)
     expect(html).not.toContain('ثبّت الخطّة')
     expect(html).not.toMatch(/<button[^>]* disabled/)
-    expect(html).toMatch(/<button class="btn btn-primary" type="submit" name="do" value="approve"><svg[^>]*>.*?<\/svg><span>اعتمد ما ينتظر \(1\)<\/span><\/button>/)
+    expect(html).toMatch(/<button class="btn btn-primary" type="submit" name="do" value="approve"><svg[^>]*>.*?<\/svg><span>وافق على الكلّ \(1\)<\/span><\/button>/)
     expect(reasons(html)).toEqual([])
   })
 

@@ -96,8 +96,8 @@ describe('الفهرس — ولا فعل يقع من هنا', () => {
   })
 
   it('واللوح يُقصَد بمرساة في اللوحة وبمسار خارجَها', () => {
-    const on = buildCommands({ onPanel: true }).find((c) => c.label === 'المسوّدات والفيديو')!
-    const off = buildCommands({ onPanel: false }).find((c) => c.label === 'المسوّدات والفيديو')!
+    const on = buildCommands({ onPanel: true }).find((c) => c.label === 'المنشورات والفيديو')!
+    const off = buildCommands({ onPanel: false }).find((c) => c.label === 'المنشورات والفيديو')!
     expect(on.href).toBe('#posts')
     expect(off.href).toBe('/panel#posts')
   })
@@ -126,7 +126,7 @@ describe('الفهرس — ولا فعل يقع من هنا', () => {
       expect(buildCommands({ onPanel: false }).find((c) => c.label === label)?.href).toBe(`/panel#${anchor}`)
     }
     // ‏و«خطّة من ملفّ» صارت «عندي خطّة» بشاشتها (D-287): الصيغُ كلُّها، والتسكينُ في المراجعة
-    expect(buildCommands({ onPanel: true }).find((c) => c.label === 'عندي خطّة')?.href).toBe('/panel/plan/import')
+    expect(buildCommands({ onPanel: true }).find((c) => c.label === 'عندي خطّة في ملف')?.href).toBe('/panel/plan/import')
   })
 })
 
@@ -181,7 +181,7 @@ describe('مفتاح البحث — يُطبَّع مرّةً في الخادم'
   })
 
   it('وهو مطبوع لا خام — فالمقارنة لا تطبع مع كلّ ضغطة', () => {
-    const c = buildCommands().find((x) => x.label === 'المسوّدات والفيديو')!
+    const c = buildCommands().find((x) => x.label === 'المنشورات والفيديو')!
     expect(searchKey(c)).toBe(normalize(searchKey(c)))
   })
 })
@@ -235,7 +235,7 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
    */
   it('**مجموعتان وذيل** بترتيب D-388، والمطويُّ في الجدول لا في الرافدة', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual(
-      ['الرئيسيّة', 'جدول النشر', 'النتائج', 'المسوّدات والفيديو', 'الخطّة', 'المكتبة', 'حزمة المحتوى', 'الحسابات', 'مهامّك', 'الإعدادات'])
+      ['الرئيسيّة', 'جدول النشر', 'النتائج', 'المنشورات والفيديو', 'الخطّة', 'المكتبة', 'حزمة المحتوى', 'الحسابات', 'مهامّك', 'الإعدادات'])
     expect(SECTIONS.filter((s) => s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results', 'plan', 'library', 'accounts', 'tasks', 'settings'])
     expect(SECTIONS.filter((s) => s.tucked !== undefined).map((s) => [s.id, s.tucked])).toEqual([['posts', 'more'], ['package', 'palette']])
     expect(SECTIONS.filter((s) => s.group === 'العمل' && s.tucked === undefined).map((s) => s.id)).toEqual(['overview', 'feed', 'results', 'plan'])
@@ -251,10 +251,10 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
 
   it('ولكلّ مكانٍ اسمٌ واحد (D-419): الاعتمادُ في جدول النشر، والخطّةُ رابطٌ واحد، ولا «الضبط» مجموعةً', () => {
     const cmds = buildCommands({ onPanel: false })
-    const approve = cmds.find((c) => c.label === 'اعتمد مسوّدة')!
+    const approve = cmds.find((c) => c.label === 'وافق على منشور')!
     expect(approve.note).toContain('في جدول النشر')
     expect(approve.href).toContain('/panel/feed')
-    expect(SECTIONS.find((s) => s.id === 'posts')?.tight).toBe('مسوّدات')
+    expect(SECTIONS.find((s) => s.id === 'posts')?.tight).toBe('منشورات')
     expect(SECTIONS.find((s) => s.id === 'plan')?.page).toBe('/panel/plan')
     expect(SECTIONS.find((s) => s.id === 'settings')?.group).toBe('الإعدادات')
     expect(SECTIONS.some((s) => (s.group as string) === 'الضبط')).toBe(false)
@@ -263,7 +263,7 @@ describe('شريط الجوّال — أربعة في اليد: ثلاث وجه�
   it('والمطويُّ في لوحة الأوامر بين الأفعال لا الأقسام، و«تقويم الشهر» بدل الخطّ الزمنيّ', () => {
     const cmds = buildCommands({ onPanel: false })
     expect(cmds.filter((c) => c.group === 'الأقسام').map((c) => c.label)).toEqual(['الرئيسيّة', 'جدول النشر', 'النتائج', 'الخطّة', 'المكتبة', 'الحسابات', 'مهامّك', 'الإعدادات'])
-    for (const label of ['المسوّدات والفيديو', 'حزمة المحتوى']) expect(cmds.find((c) => c.label === label)?.group).toBe('الأفعال')
+    for (const label of ['المنشورات والفيديو', 'حزمة المحتوى']) expect(cmds.find((c) => c.label === label)?.group).toBe('الأفعال')
     expect(cmds.find((c) => c.label === 'تقويم الشهر')?.href).toBe('/panel/plan/month')
     expect(cmds.some((c) => c.href === '/panel/timeline')).toBe(false)
   })

@@ -54,7 +54,13 @@ export function shift(day: string, n: number): string {
 }
 
 /** وجهُ الحال من المصدر الواحد (D-340) — بمفتاحَي هذه الشاشة. */
-const face = (status: string): { tone: string; text: string } => { const f = postStatus(status); return { tone: f.tone, text: f.label } }
+// ‏ux-plan: ثلاثُ كلماتٍ للحال في هذه الشاشة — «بانتظار موافقتك» و«سيُنشر تلقائيًا» و«نُشر»؛ وما سواها من المصدر الواحد
+const face = (status: string): { tone: string; text: string } => {
+  if (status === 'draft' || status === 'edited') return { tone: 'warn', text: 'بانتظار موافقتك' }
+  if (status === 'queued') return { tone: 'idle', text: 'سيُنشر تلقائيًا' }
+  if (status === 'published') return { tone: 'ok', text: 'نُشر' }
+  const f = postStatus(status); return { tone: f.tone, text: f.label }
+}
 
 export interface ReviewView {
   /** الأسبوعُ المطلوب من العنوان (`?w=`): رقمٌ من 1 أو «all» — وما سواهما يُحسَب. */
@@ -78,7 +84,7 @@ export interface ReviewView {
 }
 
 /** ‏كلمةُ الحال في المصغَّرة (D-456): اللونُ لا يقول وحدَه — نقطةٌ بلونها وكلمةٌ بجانبها. */
-const ST_WORD = { writing: 'يُكتب', wait: 'تنتظر', set: 'مجدول', done: 'نُشر', bad: 'تعذّر' } as const
+const ST_WORD = { writing: 'يُكتب', wait: 'بانتظار موافقتك', set: 'سيُنشر تلقائيًا', done: 'نُشر', bad: 'تعذّر' } as const
 /** ‏أوائلُ النصّ: سطرٌ مطويٌّ إلى ستّين حرفًا — والسطران في الخانة من CSS. */
 const firstWords = (t: string): string => { const one = t.replace(/\s+/g, ' ').trim(); return one.length > 60 ? one.slice(0, 60) + '…' : one }
 
@@ -284,7 +290,7 @@ export function calendar(m: ReviewModel, hrefOf: (day: string) => string = (day)
     if (board === undefined) {
       // ‏والاسمُ ممّا يُرى (WCAG 2.5.3): رقمُ اليوم والعددُ نصٌّ ظاهر، وما يشرحهما نصٌّ لقارئ الشاشة بينهما — لا `aria-label` يحجبهما
       cells.push(html`<a class="rv-cd is-on${open > 0 ? ' is-wait' : ''}" href="${hrefOf(day)}"${raw(cur(day))}><b>${dayLabel(day, 'short')}</b>
-      <span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="pf-logo rv-pf rv-dot" data-pf="${p}">${raw(LOGOS[p] ?? '')}</span>`)}</span>${said}</a>`)
+      ${cards.some((c) => c.mediaId !== null) ? html`<span class="rv-cth" aria-hidden="true">${cards.filter((c) => c.mediaId !== null).slice(0, 2).map((c) => html`<img src="/panel/media/${encodeURIComponent(c.mediaId ?? '')}?w=96" alt="" width="40" height="40" loading="lazy">`)}</span>` : html``}<span class="rv-dots" aria-hidden="true">${platforms.map((p) => html`<span class="rv-pfc rv-pf" data-pf="${p}">${raw(LOGOS[p] ?? '')}<i>${AR(cards.filter((c) => c.item.platform === p).length)}</i></span>`)}</span>${said}</a>`)
       continue
     }
     /*
@@ -378,15 +384,10 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   // ‏ويومٌ وحدَه (`?d=`) يقع في أسبوعه: شريطُ الأسابيع يعلّمه
   const shown = shownWeek(m, view.week ?? (oneDay === null ? 'all' : String(weekOfDay(m.plan.week, oneDay))), view.now, zone)
   const w = shown === 0 ? 'all' : String(shown)
-  const state = m.lockedAt !== null
-    ? html`<span class="st ok">مثبَّتة · الإصدار ${AR(m.version)}</span>`
-    : m.versions.length > 0
-      ? html``
-      : html`<span class="st idle">مسوّدة · الإصدار ${AR(m.version)}</span>`
   // ‏**«غير مثبَّت» شريطٌ يُفعل به** (D-447): الشارةُ كانت تقول الحالَ ولا تدلّ على ما بعده، فصارت سطرَ `.notice` فيه «قارن»
   // ‏إلى الإصدارات المحفوظة (D-448: الطيّةُ مفتوحةٌ ما دام غيرَ مثبَّت، فالرابطُ لا يقع على ملخّصٍ مغلق). ولا زرَّ تثبيتٍ هنا: الاعتمادُ يجدول (D-327) و«ثبّت» خرج من هذه الشاشة عمدًا
   const unpinned = m.lockedAt === null && m.versions.length > 0
-    ? html`<p class="notice">الإصدار ${AR(m.version)} عُدّل ولم يُثبَّت. <a href="#rv-versions">الإصدارات</a></p>`
+    ? html`<p class="hint m-0 rv-ver">الإصدار ${AR(m.version)} عُدّل ولم يُثبَّت · <a href="#rv-versions">الإصدارات</a></p>`
     : html``
   // ‏بلا لصيقةٍ فوق العنوان (§8 «رأسٌ واحد بلا روابط رجوع»): «المنشورات» فوق «خطّةُ النشر» كانت فتاتَ خبزٍ في ثوبٍ آخر، والموضعُ في الرافدة
   const head = pageHead('', 'خطّةُ النشر', span + ' · ' + dayLabel(m.plan.week) + ' – ' + dayLabel(end))
@@ -400,7 +401,7 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   // ‏**شريطُ تقدّمٍ أصليّ** (D-447): `<progress>` بتسميةٍ ظاهرة وعدد، و«حدّث» رابطٌ إلى الشاشة نفسِها يعمل بلا سكربت؛
   // ‏والسكربتُ يُعلن تبدّلَ العدد في منطقةٍ مهذّبة (`aria-live`) لا تُنشأ إلّا به
   const progress = html`<div class="rv-progress">
-      <div class="rv-prog-h"><label for="rv-prog">مجدولٌ أو منشور</label><span data-prog>${AR(settled)} من ${AR(m.cards.length)}</span><a href="">حدّث</a></div>
+      <div class="rv-prog-h"><label for="rv-prog">جاهز للنشر:</label><span data-prog>${AR(settled)} من ${AR(m.cards.length)}</span><a class="rv-refresh" href="">حدّث</a></div>
       <progress class="rv-prog" id="rv-prog" max="${String(Math.max(1, m.cards.length))}" value="${String(settled)}"></progress>
       <span class="hint">${inFlight > 0
         ? 'صدى يكتب الباقي الآن.'
@@ -428,10 +429,10 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const rows = visible.map((c) => {
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
     const text = c.post === null ? c.item.angle : c.post.text.replace(/\s+/g, ' ').trim()
-    return html`<tr><td><span class="ago">${dayLabel(c.item.day, 'short')}</span> <bdi dir="ltr" class="mono">${c.item.time}</bdi></td>
+    return html`<tr><td><span>${dayLabel(c.item.day, 'short')}</span> <bdi dir="ltr" class="mono">${c.item.time}</bdi></td>
       <td><span class="pf-logo rv-pf rv-dot" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span> ${platformLabel(c.item.platform as never)}</td><td><span class="st ${st.tone}">${st.text}</span></td>
       <td><a class="rv-row" href="#c-${String(c.index)}" data-sheet="${String(c.index)}">${c.mediaId === null ? html`` : html`<img class="rv-th" src="/panel/media/${encodeURIComponent(c.mediaId)}?w=128" alt="" width="48" height="48" loading="lazy">`}<span class="rv-row-t">${text.length > 160 ? text.slice(0, 160) + '…' : text}</span></a></td>
-      <td>${c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'اعتمد', variant: 'secondary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``}</td></tr>`
+      <td>${c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'وافق', variant: 'secondary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``}</td></tr>`
   })
   const table = visible.length === 0 ? html`` : html`<div class="scroll rv-list"><table><caption class="vh">منشوراتُ ${scopeName(m, shown)} قائمةً</caption>
       <thead><tr><th scope="col">الموعد</th><th scope="col">المنصّة</th><th scope="col">الحال</th><th scope="col">المنشور</th><th scope="col"><span class="vh">الفعل</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
@@ -495,17 +496,15 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
       data-confirm="${'اعتمد ' + counted(waiting, NOUNS.post, 'acc') + ' وجدوِلها في مواعيدها؟ تُنشر بعدها وحدَها.'}">
       <input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="w" value="all"><input type="hidden" name="back" value="feed">
       ${m.cards.filter((c) => c.post !== null && c.post.status === 'draft').map((c) => html`<input type="hidden" name="sel" value="${String(c.index)}|${c.key}|${c.post?.id ?? ''}">`)}
-      ${raw(button({ label: 'اعتمد ما ينتظر (' + AR(waiting) + ')', variant: 'primary', type: 'submit', name: 'do', value: 'approve', icon: ICON.check }))}</form>`
+      ${raw(button({ label: 'وافق على الكلّ (' + AR(waiting) + ')', variant: 'primary', type: 'submit', name: 'do', value: 'approve', icon: ICON.check }))}</form>`
   const published = m.cards.filter((c) => c.post?.status === 'published').length
   const only = fl.only ?? ''
   const pfs = [...new Set(m.cards.map((c) => c.item.platform))]
   // ‏**بطاقاتُ الأرقام مرشِّحاتٌ** (D-506): أربعةُ أرقامٍ تُقرأ بالعين، وكلٌّ منها رابطٌ يصفّي الصفحة — فلا شريطَ مرشّحٍ ثانٍ
   const busyDays = new Set(m.cards.map((c) => c.item.day))
-  const emptyDays = Array.from({ length: spanDays(m.plan.span ?? 'week') }, (_, i) => shift(m.plan.week, i)).filter((d) => !busyDays.has(d)).length
   const tile = (v: string, n: number, l: string): Html => html`<li><a class="fd-chip" href="?w=all${v === '' ? '' : '&only=' + v}"${only === v && v !== '' ? raw(' aria-current="page"') : ''}><b class="num">${AR(n)}</b><span>${l}</span></a></li>`
-  const tiles = html`<nav class="fd-chips rv-tiles" aria-label="حالُ الخطّة"><ul class="plain">${tile('wait', waiting, 'تنتظرك')}${tile('set', settled - published, 'مجدول')}${tile('done', published, 'نُشر')}${tile('', emptyDays, 'يومًا بلا منشور')}</ul></nav>`
-  const pfNav = pfs.length < 2 && only === '' ? html`` : html`<nav class="rv-seg" aria-label="المنصّة"><a href="?w=all"${only === '' ? raw(' aria-current="page"') : ''}>الكلّ</a>${pfs.map((p) => html`<a href="?w=all&only=${p}"${only === p ? raw(' aria-current="page"') : ''}><span class="pf-logo rv-pf rv-dot" data-pf="${p}" aria-hidden="true">${raw(LOGOS[p] ?? '')}</span>${platformLabel(p as never)}</a>`)}</nav>`
-  const busy = inFlight > 0 || failed.length > 0 || (view.seatedIdeas ?? 0) > 0
+  const tiles = html`<nav class="fd-chips rv-tiles" aria-label="حالُ الخطّة"><ul class="plain">${tile('wait', waiting, 'بانتظار موافقتك')}${tile('set', settled - published, 'سيُنشر تلقائيًا')}${tile('done', published, 'نُشر')}</ul></nav>`
+  const pfNav = (pfs.length < 2 || m.cards.length <= 8) && only === '' ? html`` : html`<nav class="rv-seg" aria-label="المنصّة"><a href="?w=all"${only === '' ? raw(' aria-current="page"') : ''}>الكلّ</a>${pfs.map((p) => html`<a href="?w=all&only=${p}"${only === p ? raw(' aria-current="page"') : ''}><span class="pf-logo rv-pf rv-dot" data-pf="${p}" aria-hidden="true">${raw(LOGOS[p] ?? '')}</span>${platformLabel(p as never)}</a>`)}</nav>`
   /*
    * ‏**التقويمُ صغيرٌ وبجانبه اليوم** (D-506): الخاناتُ نقاطُ منصّاتٍ وعدد، واليومُ المختارُ عمودٌ بمنشوراته بشكل منصّتها.
    * ‏اليومُ: ما في العنوان (`?d=`)، وإلّا اليومُ إن كان فيه شيء، وإلّا أوّلُ يومٍ ينتظر، وإلّا أوّلُ يومٍ فيه منشور
@@ -514,16 +513,14 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const sorted = [...m.cards].sort((a, b) => (a.item.day + a.item.time).localeCompare(b.item.day + b.item.time))
   const agendaDay = oneDay ?? (busyDays.has(todayK) ? todayK : (sorted.find((c) => c.post === null || waits(c)) ?? sorted.find((c) => c.item.day >= todayK) ?? sorted[0])?.item.day ?? null)
   const dayCards = agendaDay === null ? [] : sorted.filter((c) => c.item.day === agendaDay).filter(kept)
+  const okForm = (c: ReviewCard): Html => c.post !== null && c.post.status === 'draft' ? html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…"><input type="hidden" name="id" value="${m.plan.id}"><input type="hidden" name="index" value="${String(c.index)}"><input type="hidden" name="key" value="${c.key}"><input type="hidden" name="w" value="${w}"><input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'وافق', variant: 'primary', size: 'sm', type: 'submit', icon: ICON.check }))}</form>` : html``
   const agendaCard = (c: ReviewCard): Html => {
     const st = c.post === null ? (c.failed !== undefined ? { tone: 'bad', text: 'تعذّرت كتابتُه' } : { tone: 'idle', text: 'تُكتب الآن' }) : face(c.post.status)
-    const pv = c.post === null
-      ? html`<p class="hint m-0">${c.item.angle}</p>`
-      : raw(nativePost({ platform: c.item.platform as never, id: 'ag-' + c.post.id, author: { name: view.authors?.[c.item.platform] ?? view.orgName ?? 'خطّتي', kind: null }, text: c.post.text, when: c.item.time,
-        media: c.mediaId === null ? null : { id: c.mediaId, mime: c.mediaMime ?? 'image/png', composed: true, width: c.mediaWidth ?? null, height: c.mediaHeight ?? null, small: true }, poster: null, metrics: null, variant: 'compact' }))
-    return html`<article class="${cardClass()} rv-ag">
-      <header class="rv-h"><span class="pf-logo rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${cardLabel(c)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
-      ${pv}
-      <div class="row gap-2">${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
+    // ‏ux-plan: سطرٌ واحدٌ بأوّل الكلمات و«افتح» — المعاينةُ الكاملةُ في اللوح وحدَه
+    return html`<article class="${cardClass()} rv-ag" data-pf="${c.item.platform}">
+      <header class="rv-h"><span class="rv-pfc rv-pf" data-pf="${c.item.platform}" aria-hidden="true">${raw(LOGOS[c.item.platform] ?? '')}</span><b>${platformLabel(c.item.platform as never)}</b><bdi class="mono">${c.item.time}</bdi><span class="grow"></span><span class="st ${st.tone}">${st.text}</span></header>
+      <div class="rv-ag-b">${c.mediaId === null ? html`<span class="rv-ag-img" data-pf="${c.item.platform}" aria-hidden="true"></span>` : html`<img class="rv-ag-img" src="/panel/media/${encodeURIComponent(c.mediaId)}?w=256" alt="" width="96" height="96" loading="lazy">`}<p class="rv-ag-t m-0">${(c.post === null ? c.item.angle : c.post.text).replace(/\s+/g, ' ').trim().slice(0, 180)}</p></div>
+      <div class="row gap-2">${okForm(c)}${raw(button({ label: 'افتح', variant: 'secondary', size: 'sm', href: '#c-' + String(c.index), attrs: 'data-sheet="' + String(c.index) + '"' }))}</div>
     </article>`
   }
   const agenda = html`<section class="rv-agenda" id="rv-agenda" aria-labelledby="rv-ag-h"><h2 class="rv-dh" id="rv-ag-h">${agendaDay === null ? 'لا منشورَ بعد' : dayLabel(agendaDay)}</h2>
@@ -531,17 +528,19 @@ export function planReviewScreen(m: ReviewModel, zone: string | null, view: Revi
   const dayHref = (day: string): string => '?w=all&d=' + day + keep + '#rv-agenda'
   return html`${raw(head)}
     <div id="rv-root" data-live="${live}" data-plan="${m.plan.id}" data-w="${w}" data-view="list">
-    <div class="row gap-2 rv-status">${state}<span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
-    ${tiles}
-    ${unpinned.value === '' && !busy ? html`` : html`<div class="rv-strip">${unpinned}${busy ? progress : html``}</div>`}
+    <section class="${cardClass()} rv-hero" aria-labelledby="rv-hero-h">
+    <span class="rv-ring" style="--p:${String(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}%" aria-hidden="true"><b class="num">${AR(m.cards.length === 0 ? 0 : Math.round((settled / m.cards.length) * 100))}٪</b></span>
+    <div class="rv-hero-b"><div class="row gap-2 rv-status"><p class="rv-lead m-0" id="rv-hero-h"><b>${waiting === 0 ? 'كلُّ شيءٍ جاهز' : 'منشوراتٌ تنتظر موافقتك'}</b></p><span class="grow"></span>${approveAll}${shareBox(m, view)}${planActions(m)}</div>
+    <p class="hint m-0">${waiting === 0 ? 'كلُّ منشوراتك تُنشر وحدها في مواعيدها.' : 'وافق عليها، ثمّ تُنشر وحدها في مواعيدها.'}</p>
+    ${tiles}${live !== '' || failed.length > 0 ? progress : html``}${unpinned}</div></section>
     ${pfNav}
     <div class="rv-split">
-    ${calendar(m, dayHref, undefined, view.now)}
-    ${agenda}
+    <section class="${cardClass()} rv-panel" aria-label="التقويم">${calendar(m, dayHref, undefined, view.now)}</section>
+    <div class="${cardClass()} rv-panel">${agenda}</div>
     </div>
     <h2 class="rv-dh">${oneDay === null ? (shown === 0 ? 'كلُّ المنشورات' : 'منشوراتُ ' + scope) : html`منشوراتُ ${dayLabel(oneDay)} · <a href="?w=all${keep}${calQ}">اعرض الكلّ</a>`}</h2>
     ${table}
-    <details class="fold mt-4" id="rv-more"><summary><span>بطاقاتٌ وتحديدٌ بالجملة</span></summary>
+    <details class="fold mt-4" id="rv-more"><summary><span>تعديل عدّة منشورات معًا</span></summary>
     ${weekTabs(m, shown, keep + calQ)}
     ${gapsBar(m)}
     <form method="POST" action="/panel/plan/review/bulk" id="rv-bulk" class="rv-bulk card card-inset">
@@ -610,15 +609,15 @@ export function planSheet(m: ReviewModel, index: number, zone: string | null, vi
         <div class="row gap-2">${raw(button({ label: 'انقل الموعد', size: 'sm', type: 'submit' }))}</div></form>`
   const approve = c.post === null || (status !== 'draft' && status !== 'approved' && status !== 'edited')
     ? html``
-    : html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}"><input type="hidden" name="back" value="feed">${raw(button({ label: status === 'draft' ? 'اعتمد' : 'جدوِل', variant: 'primary', type: 'submit', icon: ICON.check }))}</form>`
+    : html`<form class="inline" method="POST" action="/panel/plan/review/approve" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}"><input type="hidden" name="back" value="feed">${raw(button({ label: 'وافق — يُنشر تلقائيًا في موعده', variant: 'primary', type: 'submit', icon: ICON.check }))}</form>`
   const undo = c.post === null || status !== 'queued'
     ? html``
-    : html`<form class="inline" method="POST" action="/panel/plan/review/undo" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'تراجَع عن الاعتماد', type: 'submit' }))}</form>`
+    : html`<form class="inline" method="POST" action="/panel/plan/review/undo" data-busy="جار…">${hidden}<input type="hidden" name="post" value="${c.post.id}">${raw(button({ label: 'ألغِ الموافقة', type: 'submit' }))}</form>`
   const drop = status === 'published'
     ? c.post !== null && (c.item.platform === 'linkedin' || c.item.platform === 'x')
       ? raw(button({ label: 'صحّح المنشور', variant: 'secondary', href: '/panel/posts/' + c.post.id + '/correct' }))
       : html`<span class="hint">نُشر هذا المنشور، ومنصّتُه لا تقبل التعديل بعد النشر.</span>`
-    : html`<form class="inline" method="POST" action="/panel/plan/review/drop" data-confirm="${'أزِل ' + label + ' من هذا اليوم؟' + (c.post === null ? '' : status === 'queued' ? ' يُسحب موعدُ منشوره ويُرفض، ويبقى بكلفته.' : ' ومسوّدتُه تُرفض وتبقى بكلفتها.')}">${hidden}${raw(button({ label: 'أزِل', variant: 'danger', type: 'submit', icon: ICON.close }))}</form>`
+    : html`<form class="inline" method="POST" action="/panel/plan/review/drop" data-confirm="${'أزِل ' + label + ' من هذا اليوم؟' + (c.post === null ? '' : status === 'queued' ? ' يُسحب موعدُ منشوره ويُرفض، ويبقى بكلفته.' : ' ومسوّدتُه تُرفض وتبقى بكلفتها.')}">${hidden}${raw(button({ label: 'أزِل المنشور', variant: 'ghost', size: 'sm', type: 'submit' }))}</form>`
   // ‏السابقُ والتالي بترتيب الموعد — روابطُ إلى بطاقتيهما (تعمل بلا سكربت)، والسكربتُ يملأ بهما اللوح
   const nav = (x: ReviewCard | undefined, text: string, icon: string): string => x === undefined
     ? ''
@@ -642,13 +641,13 @@ export function planSheet(m: ReviewModel, index: number, zone: string | null, vi
     </header>
     <div class="rv-sh-b">
       <div class="rv-pv">${preview}</div>
+      ${approve.value === '' && undo.value === '' ? html`` : html`<div class="rv-sh-decide">${approve}${undo}</div>`}
       ${c.post === null || c.item.why === 'من خطّتك المرفوعة' ? html`` : html`<p class="hint m-0">الزاوية: ${c.item.angle}</p>`}
       ${origin}
       ${edit}
-      ${imageActs(c, m, w)}
-      ${move}
+      ${status === 'published' ? html`` : html`<details class="fold rv-sh-more"><summary><span>تغيير الموعد أو الصورة</span></summary>${move}${imageActs(c, m, w)}</details>`}
     </div>
-    <footer class="rv-sh-f">${approve}${undo}${drop}</footer>
+    <footer class="rv-sh-f">${drop}</footer>
   </div>`.value
 }
 

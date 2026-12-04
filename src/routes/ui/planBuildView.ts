@@ -45,7 +45,7 @@ export function planBuildScreen(build: PlanBuild, now: Date): string {
   const writing: StepState = done ? 'now' : 'wait'
   const mins = Math.max(0, Math.floor((now.getTime() - Date.parse(build.startedAt)) / 60_000))
   const head = pageHead('', failed ? 'تعذّر بناءُ الخطّة' : done ? 'خُطّطت — تُكتب منشوراتُها الآن' : 'صدى يبني خطّتك',
-    failed ? 'لم تُبنَ الخطّة. السببُ تحت، وما وقع من نداءٍ مسجَّلٌ بكلفته.' : 'لك أن تغادر الصفحة: البناءُ يكمل في الخلفيّة، وتجد الخطّةَ في «الخطّة».')
+    failed ? 'لم تُبنَ الخطّة. السببُ تحت، وما وقع من نداءٍ مسجَّلٌ بكلفته.' : 'لك أن تغادر الصفحة: البناءُ يكمل وحده، وحين يجهز يظهر هنا زرّ «راجع منشوراتك».')
   const body = html`<ol class="pb-steps">
       ${step('pb-read', 'done', 'قراءةُ اختياراتك ومصادرك', html`المدّةُ والمنصّاتُ وإيقاعُها وأوقاتُها، والمصادرُ المحلَّلة.`)}
       ${step('pb-plan', planning, 'التخطيط: أيُّ مصدرٍ في أيّ يومٍ وعلى أيّ منصّة', html`<span id="pb-line">${planningLine(build.done, build.total)}</span>
@@ -57,8 +57,8 @@ export function planBuildScreen(build: PlanBuild, now: Date): string {
     <div class="row gap-2 mt-4">${failed
       ? html`${raw(button({ label: 'عُد إلى «خطّة جديدة»', variant: 'primary', href: '/panel/plan/new' }))}${/توجيه المهامّ|نموذج/.test(build.note ?? '') ? raw(button({ label: 'اضبط النموذج', variant: 'secondary', href: panelHref('providers') })) : ''}`
       : done
-        ? raw(button({ label: 'افتح الخطّة', variant: 'primary', href: '/panel/plan/review' }))
-        : raw(button({ label: 'حدّث الحال', href: '/panel/plan/building' }))}</div>`
+        ? raw(button({ label: 'راجع منشوراتك', variant: 'primary', href: '/panel/plan/review' }))
+        : html`${raw(button({ label: 'حدّث الحال', href: '/panel/plan/building' }))}<a class="tap" href="/panel">اذهب إلى الرئيسيّة، وعُد حين تجهز</a>`}</div>`
   return html`${raw(head)}<div id="pb" data-state="${build.state}" data-started="${build.startedAt}">${raw(card({ body: body.value }))}</div>`.value
 }
 

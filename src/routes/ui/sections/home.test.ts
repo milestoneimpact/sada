@@ -43,7 +43,7 @@ describe('لوحة القيادة (D-194)', () => {
     expect(days[0]).toContain('data-pf="linkedin"')
     expect(days[0]).not.toContain('data-pf="x"')
     expect(days[1]).toContain('data-pf="x"')
-    expect(html).toContain('مجدول 2')
+    expect(html).toContain('2 تنتظر موعد نشرها')
     // ‏ويومٌ فيه منشوراتٌ يُفتح بقائمته (D-381)، واليومُ منها في خانته المميَّزة — لا صندوقَ «يُنشر اليوم» ثانيًا تحته (§6.1.5)
     expect(days[1]).toContain('<details class="wk-day" name="wk"><summary>')
     expect(days[0]).toContain('<ol class="td-list wk-pop">')
@@ -51,14 +51,14 @@ describe('لوحة القيادة (D-194)', () => {
     expect(html).not.toContain('يُنشر اليوم')
   })
   it('وأسبوع فارغ يقول ما يفعله المالك', () => {
-    expect(homeTop(facts(), NOW)).toContain('لا شيء مجدول في الأيّام السبعة')
+    expect(homeTop(facts(), NOW)).toContain('لا شيء ينتظر موعد نشره في الأيّام السبعة')
   })
   it('التحيّة بساعة المالك، والأرقام الأربعة من العدّ المجمَّع (D-265)', () => {
     const html = homeTop(facts({ zone: 'Asia/Riyadh', counts: { perPlatform: {
       x: { draft: 3, approved: 0, queued: 2, published: 5, failed: 1, recentFailed: 1, nextAt: null } }, publishedWeek: 4 } }), NOW)
     // ‏‏D-355: التحيّةُ في رأس الرئيسيّة
     expect(html).toContain('<h1 class="hello m-0">نهارك سعيد<span class="vh"> — الرئيسيّة</span></h1>')
-    expect(html.match(/class="hs-n num">(\d+)</g)!.map((m) => m.replace(/\D/g, ''))).toEqual(['3', '2', '4', '1'])
+    expect(html.match(/class="hs-n num">(\d+)</g)!.map((m) => m.replace(/\D/g, ''))).toEqual(['2', '4', '1'])
   })
   it('أعمدة الأيّام من تواريخ الكتابة الحقيقيّة، وبلا شيء رسمٌ فارغ لا أعمدة مسطّحة', () => {
     // ‏والبطاقةُ في «الكلفة وما وقع» المطويّة منذ D-309، لا في رأس الرئيسيّة
@@ -130,14 +130,14 @@ describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل 
   })
   it('حسابٌ مربوطٌ ولم يُكتب شيء: «الخطوة 2 من 3» وبابُ الفكرة', () => {
     const html = homeTop(zero({ channels: linked }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: اكتب أوّل منشور واعتمده</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: اكتب أوّل منشور ووافق عليه</)
     expect(html).toContain('aria-label="تمّت 1 من 3"')
     expect(html).toContain('href="/panel#idea"')
   })
   it('مسوّدةٌ تنتظر: الخطوةُ «اعتمد أوّل منشور» وزرُّها إلى المسوّدة', () => {
     const html = homeTop(zero({ channels: linked, counts: { perPlatform: { linkedin: { draft: 2, approved: 0, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 },
       firsts: { waiting: 'p1', unscheduled: null, withoutImage: null } }), NOW)
-    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: اعتمد أوّل منشور</)
+    expect(html).toMatch(/data-fr-count>الخطوة <span class="ob-count n2">2<\/span> من 3: وافق على أوّل منشور</)
     expect(html).toContain('href="#d-p1"')
   })
   it('بعد أوّل اعتماد: لحظةُ «سيُنشر غدًا … على LinkedIn» بحركة celebrate، والخطوةُ الثالثة خطّةُ الشهر', () => {
@@ -152,7 +152,7 @@ describe('البدءُ الموجَّه في الرئيسيّة (D-455، بدل 
   it('معتمَدٌ بلا موعد: اللحظةُ لا تعِد بموعد', () => {
     const html = homeTop(zero({ channels: linked, scheduled: [],
       counts: { perPlatform: { linkedin: { draft: 0, approved: 1, queued: 0, published: 0, failed: 0, nextAt: null } }, publishedWeek: 0 } }), NOW)
-    expect(html).toContain('اعتُمد ولم يُحدَّد موعدُه بعد')
+    expect(html).toContain('وافقتَ عليه ولم يُحدَّد موعدُه بعد')
     expect(html).not.toContain('سيُنشر')
   })
   it('واكتمالُ البدء (اعتمادٌ وخطّة) أو أوّلُ نشرٍ يُخفي البطاقة', () => {
@@ -182,11 +182,13 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
   it('سطرُ حالٍ واحد تحت التحيّة، ثمّ «ما ينتظرك» أوّلَ البطاقات، وخطوتُك التالية أوّلُ صفوفها بزرٍّ أوّليٍّ واحد (D-381)', () => {
     const html = homeTop(facts({ counts: { perPlatform: { x: { draft: 2, approved: 0, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } }), NOW,
       '', '', '', { rows: '<li>بند</li>', tools: '<a class="btn btn-secondary btn-sm" href="#sources">مراجعة المصادر</a>' })
-    expect(html).toMatch(/<p class="hello-status m-0"><a href="#desk"><b class="num">2<\/b> بانتظار قرارك<\/a> · <b class="num">0<\/b> مجدولة هذا الأسبوع<\/p>/)
+    expect(html).toMatch(/<p class="hello-status m-0"><a href="#desk">عندك <b class="num">2<\/b> منشورات تنتظر موافقتك<\/a> · <b class="num">0<\/b> تنتظر موعد نشرها هذا الأسبوع<\/p>/)
     // ‏‏وبلا منشورٍ ينتظر فالصفوفُ في «إعداد ناقص» وحدها (D-468)
     const box = html.slice(html.indexOf('id="hs-t"'), html.indexOf('class="hstats"'))
-    expect(box.indexOf('class="todo-next"')).toBeLessThan(box.indexOf('<li>بند</li>'))
-    expect(box.match(/btn-primary/g)).toHaveLength(1)
+    // ‏‏وخطوتُك التالية سطرٌ تحت التحيّة بزرٍّ أوّليٍّ واحد، لا صفًّا في «تحسينات اختياريّة» (ux-start)
+    expect(html.indexOf('class="home-next')).toBeLessThan(html.indexOf('id="hs-t"'))
+    expect(box).toContain('<li>بند</li>')
+    expect(box).not.toMatch(/btn-primary/)
     expect(box).toContain('مراجعة المصادر')
     expect(html).not.toContain('id="hw-t"')
     expect(html.indexOf('id="hs-t"')).toBeLessThan(html.indexOf('class="hstats"'))
@@ -198,7 +200,7 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
     expect(html.indexOf('id="desk"')).toBeGreaterThan(html.indexOf('id="hw-t"'))
     expect(html.indexOf('id="desk"')).toBeLessThan(html.indexOf('<li>أ</li>'))
     expect(html).toContain('<h2 id="hw-t">بانتظار قرارك</h2><div class="grow"></div><span class="count" data-decide-n>1</span>')
-    expect(html).toContain('<h2 id="hs-t">إعداد ناقص</h2><div class="grow"></div><span class="count">5</span>')
+    expect(html).toContain('<h2 id="hs-t" class="m-0">تحسينات اختياريّة (4)</h2>')
     expect(html).toContain('<summary><span>و2 غيرُها</span></summary>')
     expect(html.indexOf('<li>ج</li>')).toBeGreaterThan(html.indexOf('<details class="fold">'))
   })
@@ -206,7 +208,7 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
     const none = facts({ counts: { perPlatform: { x: { draft: 0, approved: 2, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } })
     const html = homeTop(none, NOW, '<div class="desk" id="desk"><span hidden data-desk-n>2</span></div>', '', '', { rows: '<li>أ</li>', tools: '' })
     expect(html.indexOf('id="desk"')).toBeGreaterThan(html.indexOf('id="hw-t"'))
-    expect(html).toContain('<a href="#desk"><b class="num">2</b> بانتظار قرارك</a>')
+    expect(html).toContain('<a href="#desk">عندك <b class="num">2</b> منشورات تنتظر موافقتك</a>')
   })
   it('ولا شيء ينتظر: حالٌ فارغةٌ إيجابيّة لا قائمةٌ خالية', () => {
     const linked = viewChannels([{ id: 'a1', platform: 'linkedin', kind: 'member', displayName: 'عمر', status: 'active',
@@ -217,7 +219,7 @@ describe('بابُ الكتابة في سطر التحيّة (D-326 · «أنش�
   })
   it('والصفرُ في صفّ الأرقام بسطرٍ يقول ما يعنيه', () => {
     const html = homeTop(facts({ counts: { perPlatform: { x: { draft: 0, approved: 0, queued: 0, published: 1, failed: 0, nextAt: null } }, publishedWeek: 1 } }), NOW)
-    expect(html.match(/class="hs-z"/g)).toHaveLength(3)
+    expect(html.match(/class="hs-z"/g)).toHaveLength(2)
     expect(html).toContain('لا فشل هذا الأسبوع')
   })
 })
@@ -233,7 +235,7 @@ describe('«خطّةُ أسبوع» انقضى أسبوعُها (D-381 · SPEC-v
     expect(html).not.toContain('تابع الكتابة')
     expect(html).not.toContain('class="hp-next"')
     expect(html.match(/btn-primary/g)).toHaveLength(1)
-    expect(html).toContain('<b>0</b> من 1 معتمَدة')
+    expect(html).toContain('<b>0</b> من 1 وافقتَ عليها')
   })
   it('وخطّةُ الأسبوع الجاري بلا وسم، وزرُّها يتبع حالَها', () => {
     const html = planCard(plan('2026-10-04'), { written: 0, ready: 0, pending: 0 }, NOW, null)
@@ -269,7 +271,8 @@ describe('بطاقتا القرار والإعداد (D-468)', () => {
     expect(card).toContain('<span class="count" data-decide-n>3</span>')
     expect(card).not.toContain('اربط Drive')
     const setup = html.slice(html.indexOf('class="card home-setup"'))
-    expect(setup).toContain('<h2 id="hs-t">إعداد ناقص</h2>')
+    // ‏‏مطويّةٌ ما لم يكن فيها خطر (ux-start)
+    expect(setup).toContain('<details class="fold"><summary><h2 id="hs-t" class="m-0">تحسينات اختياريّة (2)</h2>')
     expect(setup).toContain('todo-compact')
     expect(setup).toContain('اربط Drive')
     expect(html).not.toContain('مسح Drive الآن')

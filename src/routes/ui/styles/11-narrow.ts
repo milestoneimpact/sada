@@ -175,7 +175,7 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
    * فيه، وغطّى رأسَها وحبّةَ «مجدولة» حين يدخل من أسفل الشاشة.
    */
   .draft-foot.act{position:sticky; z-index:5;
-    bottom:calc(var(--s-16) + var(--safe-b));
+    bottom:calc(var(--s-16) + var(--safe-b) + var(--s-2));
     background:var(--surface); border-radius:var(--r-card);
     padding:var(--s-2); margin-top:var(--s-2); box-shadow:var(--sh-2)}
 
@@ -222,6 +222,15 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
   .scroll{overflow:visible; margin:0}
   /* ‏وبطاقةُ الشهر على الهاتف شعارٌ ونقطةٌ وحدَهما (D-486): النصُّ في اليوم لا في الخانة */
   .cal-post .cal-t,.cal-post .cal-title{display:none}
+  /* ‏ux-mobile: خاناتُ الشهر الخالية تُطوى على الهاتف — كانت القائمة نحو ‏1300px أغلبُها فراغ
+     يدفع «الاعتماد» إلى آخر الصفحة. وتبقى خانةُ منشورٍ أو مناسبة */
+  .cal-cell:not(:has(.cal-post,.cal-occ)){display:none}
+  /* ‏و«.plain» تعادل «.fd-chips ul» قوّةً فتغلبها؛ فيُرفَع المحدِّد لتسري الشبكة عند ‏390 و‏320 */
+  .fd-chips ul.plain{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s-2)}
+  .fd-chips ul.plain > li,.fd-chips .fd-chip{min-width:0}
+  /* ‏ومعاينةُ المنصّة في بطاقة الجدول بلا إطارٍ ثانٍ، وصفُّ الأفعال المرسوم (أعجبني/تعليق) يُطوى */
+  .draft > .pv{border:0; padding:0}
+  .draft .np-bar{display:none}
   /* **والجدولُ المحوريُّ مستثنًى** (D-151): أعمدتُه أرقامٌ تُقارَن، وتكديسُها
      يُسقط رؤوسَها؛ فيبقى جدولًا ويتمرّر في .pv-wrap كما صُمّم. */
   table:not(.pv){min-width:0; display:block}
@@ -237,9 +246,11 @@ export const NARROW = `/* ══ الشاشة الضيّقة: ما دون «md»
     line-height:var(--lh-caption); font-weight:600; color:var(--ink-2); margin-bottom:var(--s-0)}
   table:not(.pv) td:first-child::before{display:none}
   /* ‏وجدولُ قائمة الخطّة يأخذ عناوينَه من هنا لا من الوسم: شاشتُه على حدّ سقفها (D-421 · D-336) */
-  .rv-list td:nth-child(2)::before{content:"المنصّة"}
-  .rv-list td:nth-child(3)::before{content:"الحال"}
-  .rv-list td:nth-child(4)::before{content:"المنشور"}
+  /* ‏ux-plan: بلا عناوين — المنصّةُ والحالُ في سطرٍ واحد، والنصُّ تحتهما */
+  .rv-list td::before{display:none}
+  .rv-list tr{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-1) var(--s-2)}
+  .rv-list td:nth-child(2),.rv-list td:nth-child(3){inline-size:auto}
+  .rv-list td:nth-child(1),.rv-list td:nth-child(4),.rv-list td:nth-child(5){inline-size:100%}
 }
 
 /* ══ الرأسُ الموحَّد والرافدةُ المطويّة وتنبيهُ النظام (D-381، §4) ══════════════

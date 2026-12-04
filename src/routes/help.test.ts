@@ -83,6 +83,8 @@ describe('أسماءُ الأزرار في الدليل موجودة', () => {
     const src = readdirSync(join(__dirname), { recursive: true })
       .map(String).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !f.endsWith('helpView.ts'))
       .map((f) => readFileSync(join(__dirname, f), 'utf8')).join('\n') + readFileSync(join(__dirname, '../lib/channels.ts'), 'utf8')
+      // ‏وأسماءُ الحالات من مصدرها الواحد (D-340)، والدليلُ يقرؤها منه
+      + readFileSync(join(__dirname, '../lib/status.ts'), 'utf8')
     const missing = Object.values(answers()).flat().filter((n) => !NOT_OURS.has(n))
       // ‏وعنوانُ بطاقةٍ بـ`card()` اسمٌ يُرى كذلك (`title: '…'`، دمجُ D-326 مع سقّاطة D-325)
       .filter((n) => !src.includes(`>${n}<`) && !src.includes(`label: '${n}'`) && !src.includes(`label: \`${n}`) && !src.includes(`title: '${n}'`))

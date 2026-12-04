@@ -70,7 +70,7 @@ describe('جدول النشر (D-386)', () => {
     expect(html).not.toContain('data-tb-new')
     expect(html).toContain('ينتظر اعتمادك')
     // ‏الحالاتُ من مصدرها الواحد (D-340)، والبندُ الذي لم يُكتب «يُكتب الآن»
-    for (const s of ['تنتظر قرارك', 'مجدولة', 'نُشرت', 'فشل النشر', 'يُكتب الآن', 'بندٌ لم يُكتب بعد']) expect(html).toContain(s)
+    for (const s of ['تنتظر موافقتك', 'سيُنشر في موعده', 'نُشر', 'لم يُنشر، يحتاجك', 'يُكتب الآن', 'بندٌ لم يُكتب بعد']) expect(html).toContain(s)
     // ‏ترتيبُ القسمين وخطُّ الآن بينهما
     const up = html.indexOf('id="fd-up"')
     const now = html.indexOf('class="fd-now"')
@@ -110,8 +110,8 @@ describe('جدول النشر (D-386)', () => {
     expect(db.raw.prepare("SELECT status, scheduled_at FROM posts WHERE id = '0a1b2c3d-0001-4000-8000-000000000001'").get()).toEqual({ status: 'queued', scheduled_at: '2099-01-04 06:00:00' })
     const html = await (await app.request('/panel/feed', { headers: { Cookie: cookie } }, env)).text()
     const card = html.slice(html.indexOf('id="f-0a1b2c3d-0001-4000-8000-000000000001"'), html.indexOf('id="f-p2"'))
-    expect(card).toContain('مجدولة')
-    expect(card).not.toContain('تنتظر قرارك')
+    expect(card).toContain('سيُنشر في موعده')
+    expect(card).not.toContain('تنتظر موافقتك')
     expect(html).toContain('اعتُمدت وجُدولت في موعدها')
     // ‏ولا شيءَ ينتظر، فلا زرَّ في الرأس
     expect(html).not.toContain('action="/panel/plan/approve-all"')

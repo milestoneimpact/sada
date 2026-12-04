@@ -391,7 +391,7 @@ const R2stop: Journey = {
     m.note(`أبواب الكتابة في الرئيسيّة: في الشاشة الأولى ${doors.first.join(' · ') || 'لا شيء'} · وتحتها ${doors.below.join(' · ') || 'لا شيء'}`)
     const drafts = () => q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE (idempotency_key LIKE 'draft:%' OR idempotency_key LIKE 'idea:%') AND status IN ('draft','approved','edited') AND created_at >= datetime('now','-5 minutes')")?.n ?? 0
     // ‏«المنشورات» صار «المسوّدات والفيديو» (D-419)
-    await goSection(page, m, 'المسوّدات والفيديو')
+    await goSection(page, m, 'المنشورات والفيديو')
     const goal = /اكتب|أنشئ|جديد|اعتمد/
     const screens: string[] = []
     let writeAt: number | null = null
@@ -553,7 +553,7 @@ const R5: Journey = {
     // ‏**بطريق §6 من الرئيسيّة** (D-326): «منشور جديد ▾» ← «خطّة من ملفّ» — كانت الرحلةُ تفتح «المنشورات» أوّلًا فتعدّ لمسةً
     // ‏ليست في الهدف
     // ‏خرج «خطّة من ملفّ» من «منشور جديد ▾» (D-417)، فالبابُ «عندي خطّة» في بطاقة «خطّةُ الشهر» بالرئيسيّة (D-422)
-    await m.tap(link(page.locator('.home-plan'), /عندي خطّة/), '«عندي خطّة» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page.locator('.home-plan'), /ارفع خطّتك/), '«ارفع خطّتك من ملفّ» في بطاقة «خطّةُ الشهر»')
     const form = page.locator('form[action="/panel/plan-import"]')
     const pick = visible(form.locator('label').filter({ has: page.locator('input[name="file"]') })).first()
     await m.file(pick, form.locator('input[name="file"]'), assets.plan, '«اختر ملفّ الخطّة (CSV أو MD)» ← الملفّ', { key: true })
@@ -590,7 +590,7 @@ const R5md: Journey = {
   plan: { target: '3 (D-434: «عندي خطّة» ← ملفّ md ← «اعتمد وجدوِل»)' },
   async run({ page, m, stack }) {
     const before = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE status = 'queued'")?.n ?? 0
-    await m.tap(link(page.locator('.home-plan'), /عندي خطّة/), '«عندي خطّة» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page.locator('.home-plan'), /ارفع خطّتك/), '«ارفع خطّتك من ملفّ» في بطاقة «خطّةُ الشهر»')
     const form = page.locator('form[action="/panel/plan-import"]')
     const pick = visible(form.locator('label').filter({ has: page.locator('input[name="file"]') })).first()
     await m.file(pick, form.locator('input[name="file"]'), planMd(), '«اختر ملفّ الخطّة (CSV أو MD)» ← YYYY-MM.md', { key: true })
@@ -788,7 +788,7 @@ const R12: Journey = {
   },
   async run({ page, m, stack }) {
     // ‏البابُ الواحد (D-387): «منشورات جديدة» ثمّ زرُّ «اكتبها لي» في بطاقتها (طريقان منذ D-487، D-489)
-    await m.tap(link(page, 'منشورات جديدة'), '«منشورات جديدة» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page, 'ابنِ خطّة الشهر'), '«ابنِ خطّة الشهر» في بطاقة «خطّةُ الشهر»')
     await page.waitForURL(/\/panel\/new/)
     await m.tap(link(page.locator('#nw-assistant'), 'اكتبها لي'), '«اكتبها لي» في المختار')
     // ‏على الشاشة العريضة المنشئُ شاشةٌ واحدة (D-338): الخطواتُ كلُّها ظاهرةٌ ولا «التالي» — وعلى الهاتف خطوةٌ في كلّ شاشة
@@ -843,7 +843,7 @@ const R13: Journey = {
     return 'خطّةُ شهرٍ ببندين ومسوّدتيهما تنتظران الاعتماد'
   },
   async run({ page, m, stack }) {
-    await m.tap(link(page, /راجع واعتمد/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page, /راجع ووافق/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
     // ‏D-505: «اعتمد» على صفّ البند في القائمة تحت التقويم
     await m.tap(visible(page.locator('.rv-list form[action="/panel/plan/review/approve"] button[type="submit"]')).first(), '«اعتمد» على البند الأوّل')
     // ‏ولا «ثبّت الخطّة» بعدها (D-327): الاعتمادُ نفسُه يجدول ويحفظ الإصدار
@@ -869,7 +869,7 @@ const R16: Journey = {
   plan: { target: '3 = البابُ والمنشورُ و«اعتمد وجدوِل» في اللوح (D-330)' },
   prepare: (stack) => R13.prepare!(stack),
   async run({ page, m, stack }) {
-    await m.tap(link(page, /راجع واعتمد/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page, /راجع ووافق/), '«راجع واعتمد (2)» في بطاقة «خطّةُ الشهر»')
     // ‏على العريض مصغَّرةُ اللوحة، وعلى الهاتف (المصغَّراتُ مطويّةٌ هناك) «عدّل» على البطاقة — كلاهما يفتح اللوحَ نفسَه
     await m.tap(visible(page.locator('.rv-agenda a[data-sheet], .rv-list a[data-sheet]')).first(), 'المنشورُ الأوّل: «افتح» في عمود اليوم أو صفُّه في القائمة (D-506)')
     const sheet = page.locator('#rv-sheet[open]')
@@ -1179,7 +1179,7 @@ const R17: Journey = {
     await page.waitForURL(/\/panel\/feed/)
     const queued = q<{ n: number }>(stack, "SELECT COUNT(*) AS n FROM posts WHERE plan_id = ? AND status = 'queued'", r13Plan)?.n ?? 0
     const card = page.locator(`#f-${id}`)
-    const shown = ((await card.textContent().catch(() => '')) ?? '').includes('مجدولة')
+    const shown = ((await card.textContent().catch(() => '')) ?? '').includes('سيُنشر في موعده')
     const status = await card.getAttribute('data-status').catch(() => null)
     return {
       success: queued === 1 && shown && status === 'queued',
@@ -1197,7 +1197,7 @@ const R18: Journey = {
   title: 'منشورات جديدة من الرئيسيّة: «منشورات جديدة» ثمّ «اكتبها لي» إلى أوّل شاشة المعالج',
   plan: { target: '3 = البابُ ثمّ الطريقُ في المختار (D-387) — والمعالجُ شاشتُه الأولى بلا خطوةٍ ثالثة' },
   async run({ page, m }) {
-    await m.tap(link(page, 'منشورات جديدة'), '«منشورات جديدة» في بطاقة «خطّةُ الشهر»')
+    await m.tap(link(page, 'ابنِ خطّة الشهر'), '«ابنِ خطّة الشهر» في بطاقة «خطّةُ الشهر»')
     await page.waitForURL(/\/panel\/new/)
     // ‏والمختارُ طريقان منذ D-487: «اكتبها لي» و«عندي خطّة في ملف» (كان ثلاثَ بطاقات · D-489)
     const ways = await page.locator('.nw-way').count()
@@ -1207,7 +1207,7 @@ const R18: Journey = {
     const h1 = ((await page.locator('h1').first().textContent().catch(() => '')) ?? '').trim()
     const at = new URL(page.url()).pathname
     return {
-      success: ways === 2 && titles.some((t) => t.startsWith('اكتبها لي')) && titles.some((t) => t.startsWith('عندي خطّة في ملف')) && at === '/panel/plan/new' && h1 === 'خطّة جديدة',
+      success: ways === 2 && titles.some((t) => t.startsWith('اكتبها لي')) && titles.some((t) => t.startsWith('عندي خطّة في ملف')) && at === '/panel/plan/new' && h1 === 'اكتبها لي',
       verified: `بطاقاتُ المختار: ${ways} (${titles.join(' · ')}) · الصفحة ${at} · العنوان «${h1}»`,
     }
   },
