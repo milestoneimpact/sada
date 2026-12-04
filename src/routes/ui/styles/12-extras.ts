@@ -1080,4 +1080,7 @@ details.card .nt-list{margin-top:var(--s-4)}
   body:has(details.fab) .fd{padding-bottom:var(--s-12)}
 }
 @media(forced-colors:active){.fd-card.fd-failed{border-inline-start-color:CanvasText}}
+/* ux-feed */
+.fd-card .np-bar,.fd-card .np-head{display:none}
+.fd-card .np-media>img,.fd-card .np-media>video{max-block-size:10rem; object-fit:cover}
 `
