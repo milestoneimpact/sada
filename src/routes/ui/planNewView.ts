@@ -26,8 +26,8 @@
  */
 import { html, raw, type Html } from './html'
 import { pageHead } from './parts'
-import { planWays } from './planPackageView'
 import { LOGOS } from './logos'
+import { ICON } from './icons'
 import { AR_LATN, fmtMoney, num } from '../../lib/format'
 
 /** ‏تقديرُ الكلفة للمالك بالريال (D-484) — والدفترُ بالدولار. */
@@ -158,7 +158,9 @@ function channelCard(p: PlanPlatform, perWeek: number): Html {
   return html`<fieldset class="wz-pf card" data-pf="${p}">
     <legend class="wz-pf-h"><label class="row gap-2"><input type="checkbox" name="channel" value="${p}" checked>
       <span class="pf-logo" aria-hidden="true">${raw(LOGOS[p] ?? '')}</span><b>${platformLabel(p)}</b></label></legend>
-    <div class="wz-pills" role="radiogroup" aria-label="إيقاع ${platformLabel(p)}">${paces}
+    <div class="wz-pills" role="radiogroup" aria-label="إيقاع ${platformLabel(p)}">${paces}</div>
+    <details class="fold"${preset === null ? raw(' open') : ''}><summary><span>إعدادات أدقّ (اختياريّ)</span></summary>
+    <div class="wz-pills">
       <label class="wz-pill"><input type="radio" name="cadence_${p}" value="custom"${preset === null ? raw(' checked') : ''}>
         <span><b>مخصّص</b> <input type="number" name="cadence_custom_${p}" min="1" max="28" step="1" value="${String(preset === null ? Math.max(1, perWeek) : 4)}" dir="ltr" aria-label="${platformLabel(p)}: منشورات في الأسبوع"></span></label>
     </div>
@@ -169,7 +171,7 @@ function channelCard(p: PlanPlatform, perWeek: number): Html {
         control: html`<div class="row gap-2 wz-times"><input type="time" id="wz-time-${p}" name="time_${p}" value="${first}" dir="ltr"><input type="time" name="time_${p}" value="" dir="ltr" aria-label="${name}: وقتٌ ثانٍ في اليوم"><input type="time" name="time_${p}" value="" dir="ltr" aria-label="${name}: وقتٌ ثالث في اليوم"></div>`.value,
       }))}
       ${raw(field({ id: 'wz-image-' + p, label: 'صورةُ منشورات ' + name, control: html`<select id="wz-image-${p}" name="image_${p}">${images}</select>`.value }))}
-    </div></fieldset>`
+    </div></details></fieldset>`
 }
 
 function channelStep(d: PlanNewData, shown: readonly PlanPlatform[]): Html {
@@ -200,22 +202,18 @@ function contentStep(d: PlanNewData): Html {
   const info = d.perInfographic ?? null
   const free = d.freeLeft ?? { draft: 0, final: 0 }
   const left = (n: number, what: string): string => n === 0 ? what + ': نفدت حصّةُ اليوم' : what + ': مجّانًا — بقي ' + AR(n) + ' اليوم'
+  // ‏سطرٌ واحدٌ قصيرٌ لكلّ خيار بلغة المالك، وما بقي من الحصّة المجّانيّة تلميحٌ عند المرور لا أسماءُ نماذج
+  const per = (n: number | null): string => n === null ? 'تُعرف كلفتُه بعد أوّل صورة' : 'نحو ' + money(n) + ' للمنشور'
   const styles = [
-    { v: 'none', title: 'بلا صورة', notes: ['نصٌّ وحده'], cost: 0 },
-    { v: 'infographic', title: 'إنفوجرافيك', notes: [
-      info === null ? 'كتابةُ محتواه: تُقاس بعد أوّل صورة' : 'كتابةُ محتواه: نحو ' + money(info),
-      'رسمُه مجّانيّ، والعربيّة فيه صحيحة',
-    ], cost: info ?? 0 },
-    { v: 'illustration', title: 'رسمٌ فنّيّ', notes: [
-      left(free.draft, 'المسوّدة (FLUX schnell)'),
-      left(free.final, 'النهائيّة بعد اعتمادك (klein 9B)') + '، ثمّ ' + money(FINAL_PER_IMAGE),
-      d.perImage === null ? 'وموجزُها يُقاس بعد أوّل صورة' : 'وموجزُها نحو ' + money(d.perImage),
-    ], cost: d.perImage ?? 0 },
+    { v: 'none', title: 'بلا صورة', line: 'نصٌّ وحده', tip: '', cost: 0 },
+    { v: 'infographic', title: 'إنفوجرافيك', line: per(info), tip: 'رسمُه مجّانيّ، والعربيّة فيه صحيحة', cost: info ?? 0 },
+    { v: 'illustration', title: 'رسمٌ فنّيّ', line: free.draft > 0 && free.final > 0 ? 'مجّانيّ اليوم' : per(d.perImage),
+      tip: left(free.draft, 'صورُ التجربة') + ' · ' + left(free.final, 'الصورُ النهائيّة') + '، ثمّ ' + money(FINAL_PER_IMAGE), cost: d.perImage ?? 0 },
   ]
   const picked = d.autoImage ? 'infographic' : 'none'
   const imageChoice = html`<fieldset class="field mt-3"><legend>الصورة مع كلّ منشور</legend>
       <div class="wz-opts wz-opts-top">${styles.map((x) => html`<label class="wz-opt card"><input type="radio" name="image_style" value="${x.v}" data-cost="${String(x.cost)}"${x.v === picked ? raw(' checked') : ''}>
-        <span class="wz-big">${x.title}</span>${x.notes.map((n) => html`<span class="ago">${n}</span>`)}</label>`)}</div></fieldset>`
+        <span class="wz-big">${x.title}</span><span class="ago"${x.tip === '' ? '' : html` title="${x.tip}"`}>${x.line}</span></label>`)}</div></fieldset>`
   const add = d.canAdd === false
     ? html``
     : html`<div class="wz-add card card-inset">
@@ -287,8 +285,9 @@ export function planNewScreen(d: PlanNewData): string {
   const preset = PACES.some((x) => x.n === d.perWeek) ? d.perWeek : Math.max(1, d.perWeek)
   const count = shown.length * preset * 4
   const canBuild = blocker(d, shown) === null
-  const head = pageHead('', 'خطّة جديدة', 'أربعُ خطوات، ثمّ يبني صدى الخطّة وتراجعها قبل أن يُنشر شيء.')
-  const ways = planWays('build', d.hasPackage === true)
+  const head = pageHead('', 'اكتبها لي', 'أربعُ خطوات قصيرة، ثمّ يكتب صدى المنشورات وتراجعها قبل أن يُنشر شيء.')
+  // ‏الطريقُ اختير في «منشورات جديدة»، فلا يُسأل هنا مرّةً ثانية: رابطٌ هادئٌ للرجوع وحده
+  const ways = html`<p class="m-0"><a class="tap" href="/panel/new">${raw(ICON.back)}<span>غيّر الطريقة</span></a></p>`
   const bar = html`<ol class="wz-bar" aria-label="خطوات المعالج">${STEPS.map((s, i) => html`<li data-to="${String(i + 1)}"${i === 0 ? raw(' aria-current="step"') : ''}><span class="wz-n">${String(i + 1)}</span><span class="wz-l">${s}</span></li>`)}</ol>`
   const foot = html`<div class="wz-foot">
       <button class="btn btn-secondary" type="button" id="wz-prev" hidden>السابق</button>

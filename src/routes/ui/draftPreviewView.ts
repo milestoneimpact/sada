@@ -26,20 +26,19 @@ export interface DraftPreviewScreen {
 }
 
 export function draftPreviewScreen(m: DraftPreviewScreen): string {
-  const head = pageHead('المنشورات', 'عاين فرعَ الشهر القادم', 'ما سيُبنى لو دُمج الفرعُ الآن. لا يُكتب شيءٌ هنا، والدمجُ في مستودعك بيدك.')
+  const head = pageHead('المنشورات', 'عاين الشهر القادم', 'هذه منشوراتُ الشهر كما كُتبت. لا يتغيّر شيءٌ حتّى توافق عليها.')
   const back = raw(button({ label: 'عودة', variant: 'quiet', href: '/panel/plan/continue' }))
   const p = m.preview
   if (p.kind !== 'ok') {
     const say = p.kind === 'missing'
-      ? html`<p class="m-0">لا فرعَ باسم <bdi>${p.branch}</bdi> بعد. افتحه بـ«اكتبه في فرع الشهر القادم».</p>`
+      ? html`<p class="m-0">لم يُكتب هذا الشهر بعد. ابنِه من صفحة <a href="/panel/plan/build?p=${m.period}">ابنِ الشهر</a>.</p>`
       : html`<p class="m-0">${raw(statusBadge('bad', '!', 'تعذّرت القراءة'))} ${p.reason}</p>`
-    return html`${raw(head)}<div class="stack">${raw(card({ title: p.branch, level: 2, body: html`${say}<p class="m-0">${back}</p>`.value }))}</div>`.value
+    return html`${raw(head)}<div class="stack">${raw(card({ title: 'مسوّدة الشهر', level: 2, body: html`${say}<p class="m-0">${back}</p>`.value }))}</div>`.value
   }
   const per: Record<string, number> = {}
   for (const r of p.rows) per[r.platform] = (per[r.platform] ?? 0) + 1
   const ready = p.rows.filter((r) => r.text !== null).length
   const facts = html`<dl class="pv-facts">
-    <div><dt>الفرع</dt><dd><bdi>${p.branch}</bdi> · ${p.commit.slice(0, 7)}</dd></div>
     <div><dt>منشورات ${m.period}</dt><dd>${String(p.rows.length)} · بنصٍّ جاهز ${String(ready)}</dd></div>
     <div><dt>لكلّ منصّة</dt><dd>${Object.entries(per).map(([k, n]) => (PLATFORM[k] ?? k) + ' ' + String(n)).join(' · ') || 'لا شيء'}</dd></div></dl>`
   const problems = p.problems.length === 0 ? html``
@@ -48,21 +47,21 @@ export function draftPreviewScreen(m: DraftPreviewScreen): string {
   for (const c of p.changes) counts[c.kind] = (counts[c.kind] ?? 0) + 1
   const changes = p.changes.length === 0 ? html`<p class="m-0">لا يختلف عن خطّة الشهر الحاليّة.</p>`
     : html`<p class="m-0">${Object.entries(counts).map(([k, n]) => (KIND[k] ?? k) + ' ' + String(n)).join(' · ')}</p>`
-  const rows = p.rows.length === 0 ? html`<p class="m-0">لا صفَّ لهذا الشهر في الفرع بعد.</p>`
+  const rows = p.rows.length === 0 ? html`<p class="m-0">لا منشورَ لهذا الشهر بعد.</p>`
     : html`<div class="pv-scroll"><table class="pv-table"><thead><tr><th>اليوم</th><th>الساعة</th><th>المنصّة</th><th>الفكرة</th><th>النصّ</th></tr></thead><tbody>
       ${p.rows.map((r) => html`<tr><td dir="ltr">${r.date}</td><td dir="ltr">${r.time}</td><td>${PLATFORM[r.platform] ?? r.platform}</td><td>${r.idea}</td>
         <td>${raw(r.text === null ? statusBadge('warn', '!', 'ينقصه نصّ') : statusBadge('ok', '✓', 'جاهز'))}</td></tr>`)}</tbody></table></div>`
-  const open = m.branchUrl === null ? html`` : html`<a class="tap" href="${m.branchUrl}" rel="noopener">افتح الفرع</a>`
+  const open = m.branchUrl === null ? html`` : html`<a class="tap hint" href="${m.branchUrl}" rel="noopener">افتح الملفّات في المستودع</a>`
   const merge = m.canMerge !== true || p.rows.length === 0 ? html``
     : raw(card({ title: 'اعتمد الشهر', level: 2, body: html`<form method="post" action="/panel/plan/continue/draft/merge" class="stack">
         <input type="hidden" name="p" value="${m.period}">
-        <p class="m-0">يُدمج الفرعُ في خطّتك، فيقرؤه صدى ويضع منشوراتِه في «من حزمتك» مسوّداتٍ تعتمدها وتجدولها. ${p.problems.length > 0 ? 'وفي الملفّات ملحوظاتٌ أعلاه: راجعها قبل الاعتماد.' : ''}</p>
+        <p class="m-0">بموافقتك تدخل هذه المنشوراتُ خطّتك، فتراجعها وتُنشر في مواعيدها. ${p.problems.length > 0 ? 'وفي الملفّات ملحوظاتٌ أعلاه: راجعها قبل الاعتماد.' : ''}</p>
         <p class="m-0">${raw(button({ label: 'اعتمد ' + m.period + ' (' + String(p.rows.length) + ' منشورًا)', variant: 'primary', type: 'submit' }))}</p></form>`.value }))
   const flash = m.flash == null ? html`` : raw(card({ variant: 'alert', tone: m.flash.tone, body: html`<p class="m-0" role="status">${m.flash.text}</p>`.value }))
   return html`${raw(head)}${flash}<div class="stack">
-    ${raw(card({ title: 'ما في الفرع', level: 2, body: html`${facts}${problems}<p class="row gap-2 m-0">${open}${back}</p>`.value }))}
+    ${raw(card({ title: 'مسوّدة الشهر', level: 2, body: html`${facts}${problems}<p class="row gap-2 m-0">${back}</p>`.value }))}
     ${raw(m.checks)}
     ${raw(card({ title: 'ما يتغيّر عن خطّتك', level: 2, body: changes.value }))}
-    ${raw(card({ title: 'الصفوف', level: 2, body: rows.value }))}
-    ${merge}</div>`.value
+    ${raw(card({ title: 'المنشورات', level: 2, body: rows.value }))}
+    ${merge}<p class="m-0">${open}</p></div>`.value
 }

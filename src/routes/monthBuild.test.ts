@@ -45,7 +45,7 @@ describe('D-502 · ابنِ الشهر', () => {
     await post(est)
     expect(sent).toHaveLength(1)
     const after = await (await app.request('/panel/plan/build?p=' + p, { headers: { Cookie: cookie } }, env)).text()
-    expect(after).toContain('في الطابور')
+    expect(after).toContain('ننتظر دورنا')
   })
 })
 
