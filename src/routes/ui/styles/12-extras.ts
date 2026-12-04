@@ -1080,4 +1080,7 @@ details.card .nt-list{margin-top:var(--s-4)}
   body:has(details.fab) .fd{padding-bottom:var(--s-12)}
 }
 @media(forced-colors:active){.fd-card.fd-failed{border-inline-start-color:CanvasText}}
+/* ux-start */
+.home-next{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2); margin-top:var(--s-2)}
+.home-setup .fold > summary h2{display:inline}
 `

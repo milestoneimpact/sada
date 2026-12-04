@@ -59,7 +59,7 @@ describe('القمعُ يُبرز ما ينتظرك الآن وحدَه (D-325 �
   it('وحافّةُ الرقم ملوّنةٌ لما ليس صفرًا وحدَه، و«بانتظار قرارك» بلا برتقاليّ', () => {
     const tones = [...homeTop(busy, NOW).matchAll(/<li data-tone="([a-z]+)"><a href="[^"]*"><span class="hs-k">([^<]+)</g)]
       .map((m) => [m[2], m[1]])
-    expect(tones).toEqual([['بانتظار قرارك', 'wait'], ['مجدولة', 'idle'], ['نُشرت هذا الأسبوع', 'idle'], ['فشلت هذا الأسبوع', 'idle']])
+    expect(tones).toEqual([['تنتظر موعد نشرها', 'idle'], ['نُشرت هذا الأسبوع', 'idle'], ['فشلت هذا الأسبوع', 'idle']])
     expect(css.rule('.hstats [data-tone=wait] a')['border-inline-start-color']).not.toBe('var(--warn)')
   })
 })
