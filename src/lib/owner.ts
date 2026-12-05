@@ -725,6 +725,13 @@ export const OWNER_TASKS: readonly OwnerTask[] = [
     // ‏النجاحُ منشورٌ ظاهرٌ على كلّ منصّةٍ من الأربع، لا في حقائق «مهامّك»
     done: () => null,
   },
+  {
+    code: 'M-50',
+    title: 'مفاتيح Anthropic الإضافيّة',
+    ifLeft: 'مفتاحٌ واحدٌ كما كان — تأجيل.',
+    unblocks: 'guard',
+    done: () => null,
+  },
 ]
 
 export interface OwnerRow extends Omit<OwnerTask, 'go' | 'goLabel' | 'customer'> {

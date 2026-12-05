@@ -38,7 +38,7 @@ const OWNED = [
   'review_verdicts', 'review_links', 'client_links', 'client_contacts', 'plan_edits', 'plan_items', 'plan_versions', 'import_jobs', 'plans', 'schedule_rules', 'plan_platform_flags', 'content_items', 'analysis_claims', 'sources',
   'token_alerts', 'tokens', 'accounts', 'uploads', 'asset_marks', 'library_files', 'drive_media', 'drive_media_folder',
   'repo_status_sync', 'draft_branches', 'month_builds', 'package_changes', 'package_revisions', 'package_media', 'package_files', 'package_sources',
-  'reports', 'settings', 'provider_checks', 'providers', 'task_routes', 'oauth_apps', 'alert_outbox', 'notice_reads', 'web_vitals',
+  'reports', 'settings', 'provider_checks', 'provider_health', 'providers', 'task_routes', 'oauth_apps', 'alert_outbox', 'notice_reads', 'web_vitals',
   'audit_log', 'briefs', 'client_options', 'brands',
 ] as const
 
@@ -65,6 +65,7 @@ const NOT_EXPORTED: Readonly<Record<string, string>> = {
   web_vitals: 'عيّنات سرعة الصفحات بلا هويّة',
   // ‏اختباراتُ المفاتيح (D-348) — والسببُ يُكتب في ملفّ التصدير، فبلا رقم قرار
   provider_checks: 'اختبارات مفاتيح خدمات الكتابة والصور: حالُ المشغّل لا بيانات عميل',
+  provider_health: 'حالُ مفاتيح خدمات الكتابة في السلسلة (متخطًّى حتّى متى ولماذا): حالُ المشغّل لا بيانات عميل',
 }
 
 /** أعمدةٌ لا تخرج أبدًا، أيًّا كان جدولُها — **والنمطُ بعدها شبكةٌ لعمودٍ يُضاف غدًا باسمٍ يشبهها**. */
