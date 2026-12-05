@@ -46,7 +46,8 @@ const CEILING: Readonly<Record<string, number>> = {
   // ‏القنواتُ في الهيكل أصلًا: لا جملةَ فوقه
   '/panel/accounts': 11,
   // ‏و«صحّة صدى» (D-321): المؤشّراتُ الثلاثة وآخرُ نسخةٍ جملةٌ واحدة، فوق ما رفعه main إلى 23
-  '/panel/settings': 25,
+  // ‏D-511: +1 لحال مفاتيح السلسلة (provider_health) في «توجيه المهامّ»
+  '/panel/settings': 26,
   '/panel/analysis': 11,
 }
 
