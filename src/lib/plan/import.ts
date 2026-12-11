@@ -550,6 +550,9 @@ export async function applyPlan(
         .bind(postId, row.platform, isThread(row.platform ?? '', row.text) ? 'thread' : 'text', row.text, key, by, dbNow(now), row.accountId, row.accountId))
       if (row.uploadId !== null && upload !== null) statements.push(uploadMediaRow(db, postId, row.uploadId, upload))
       await atomically(db, statements)
+      // ‏وتوأمُ الصفحة (D-512) يولد معه، ويُجدوَل بجدولته
+      const { ensureTwin } = await import('../alsoPage')
+      await ensureTwin(db, org, postId).catch(() => null)
     }
     // ‏وسيطتُه من مكتبة Drive (D-363) تُربط كما يُختار من المكتبة — ولا تُولَّد له صورة
     const drive = driveMediaRow(db, org, postId, row)

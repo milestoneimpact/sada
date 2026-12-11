@@ -50,6 +50,7 @@ import { factorState } from '../../lib/security/factors'
 import { OWNER_EMAIL } from '../../lib/ownerEmail'
 import { digest, fingerprint } from '../../lib/security/digest'
 import { destinationLabel } from '../../lib/linkedinPage'
+import { ALSO_PAGE_OFF, linkedPages, readAlsoPage } from '../../lib/alsoPage'
 import { isLinkedInPage, isPublishablePage, linkStates, listAccounts, viewChannels, type ChannelView, type LinkedAccount } from '../../lib/channels'
 import { activeScopes } from '../../lib/platform/screen'
 import { ownerZone } from '../../lib/time/ownerZone'
@@ -753,6 +754,7 @@ async function postsData(load: Load): Promise<PostsData> {
     ...(progress === null ? {} : { planCounts: progress }),
     imageQuota: await imageQuotaOf(c, org, audit),
     editing,
+    alsoPage: editing === null ? null : await alsoPageFor(c.env.DB, org, editing),
     media,
     targets: targetsOf(channels),
     /*
@@ -791,6 +793,21 @@ async function postsData(load: Load): Promise<PostsData> {
     sources,
     audit,
   }
+}
+
+/** ‏«وعلى الصفحة أيضًا» (D-512): لمسوّدة LinkedIn الشخصيّة حين تُربط صفحة — والاختيارُ المحفوظُ على المنشور يغلب الإعداد. */
+async function alsoPageFor(db: Env['DB'], org: string, d: { readonly id: string; readonly platform: string; readonly status: string }): Promise<{ name: string; checked: boolean } | null> {
+  if (d.platform !== 'linkedin' || d.status !== 'draft') return null
+  const row = await db.prepare('SELECT idempotency_key, account_id FROM posts WHERE id = ? AND org_id = ?').bind(d.id, org).first<{ idempotency_key: string; account_id: string | null }>()
+  if (row === null || row.idempotency_key.includes(':dest:')) return null
+  const pages = await linkedPages(db, org)
+  if (pages.length === 0 || pages.some((p) => p.id === row.account_id)) return null
+  const setting = await readAlsoPage(db, org)
+  const stored = await db.prepare('SELECT also_page FROM posts WHERE id = ? AND org_id = ?').bind(d.id, org).first<{ also_page: string | null }>().catch(() => null)
+  const choice = stored?.also_page ?? null
+  const pick = choice !== null && choice !== ALSO_PAGE_OFF ? choice : setting
+  const page = pages.find((p) => p.id === pick) ?? pages[0]!
+  return { name: page.name, checked: choice === ALSO_PAGE_OFF ? false : choice !== null || setting !== null }
 }
 
 /** ‏بصمةُ المنظّمة والعضو (مراجعة D-324): ستّةَ عشرَ محرفًا من SHA-256 — لا البريدُ نفسُه في الصفحة. */

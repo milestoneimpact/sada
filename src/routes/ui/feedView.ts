@@ -276,7 +276,7 @@ function card(c: FeedCard, v: FeedView): Html {
   return html`<li class="${cardClass()} fd-card${c.status === 'failed' ? ' fd-failed' : ''}" id="${id}" data-status="${c.status}">
     <div class="fd-head">
       <span class="pf-logo rv-pf" data-pf="${c.platform}" aria-hidden="true">${raw(LOGOS[c.platform] ?? '')}</span>
-      <a class="fd-who fd-link" href="${cardHref(c)}"><b>${platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></a>
+      <a class="fd-who fd-link" href="${cardHref(c)}"><b>${c.dest ?? platformLabel(c.platform)}</b><span class="fd-when">${when(c, v.zone, v.now)}</span></a>
       <span class="grow"></span>
       <span class="fd-st">${badges(c)}</span>${NATIVE.has(c.platform) && c.kind === 'post' ? '' : thumb(c)}
     </div>

@@ -85,5 +85,17 @@ export async function calendarItems(db: Db, org: string, planId: string): Promis
                                      (SELECT p.status FROM posts p WHERE p.plan_item_id = i.id AND p.org_id = i.org_id AND p.status != 'rejected' ORDER BY p.id LIMIT 1) AS post_status
                                 FROM plan_items i WHERE i.org_id = ? AND i.plan_id = ? AND i.due_local IS NOT NULL ORDER BY i.due_local, i.item_key`).bind(org, planId)
     .all<{ id: string; platform: string; due_local: string; title: string; copy: string | null; post_text: string | null; post_status: string | null }>().catch(() => ({ results: [] as never[] }))
-  return r.results.map((x) => ({ id: x.id, platform: x.platform, due: x.due_local, title: x.title, status: calStatus(x.post_status), ready: calReady(x.post_status, x.post_text, x.copy) }))
+  // ‏**وتوأمُ الصفحة بجانب بنده** (D-512): منشورٌ آخرُ على «LinkedIn · صفحة» بيومه — لا يُعتمد من التقويم، يتبع أصلَه
+  const t = await db.prepare(`SELECT i.id, t.status FROM plan_items i
+                                JOIN posts p ON p.plan_item_id = i.id AND p.org_id = i.org_id AND p.status != 'rejected' AND p.platform = 'linkedin'
+                                JOIN posts t ON t.org_id = p.org_id AND t.platform = 'linkedin' AND t.status != 'rejected'
+                                            AND substr(t.idempotency_key, 1, length(p.idempotency_key) + 6) = p.idempotency_key || ':dest:'
+                               WHERE i.org_id = ? AND i.plan_id = ? AND i.due_local IS NOT NULL`).bind(org, planId)
+    .all<{ id: string; status: string }>().catch(() => ({ results: [] as never[] }))
+  const twins = new Map<string, string[]>()
+  for (const x of t.results) twins.set(x.id, [...(twins.get(x.id) ?? []), x.status])
+  return r.results.flatMap((x) => {
+    const own: CalItem = { id: x.id, platform: x.platform, due: x.due_local, title: x.title, status: calStatus(x.post_status), ready: calReady(x.post_status, x.post_text, x.copy) }
+    return [own, ...(twins.get(x.id) ?? []).map((st): CalItem => ({ id: x.id, platform: 'linkedin-page', due: x.due_local, title: x.title, status: calStatus(st), ready: false }))]
+  })
 }

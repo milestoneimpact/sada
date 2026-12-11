@@ -532,8 +532,24 @@ export async function seatPlan(
       .bind(jobId, org, kind, source.ref ?? null, normalized.contentHash, normalized.periods.length === 1 ? normalized.periods[0]! : null,
         JSON.stringify({ seated: items.length, kept, updated, skipped: skipped.length, periods: normalized.periods, replaced: existing !== null }), planId),
   )
+  // ‏مفتاحُ المحدَّث قبل تحديثه — فتوأمُه بمفتاحه القديم يُعاد بناؤه بالجديد (D-512)
+  const oldKeys = new Map<string, string>()
+  for (const p of posts) {
+    if (p.mode !== 'update' || p.row.platform !== 'linkedin') continue
+    const r = await db.prepare('SELECT idempotency_key FROM posts WHERE id = ? AND org_id = ?').bind(p.id, org).first<{ idempotency_key: string }>()
+    if (r !== null && r.idempotency_key !== p.key) oldKeys.set(p.id, r.idempotency_key)
+  }
   if (db.batch !== undefined) await db.batch(statements)
   else for (const st of statements) await st.run()
+  // ‏وتوأمُ الصفحة (D-512): للمولود الآن توأمٌ، وللمحدَّث نصُّه في توأمه
+  const { ensureTwin, syncTwins, dropOpenTwins } = await import('../alsoPage')
+  for (const p of posts) {
+    if (p.row.platform !== 'linkedin' || p.mode === 'relink') continue
+    const old = oldKeys.get(p.id)
+    if (old !== undefined && (await dropOpenTwins(db, org, old).catch(() => 0)) > 0) await ensureTwin(db, org, p.id).catch(() => null)
+    else if (p.mode === 'update') await syncTwins(db, org, p.id).catch(() => 0)
+    else await ensureTwin(db, org, p.id).catch(() => null)
+  }
   return { planId, seated: items.length, skipped, kept, updated }
 }
 

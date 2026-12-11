@@ -279,6 +279,11 @@ async function insertDraft(db: Db, org: string, input: NewDraft): Promise<DraftO
         input.sourceId,
       ))
     await atomically(db, statements)
+    // ‏وتوأمُ الصفحة (D-512) يولد مع مسوّدته
+    if (input.platform === 'linkedin') {
+      const { ensureTwin } = await import('../alsoPage')
+      await ensureTwin(db, org, postId).catch(() => null)
+    }
   } catch (error) {
     // سباقٌ على المفتاح نفسه: الآخرُ سبق، وهذا ليس فشلا
     const message = error instanceof Error ? error.message : ''

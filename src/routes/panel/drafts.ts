@@ -29,6 +29,7 @@ import { loadSession } from '../../lib/session'
 import { isLinkedInPage, linkStates, listAccounts } from '../../lib/channels'
 import { readDestinationTexts, scheduleDestinations, withdrawCopies, type DestinationResult } from '../../lib/schedule/destinations'
 import { destinationLabel } from '../../lib/linkedinPage'
+import { ensureTwin } from '../../lib/alsoPage'
 import { clock, dayLabel, localParts, validZone, zoneNote } from '../../lib/time/zone'
 import { ownerZone } from '../../lib/time/ownerZone'
 import { backTo } from '../../lib/nav/back'
@@ -428,6 +429,9 @@ drafts.post('/panel/drafts/decide', async (c) => {
    * ‏(`saveText`)، فلا يُحفَظ ما سيُردّ عند الاعتماد. ويعود إلى المحرّر نفسِه.
    */
   if (wants === 'save') {
+    if (form.get('also_page_shown') === '1' && form.get('auto') !== '1') {
+      await ensureTwin(c.env.DB, activeOrg(gate.session.record), id, form.get('also_page') === 'on' ? 'on' : 'off').catch(() => null)
+    }
     const saved = await saveText(c.env.DB, activeOrg(gate.session.record), id, String(form.get('text') ?? ''))
     /*
      * ‏**والحفظُ التلقائيّ** (D-232، من Notion): المحرّرُ يرسل النصَّ نفسَه بعد ثانيةٍ ونصف من آخر حرف، بـ`auto=1`،
@@ -455,6 +459,10 @@ drafts.post('/panel/drafts/decide', async (c) => {
       ? (await c.env.DB.prepare('SELECT text FROM posts WHERE id = ? AND org_id = ?')
           .bind(id, activeOrg(gate.session.record)).first<{ text: string }>())?.text ?? ''
       : String(sent)
+  }
+  // ‏«وعلى الصفحة أيضًا» (D-512): المربّعُ في المحرّر يغلب الإعداد لهذا المنشور — قبل القرار، فيتبعه التوأمُ ويُجدوَل معه
+  if (wants !== 'reject' && form.get('also_page_shown') === '1') {
+    await ensureTwin(c.env.DB, activeOrg(gate.session.record), id, form.get('also_page') === 'on' ? 'on' : 'off').catch(() => null)
   }
   const result = await decide(
     c.env.DB, activeOrg(gate.session.record),

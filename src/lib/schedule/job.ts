@@ -181,6 +181,12 @@ export async function schedulePost(
     .bind(accountId, at, postId, post.org_id)
     .run()
 
+  // ‏**وتوأمُ الصفحة يُجدوَل معه** (D-512) — وسقوطُه لا يمسّ الأصل: يبقى معتمَدًا بسببه
+  if (post.platform === 'linkedin') {
+    const { followTwins } = await import('../alsoPage')
+    await followTwins(db, post.org_id, postId, when, now, holdSeconds).catch(() => [])
+  }
+
   return { ok: true, at, account: account.display_name, platform: post.platform }
 }
 

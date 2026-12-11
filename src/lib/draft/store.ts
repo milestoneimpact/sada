@@ -21,6 +21,7 @@
  */
 import { PLATFORMS } from './prompt'
 import type { Db } from '../tokens'
+import { syncTwins } from '../alsoPage'
 import type { PublishPlatform } from '../oauth/providers'
 import { containsUrl } from '../idempotency'
 import { postLength } from './length'
@@ -297,6 +298,7 @@ export async function decide(
       .prepare("UPDATE posts SET status = 'rejected', approved_by = ? WHERE id = ? AND org_id = ?")
       .bind(by, id, org)
       .run()
+    await syncTwins(db, org, id).catch(() => 0)
     return { ok: true, status: 'rejected' }
   }
 
@@ -341,6 +343,7 @@ export async function decide(
     )
     .bind(text, containsUrl(text) ? 1 : 0, status, by, status, row.text, isThread(row.platform, text) ? 1 : 0, id, org)
     .run()
+  await syncTwins(db, org, id).catch(() => 0)
   return { ok: true, status }
 }
 
@@ -378,6 +381,7 @@ export async function undoReject(db: Db, org: string, id: string): Promise<Decis
     .prepare("UPDATE posts SET status = 'draft', approved_by = NULL WHERE id = ? AND org_id = ?")
     .bind(id, org)
     .run()
+  await syncTwins(db, org, id).catch(() => 0)
   return { ok: true, status: 'draft' }
 }
 
@@ -425,6 +429,7 @@ export async function undoApprove(db: Db, org: string, id: string): Promise<Deci
     .bind(text, containsUrl(text) ? 1 : 0, restore ? 1 : 0, id, org)
     .first<{ id: string }>()
   if (moved === null) return { ok: false, reason: 'تغيّرت حالُها قبل التراجع — أعد تحميل الصفحة' }
+  await syncTwins(db, org, id).catch(() => 0)
   return { ok: true, status: 'draft' }
 }
 
@@ -531,5 +536,6 @@ export async function saveText(db: Db, org: string, id: string, raw: string): Pr
     .bind(text, containsUrl(text) ? 1 : 0, row.text, isThread(row.platform, text) ? 1 : 0, id, org)
     .first<{ id: string }>()
   if (moved === null) return { ok: false, reason: 'تغيّرت حالُها قبل الحفظ، فأعد تحميل الصفحة' }
+  await syncTwins(db, org, id).catch(() => 0)
   return { ok: true, status: 'draft' }
 }
