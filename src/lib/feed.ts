@@ -53,6 +53,8 @@ export interface FeedCard {
   /** أوّلُ ما وجده الفحصُ على هذا البند: ممنوعٌ أحمر، وتحذيرٌ كهرمانيّ. */
   readonly warning: { readonly tone: 'warn' | 'bad'; readonly label: string } | null
   readonly edited: boolean
+  /** ‏وجهةُ توأم الصفحة (D-513): «LinkedIn · صفحة …» بجانب أصله — أو لا شيء. */
+  readonly dest?: string
   /**
    * ‏**التصحيح** (D-391): `of` الأصلُ لمنشورٍ تصحيحيّ (ردٌّ أو بديل)، و`by` أحدثُ ما صحّحه لأصل، و`deleted` حذفه صدى من X،
    * ‏و`retry` تصحيحُ «احذف وأعد النشر» حُذف أصلُه ولم يُنشر بديلُه — فيُعرض «أعد المحاولة» بلا حذفٍ ثانٍ.
@@ -204,6 +206,22 @@ export async function feedModel(db: Db, org: string, zone: string | null, now: D
     }
   }
 
+  // ‏**توائمُ الصفحة** (D-513): وجهتُها باسمها، ويومُها يومُ أصلها وشارتُه — فتقف بجانبه
+  const dests = new Map<string, string>()
+  const { results: twins } = await db
+    .prepare(`SELECT t.id, a.display_name AS page, o.id AS origin FROM posts t
+                LEFT JOIN accounts a ON a.id = t.account_id AND a.org_id = t.org_id
+                JOIN posts o ON o.org_id = t.org_id AND o.idempotency_key = substr(t.idempotency_key, 1, instr(t.idempotency_key, ':dest:') - 1)
+               WHERE t.org_id = ? AND t.platform = 'linkedin' AND instr(t.idempotency_key, ':dest:') > 0 AND t.status <> 'rejected' LIMIT ${LIMIT * 2}`)
+    .bind(org).all<{ id: string; page: string | null; origin: string }>().catch(() => ({ results: [] as { id: string; page: string | null; origin: string }[] }))
+  for (const t of twins) {
+    if (t.page !== null) dests.set(t.id, `LinkedIn · صفحة ${t.page}`)
+    const local = localOf.get(t.origin)
+    if (local !== undefined && !localOf.has(t.id)) localOf.set(t.id, local)
+    const w = warnings.get(t.origin)
+    if (w !== undefined && w !== null) warnings.set(t.id, w)
+  }
+
   const upcomingIds = upcomingRows.map((r) => r.id)
   const inWindow = pastRows.filter((r) => {
     const d = r.published_at === null ? null : parseSqliteUtc(r.published_at)
@@ -229,6 +247,7 @@ export async function feedModel(db: Db, org: string, zone: string | null, now: D
       metrics: m === null ? null : { impressions: m.impressions, reactions: m.reactions, comments: m.comments, shares: m.shares },
       warning: warnings.get(r.id) ?? null, edited: r.edited_in_sada === 1,
       correction: correctionOf(r),
+      ...(dests.has(r.id) ? { dest: dests.get(r.id)! } : {}),
     }
   }
   const upcoming = [...upcomingRows.map((r) => toCard(r, r.status === 'queued' || r.status === 'failed' ? r.scheduled_at : null)), ...items]

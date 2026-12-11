@@ -181,7 +181,19 @@ export async function schedulePost(
     .bind(accountId, at, postId, post.org_id)
     .run()
 
+  // ‏**وتوأمُ الصفحة يُجدوَل معه** (D-513) — وسقوطُه لا يمسّ الأصل: يبقى معتمَدًا بسببه
+  if (post.platform === 'linkedin') {
+    const { followTwins } = await import('../alsoPage')
+    await followTwins(db, post.org_id, postId, when, now, holdSeconds).catch(() => [])
+  }
+
   return { ok: true, at, account: account.display_name, platform: post.platform }
+}
+
+/** ‏**توأمُ الصفحة يتبع موعدَ أصله** (مراجعة D-514): سحبٌ أو تحريكٌ أو إعادةٌ للأصل تصل توأمَه — وسقوطُها لا يمسّ الأصل. */
+async function trail(db: Db, org: string, postId: string): Promise<void> {
+  const { trailTwins } = await import('../alsoPage')
+  await trailTwins(db, org, postId).catch(() => 0)
 }
 
 /**
@@ -213,6 +225,7 @@ export async function unschedule(db: Db, postId: string, org: string | null = nu
     .bind(postId, row.org_id, row.scheduled_at, row.account_id)
     .first<{ id: string }>()
   if (pulled === null) return { ok: false, reason: 'تغيّرت حالُه قبل السحب، فأعد تحميل الصفحة' }
+  await trail(db, row.org_id, postId)
   // ‏وما كان يُعاد مع النتيجة (D-303): الموعدُ والحسابُ ليحملهما زرُّ «تراجَع» في الإشعار
   return { ok: true, at: row.scheduled_at ?? '', account: row.account_id ?? '', platform: '' }
 }
@@ -256,6 +269,7 @@ export async function restoreSchedule(
     .bind(at, accountId, postId, org)
     .first<{ id: string }>()
   if (restored === null) return { ok: false, reason: 'تبدّلت حالُها بعد السحب' }
+  await trail(db, org, postId)
   return { ok: true, at, account: accountId, platform: '' }
 }
 
@@ -290,6 +304,7 @@ export async function undoSchedule(
     .bind(draft === 1 ? 'draft' : 'approved', draft, draft, postId, org, undo.at)
     .first<{ platform: string }>()
   if (moved === null) return { ok: false, reason: 'تبدّل موعدُها أو حالُها بعد الإشعار — أعد تحميل الصفحة' }
+  await trail(db, org, postId)
   return { ok: true, at: '', account: '', platform: moved.platform }
 }
 
@@ -336,6 +351,7 @@ export async function reschedulePost(
     .bind(at, postId, row.org_id)
     .first<{ id: string }>()
   if (moved === null) return { ok: false, reason: 'تغيّرت حالُه قبل التغيير، فأعد تحميل الصفحة' }
+  await trail(db, row.org_id, postId)
   return { ok: true, at, account: row.display_name ?? '', platform: row.platform }
 }
 
@@ -414,6 +430,7 @@ export async function requeue(db: Db, postId: string, now: Date, org: string | n
     .bind(postId, row.org_id, cutoff)
     .first<{ id: string }>()
   if (moved === null) return { ok: false, reason: 'تغيّرت حالُه قبل الإعادة — أعد تحميل الصفحة' }
+  await trail(db, row.org_id, postId)
   return { ok: true, at: '', account: '', platform: '' }
 }
 
@@ -535,7 +552,10 @@ export async function clearForDispatch<T extends { readonly id: string; readonly
       .prepare(`UPDATE posts SET status = 'approved', scheduled_at = NULL, account_id = NULL, enqueued_for = NULL
                  WHERE id = ? AND org_id = ? AND status = 'queued' AND dispatched_at IS NULL RETURNING id`)
       .bind(d.id, d.org).first<{ id: string }>()
-    if (held !== null) await record(db, { org: d.org, actor: 'dispatch', action: 'post.client_hold', target: d.id, detail: reason })
+    if (held !== null) {
+      await record(db, { org: d.org, actor: 'dispatch', action: 'post.client_hold', target: d.id, detail: reason })
+      await trail(db, d.org, d.id)
+    }
   }
   return pass
 }

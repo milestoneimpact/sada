@@ -11,6 +11,7 @@
  * الطابور بحرّاسه كلّها: الاعتمادُ، والموعد، و`idempotency_key` (D-004).
  */
 import { atomically, type Db, type DbStatement } from '../tokens'
+import { freeTwinKeys } from '../alsoPage'
 import { isLinkedInPage, type LinkedAccount } from '../channels'
 import { schedulePost } from '../schedule/job'
 import { YT_TITLE_MAX, youtubeDescription, youtubeTitle } from '../publish/youtube'
@@ -626,6 +627,8 @@ export async function postsFromUpload(
     const statements: DbStatement[] = []
     if (exists !== null) {
       // ‏رفضه المالكُ ليبدأ من جديد: المرفوضُ يبقى سجلًّا، ومفتاحُه يُحرَّر (كـ D-088)
+      // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-514)
+      statements.push(freeTwinKeys(db, input.org, exists.id))
       statements.push(db
         .prepare(`UPDATE posts SET idempotency_key = idempotency_key || ':rejected:' || id WHERE id = ? AND org_id = ?`)
         .bind(exists.id, input.org))

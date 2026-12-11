@@ -60,6 +60,7 @@ import { emptyState } from './components/empty'
 import { MIN_POSTS } from '../../lib/insights/whatWorks'
 import { threadCheckForm } from './sections/drafts'
 import { button } from './components/button'
+import { field } from './components/field'
 import { card } from './components/card'
 import { dialog } from './components/dialog'
 import { REVOKE_PAGE } from '../../lib/oauth/disconnect'
@@ -120,6 +121,8 @@ export interface PlatformScreenData {
   readonly reachNoScope?: boolean
   /** ‏أضُبط سرّا تطبيق صفحة LinkedIn الثاني؟ (D-423) — لـ LinkedIn وحدها، وغيابُه «لا». */
   readonly pageApp?: boolean
+  /** ‏«انشر على الصفحة أيضًا» (D-513) — في تبويب الإعداد وحدَه. */
+  readonly alsoPage?: AlsoPageView
   /** نبضُ القناة لهذا العميل (D-263) — يغيب لمنصّةٍ لا تُقاس. */
   readonly pulse?: Pulse
 }
@@ -956,18 +959,42 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
     ${state === 'linked' && unsignedAccounts(d.view).length === 0
       ? `<div class="acct-more"><a class="btn btn-secondary" href="/oauth/${escapeHtml(spec.id)}/start">اربط حسابا آخر</a></div>`
       : ''}
-    ${spec.id === 'linkedin' ? pageConnectCard(d.pageApp === true, d.baseUrl, accounts, d.view.client === true) : ''}
+    ${spec.id === 'linkedin' ? pageConnectCard(d.pageApp === true, d.baseUrl, accounts, d.view.client === true, d.alsoPage) : ''}
     ${(spec.id === 'youtube' || spec.id === 'tiktok') && d.reachPublic !== undefined
       ? reachCard(spec.id, d.reachPublic, d.reachNoScope === true)
       : ''}
     ${setup === '' ? '' : `<h3 class="sec" id="setup">${d.view.client === true ? 'الربط' : 'ضبط التطبيق ودليلُه'}</h3>\n${setup}`}`
 }
 
+/** ‏«انشر على الصفحة أيضًا» (D-513): الصفحاتُ المربوطة، والمختارةُ منها أو `null` حين يُطفأ. */
+export interface AlsoPageView { readonly pages: readonly { readonly id: string; readonly name: string }[]; readonly selected: string | null }
+
+/**
+ * ‏**«انشر على الصفحة أيضًا»** (D-513): إعدادُ المساحة — بلا صفحةٍ مربوطةٍ تلميحٌ لا مفتاح. وصفحتان فأكثر: اختيارُ أيّها.
+ * ‏ونموذجان بلا سكربت: الحفظ، و«طبّقه على المنشورات المجدولة القادمة» حين يكون قائمًا.
+ */
+export function alsoPageBlock(a: AlsoPageView): string {
+  if (a.pages.length === 0) {
+    return html`<p class="hint mt-2">«انشر على الصفحة أيضًا» يظهر هنا بعد أن تربط صفحة LinkedIn — اربطها أوّلًا.</p>`.value
+  }
+  const options = [{ id: '', name: 'لا — الحسابُ الشخصيّ وحدَه' }, ...a.pages]
+    .map((p) => html`<option value="${p.id}"${raw((a.selected ?? '') === p.id ? ' selected' : '')}>${p.name}</option>`.value).join('')
+  const choice = field({ id: 'also-page-pick', label: a.pages.length === 1 ? 'انشر على الصفحة أيضًا' : 'انشر على أيّ صفحةٍ أيضًا', control: '<select name="page">' + options + '</select>' })
+  return html`<h4 class="mt-3" id="also-page">انشر على الصفحة أيضًا</h4>
+    <p class="hint">كلُّ منشور LinkedIn على حسابك يُنشأ بعد الآن يُنشر على الصفحة أيضًا: منشورٌ ثانٍ بالنصّ والصورة والموعد نفسِها، يُعتمد ويُرفض مع أصله. وما سبق لا يتغيّر.</p>
+    <form method="POST" action="/panel/channels/also-page" class="stack">
+      ${raw(choice)}
+      <div class="row">${raw(button({ label: 'احفظ', type: 'submit', variant: 'secondary' }))}</div>
+    </form>
+    ${a.selected === null ? '' : html`<form method="POST" action="/panel/channels/also-page/apply" class="row mt-2" data-busy="جار…">
+      ${raw(button({ label: 'طبّقه على المنشورات المجدولة القادمة', type: 'submit', variant: 'quiet' }))}</form>`}`.value
+}
+
 /**
  * ‏**صفحةُ LinkedIn — وجهةٌ ثانيةٌ بتطبيقٍ ثانٍ** (D-423 · M-03). بلا سرّيه حالٌ تُقال بالعربيّة لا زرٌّ يفشل،
  * ‏وبهما «اربط صفحة LinkedIn» ومعه عنوانُ العودة كما يُلصق في بوّابة المطوّر.
  */
-export function pageConnectCard(ready: boolean, base: string, accounts: readonly { readonly kind: string; readonly displayName: string; readonly pagePublish?: boolean }[], client = false): string {
+export function pageConnectCard(ready: boolean, base: string, accounts: readonly { readonly kind: string; readonly displayName: string; readonly pagePublish?: boolean }[], client = false, also?: AlsoPageView): string {
   const pages = accounts.filter((a) => a.kind === 'org')
   const callback = base.replace(/\/+$/, '') + PAGE_CALLBACK_PATH
   const body = html`${ready
@@ -979,6 +1006,7 @@ export function pageConnectCard(ready: boolean, base: string, accounts: readonly
       : html`<p class="hint"><b>${PAGE_SAY.pending}.</b> وحتّى تصل الموافقة يبقى النشرُ من حسابك الشخصيّ كما هو، ثمّ «اربط صفحة LinkedIn» هنا.</p>
         <details class="setup mt-2"><summary>تفاصيل تقنيّة</summary><p class="hint">سرّا LINKEDIN_ORG_CLIENT_ID وLINKEDIN_ORG_CLIENT_SECRET في أسرار Worker.</p></details>
         <div class="row mt-3">${raw(button({ label: 'مهامّك', href: taskHref('M-03') }))}</div>`}
+    ${client || also === undefined ? '' : raw(alsoPageBlock(also))}
     ${client ? '' : html`<details class="setup mt-2"><summary>عنوانُ العودة للتطبيق الثاني</summary>
       <p class="hint"><span class="mono" dir="ltr">${callback}</span></p></details>`}`.value
   return card({

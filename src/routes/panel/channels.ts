@@ -46,6 +46,7 @@ import { readFacts } from '../../lib/insights/whatWorks'
 import { channelPulse } from '../../lib/insights/pulse'
 import { tiktokNeedsScope } from '../../lib/media/uploads'
 import { filterOf, platformScreen, tabOf } from '../ui/platformView'
+import { applyUpcoming, linkedPages, readAlsoPage, writeAlsoPage } from '../../lib/alsoPage'
 import { injectCsrf, soloPage } from '../ui/shell'
 import { notFoundResponse } from '../errors'
 import { record } from '../../lib/audit'
@@ -147,6 +148,35 @@ channels.post('/panel/channels/app', async (c) => {
   )
   await setFlash(c.env, c.req.raw, flash)
   return toSetup(form)
+})
+
+/**
+ * ‏**«انشر على الصفحة أيضًا»** (D-513): إعدادُ المساحة — صفحةٌ مربوطةٌ أو لا شيء. للمحرّر فأعلى (`guardPost`).
+ */
+channels.post('/panel/channels/also-page', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const page = String(gate.form.get('page') ?? '').trim()
+  const saved = await writeAlsoPage(c.env.DB, org, page === '' ? null : page, deciderOf(gate.session.record.via))
+  await record(c.env.DB, { actor: 'panel', action: 'settings.also_page', target: 'linkedin', detail: saved.ok ? (page === '' ? 'off' : 'on') : 'refused' }, c.req.raw)
+  await setFlash(c.env, c.req.raw, saved.ok
+    ? { kind: 'ok', text: page === '' ? 'لن يُنشر على الصفحة إلّا ما تختاره لكلّ منشور.' : 'كلُّ منشور LinkedIn جديدٍ يُنشر على الصفحة أيضًا. وما سبق لا يتغيّر — «طبّقه على المنشورات المجدولة القادمة» له.' }
+    : { kind: 'bad', text: saved.reason })
+  return c.redirect('/panel/channels/linkedin?tab=setup#also-page', 303)
+})
+
+/** ‏«طبّقه على المنشورات المجدولة القادمة» (D-513): توأمٌ لكلّ مجدولٍ بلا توأم — وإعادتُه لا تكرّر. */
+channels.post('/panel/channels/also-page/apply', async (c) => {
+  const gate = await guardPost(c)
+  if ('denied' in gate) return gate.denied
+  const org = activeOrg(gate.session.record)
+  const out = await applyUpcoming(c.env.DB, org, new Date())
+  await record(c.env.DB, { actor: 'panel', action: 'posts.also_page', target: 'linkedin', detail: 'reason' in out ? 'refused' : [out.created, out.scheduled, out.held].join('/') }, c.req.raw)
+  await setFlash(c.env, c.req.raw, 'reason' in out
+    ? { kind: 'bad', text: out.reason }
+    : { kind: 'ok', text: out.created === 0 ? 'لا منشورَ مجدولًا قادمًا بلا نسخةٍ على الصفحة.' : 'أُضيف ' + String(out.created) + ' على الصفحة — جُدول ' + String(out.scheduled) + (out.held > 0 ? '، وينتظر ' + String(out.held) + ' إذنَ الصفحة' : '') + '.' })
+  return c.redirect('/panel/channels/linkedin?tab=setup#also-page', 303)
 })
 
 /**
@@ -436,6 +466,10 @@ channels.get('/panel/channels/:platform', async (c) => {
     baseUrl: c.env.PUBLIC_BASE_URL,
     // ‏وسرّا تطبيق الصفحة (D-423): اسمٌ يُسأل عن وجوده، لا قيمة
     pageApp: pageApp(c.env as unknown as Record<string, unknown>) !== null,
+    // ‏«انشر على الصفحة أيضًا» (D-513): في الإعداد وحدَه
+    ...(platform === 'linkedin' && tab === 'setup'
+      ? { alsoPage: { pages: await linkedPages(c.env.DB, activeOrg(session.record)), selected: await readAlsoPage(c.env.DB, activeOrg(session.record)) } }
+      : {}),
     // ‏ويومُ المالك من كعكة متصفّحه، لا من إعدادٍ يُخزَّن (D-173)
     zone: await ownerZone(c.env.DB, c.req.header('Cookie') ?? null),
     // ‏ووميضُ الفعل يُقرأ حيث عاد المالك، لا في لوحٍ لم يفتحه

@@ -456,6 +456,8 @@ export interface PanelData {
   readonly targets: readonly Target[]
   /** منصّاتٌ حساباتُها الحيّةُ صفحاتٌ لا أشخاص — فالنشرُ باسمها لم يُبنَ (D-087). */
   readonly pageOnly: readonly string[]
+  /** ‏«وعلى الصفحة أيضًا» للمنشور المفتوح في المحرّر (D-513). */
+  readonly alsoPage?: { readonly name: string; readonly checked: boolean } | null
   /** الصورُ المولَّدة لهذه المسوّدات. */
   readonly media: readonly MediaView[]
   /** خطّةُ الأسبوع إن وُجدت، وأمزوّدُها جاهز. */
@@ -554,7 +556,7 @@ export type OverviewData = Pick<PanelData,
 
 /** «المنشورات»: المسوّداتُ ومحرّرُها، و«اكتب»، والخطّة. */
 export type PostsData = Pick<PanelData,
-  'editing' | 'slot' | 'assist' | 'assistOn' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
+  'editing' | 'alsoPage' | 'slot' | 'assist' | 'assistOn' | 'media' | 'targets' | 'pageOnly' | 'peaks' | 'mediaReady' | 'writableSources' | 'draftReady' | 'writers'
   | 'draftBlocker' | 'links' | 'ownScope' | 'plan' | 'planReady' | 'sources' | 'audit' | 'planForm' | 'planPending' | 'planCounts' | 'imageQuota'>
 
 /** «المكتبة»: المصادرُ والمقاطعُ والصور. */
@@ -872,6 +874,7 @@ function postsTabs(d: ShellData & PostsData, drafts: { readonly list: string; re
         slot: d.slot ?? null,
         assist: d.assist ?? null,
         assistOn: d.assistOn ?? false,
+        alsoPage: d.alsoPage ?? null,
       })}</div>`
   const waiting = d.drafts.filter((x) => x.status === 'draft').length
   const failed = d.drafts.filter((x) => x.status === 'failed').length

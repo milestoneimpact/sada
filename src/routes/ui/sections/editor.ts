@@ -59,6 +59,8 @@ export interface EditorInput {
   readonly assist?: { readonly how: AssistHow; readonly text: string } | null
   /** ‏أتُعرض أزرارُ المساعدة؟ — حين يُوجَّه مزوّدٌ للكتابة. */
   readonly assistOn?: boolean
+  /** ‏«وعلى الصفحة أيضًا» (D-513): لمنشور LinkedIn شخصيٍّ وصفحةٌ مربوطة — اسمُها وأمختارٌ لهذا المنشور. */
+  readonly alsoPage?: { readonly name: string; readonly checked: boolean } | null
 }
 
 
@@ -70,6 +72,14 @@ function ownerTime(at: string | null, zone: string | null, now: Date): string {
   return `${momentLabel(date, zone, now)}${zoneNote(zone)}`
 }
 
+
+/** ‏«وعلى الصفحة أيضًا» (D-513): مربّعٌ يتبع إعدادَ المساحة ويغلبه لهذا المنشور — والحقلُ المخفيّ يقول إنّه عُرض، فتركُه «لا». */
+export function alsoPageField(input: Pick<EditorInput, 'alsoPage'>): string {
+  const a = input.alsoPage ?? null
+  if (a === null) return ''
+  return field({ id: 'ed-also', label: 'وعلى الصفحة أيضًا — ' + a.name, control: '<input type="checkbox" name="also_page" value="on" form="ed-form"' + (a.checked ? ' checked' : '') + '>' })
+    + '<input type="hidden" name="also_page_shown" value="1" form="ed-form">'
+}
 
 /** الحسابُ الذي يُنشر عليه: سطرٌ إن كان واحدًا، وقائمةٌ إن تعدّد. */
 function accountField(form: string, fit: readonly Target[]): string {
@@ -135,7 +145,7 @@ function scheduleAndBar(d: DraftRow, input: EditorInput): { readonly section: st
       button({ label, variant, type: 'submit', name: 'do', value, attrs: 'form="ed-form"' })
     return {
       forms,
-      section: sec('الموعد', canSchedule ? `${accountField('ed-form', fit)}${whenField('ed-form', input.zone, input.now, input.peaks, undefined, input.slot ?? null)}` : blockLine),
+      section: sec('الموعد', (canSchedule ? `${accountField('ed-form', fit)}${whenField('ed-form', input.zone, input.now, input.peaks, undefined, input.slot ?? null)}` : blockLine) + alsoPageField(input)),
       bar: canSchedule
         ? `${submit('اعتمد وجدوِل', 'approve-schedule', 'primary')}${submit('اعتمد بلا موعد', 'approve', 'secondary')}<span class="grow"></span>${submit('احفظ', 'save', 'quiet')}`
         : `${submit('اعتمد', 'approve', 'primary')}<span class="grow"></span>${submit('احفظ', 'save', 'quiet')}`,
