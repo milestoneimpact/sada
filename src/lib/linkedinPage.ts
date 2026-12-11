@@ -17,8 +17,13 @@ import { hasScope } from './oauth/scopes'
 export const LINKEDIN_ORG_SCOPE = 'w_organization_social'
 /** نطاقُ قراءة منشورات الصفحة وتفاعلها — للتحليلات. */
 export const LINKEDIN_ORG_READ_SCOPE = 'r_organization_social'
-/** ما يطلبه التطبيقُ الثاني — هذان وحدهما. */
-export const PAGE_SCOPES: readonly string[] = [LINKEDIN_ORG_SCOPE, LINKEDIN_ORG_READ_SCOPE]
+/**
+ * ‏نطاقُ قراءة الصفحات التي يديرها صاحبُ الرمز (`organizationAcls`). بدونه يردّ LinkedIn ‏403 فلا تُعرض صفحةٌ تُختار
+ * ‏(قِيس على staging: «organizationAcls: 403»). قراءةٌ لا كتابة، وأضيقُ من `rw_organization_admin`.
+ */
+export const LINKEDIN_ORG_ADMIN_READ_SCOPE = 'r_organization_admin'
+/** ما يطلبه التطبيقُ الثاني — هذه الثلاثة وحدها. */
+export const PAGE_SCOPES: readonly string[] = [LINKEDIN_ORG_SCOPE, LINKEDIN_ORG_READ_SCOPE, LINKEDIN_ORG_ADMIN_READ_SCOPE]
 
 /** سرّا التطبيق الثاني — اسمان لا قيمتان، وفي أسرار Worker وحدها. */
 export const PAGE_SECRET_NAMES = ['LINKEDIN_ORG_CLIENT_ID', 'LINKEDIN_ORG_CLIENT_SECRET'] as const
