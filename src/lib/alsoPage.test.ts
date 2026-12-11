@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeDb, type FakeDb } from '../test/fakes'
-import { applyUpcoming, ensureTwin, readAlsoPage, syncTwins, writeAlsoPage } from './alsoPage'
+import { applyUpcoming, ensureTwin, pageOfKey, readAlsoPage, syncTwins, writeAlsoPage } from './alsoPage'
 import { applyPlan, readPlan, type PlanFacts } from './plan/import'
 import { seatPlan } from './plan/seat'
 import { decide, saveText } from './draft/store'
@@ -279,5 +279,14 @@ describe('وسيطُ الأصل يصل توأمَه (مراجعة D-514)', () =>
     db.raw.exec("DELETE FROM media WHERE id = 'm1'")
     await syncTwins(db, ORG, 'd1')
     expect(one(`SELECT COUNT(*) AS n FROM media WHERE post_id = '${t!.id}'`).n).toBe(0)
+  })
+})
+
+describe('مفتاحُ التوأم يحمل معرّفَ الحساب كما هو (D-517)', () => {
+  it('معرّفٌ بنقطتين يُقرأ ولا يُردّ', () => {
+    expect(pageOfKey('pkg:o:1:linkedin:rev_x:dest:linkedin:org:144872003')).toBe('linkedin:org:144872003')
+    expect(pageOfKey('k:rejected:p1:dest:linkedin:org:9')).toBe('linkedin:org:9')
+    expect(pageOfKey('k:dest:')).toBeNull()
+    expect(pageOfKey('k')).toBeNull()
   })
 })

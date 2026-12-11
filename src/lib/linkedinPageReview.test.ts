@@ -35,8 +35,14 @@ describe('بعد المراجعة (D-423)', () => {
     const at = out[0]!.result.ok ? out[0]!.result.at : ''
     const undone = await undoSchedule(db, 'p1', 'org_owner', { at, until: new Date(now.getTime() + 60_000).toISOString(), to: 'approved' }, now)
     expect(undone.ok).toBe(true)
-    expect(await withdrawCopies(db, 'p1', 'org_owner', at)).toEqual({ withdrawn: 1, stuck: 0 })
+    // ‏نسخةُ الصفحة تتبع أصلها فتعود معتمَدةً بلا موعد (D-514، D-517)، فلا يبقى لـ withdrawCopies ما يسحبه
+    expect(await withdrawCopies(db, 'p1', 'org_owner', at)).toEqual({ withdrawn: 0, stuck: 0 })
     expect((db.raw.prepare("SELECT COUNT(*) AS n FROM posts WHERE status = 'queued'").get() as { n: number }).n).toBe(0)
+    expect(db.raw.prepare("SELECT status, scheduled_at FROM posts WHERE idempotency_key LIKE 'draft:k1:dest:%'").all()).toEqual([{ status: 'approved', scheduled_at: null }])
+    // ‏وجدولتُه ثانيةً تعيد النسخةَ نفسَها ولا تنشئ غيرها (D-004)
+    const again = await scheduleDestinations(db, 'p1', [me, page], '2026-10-06T09:00', now, 'org_owner')
+    expect(again.every((d) => d.result.ok)).toBe(true)
+    expect((db.raw.prepare("SELECT COUNT(*) AS n FROM posts WHERE idempotency_key LIKE 'draft:k1:dest:%'").get() as { n: number }).n).toBe(1)
   })
 
   it('سطرُ linkedin-page في حزمة المستودع يبقى بمنصّته ولا يصير بندًا على الحساب الشخصيّ (D-426)', () => {
