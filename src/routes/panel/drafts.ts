@@ -460,7 +460,7 @@ drafts.post('/panel/drafts/decide', async (c) => {
           .bind(id, activeOrg(gate.session.record)).first<{ text: string }>())?.text ?? ''
       : String(sent)
   }
-  // ‏«وعلى الصفحة أيضًا» (D-512): المربّعُ في المحرّر يغلب الإعداد لهذا المنشور — قبل القرار، فيتبعه التوأمُ ويُجدوَل معه
+  // ‏«وعلى الصفحة أيضًا» (D-513): المربّعُ في المحرّر يغلب الإعداد لهذا المنشور — قبل القرار، فيتبعه التوأمُ ويُجدوَل معه
   if (wants !== 'reject' && form.get('also_page_shown') === '1') {
     await ensureTwin(c.env.DB, activeOrg(gate.session.record), id, form.get('also_page') === 'on' ? 'on' : 'off').catch(() => null)
   }

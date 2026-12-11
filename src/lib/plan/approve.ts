@@ -56,7 +56,7 @@ export async function approvePlanVersion(
       .bind(crypto.randomUUID(), i.platform, i.kind === 'thread' ? 'thread' : 'text', i.copy, `item:${org}:${i.id}`, by, at, org, planId, i.id))
   }
   await atomically(db, statements)
-  // ‏وتوأمُ الصفحة (D-512): المعتمَدُ يعتمد توأمَه، والمولودُ الآن يولد له توأمُه
+  // ‏وتوأمُ الصفحة (D-513): المعتمَدُ يعتمد توأمَه، والمولودُ الآن يولد له توأمُه
   const { ensureTwin, syncTwins } = await import('../alsoPage')
   for (const d of approve) await syncTwins(db, org, d.id).catch(() => 0)
   const { results: born } = await db.prepare(`SELECT id FROM posts WHERE org_id = ? AND plan_id = ? AND platform = 'linkedin' AND substr(idempotency_key, 1, 5) = 'item:'

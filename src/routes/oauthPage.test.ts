@@ -68,7 +68,7 @@ describe('صفحة LinkedIn بالتطبيق الثاني', () => {
     expect(start.status).toBe(302)
     const url = new URL(start.headers.get('location')!)
     expect(url.searchParams.get('client_id')).toBe('org-id')
-    expect(url.searchParams.get('scope')).toBe('w_organization_social r_organization_social')
+    expect(url.searchParams.get('scope')).toBe('w_organization_social r_organization_social r_organization_admin')
     expect(url.searchParams.get('redirect_uri')).toBe('https://sada2.basserh.com/oauth/linkedin-page/callback')
     const state = url.searchParams.get('state')!
     const binding = (start.headers.get('Set-Cookie') ?? '').split(';')[0]!

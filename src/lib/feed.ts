@@ -53,7 +53,7 @@ export interface FeedCard {
   /** أوّلُ ما وجده الفحصُ على هذا البند: ممنوعٌ أحمر، وتحذيرٌ كهرمانيّ. */
   readonly warning: { readonly tone: 'warn' | 'bad'; readonly label: string } | null
   readonly edited: boolean
-  /** ‏وجهةُ توأم الصفحة (D-512): «LinkedIn · صفحة …» بجانب أصله — أو لا شيء. */
+  /** ‏وجهةُ توأم الصفحة (D-513): «LinkedIn · صفحة …» بجانب أصله — أو لا شيء. */
   readonly dest?: string
   /**
    * ‏**التصحيح** (D-391): `of` الأصلُ لمنشورٍ تصحيحيّ (ردٌّ أو بديل)، و`by` أحدثُ ما صحّحه لأصل، و`deleted` حذفه صدى من X،
@@ -206,7 +206,7 @@ export async function feedModel(db: Db, org: string, zone: string | null, now: D
     }
   }
 
-  // ‏**توائمُ الصفحة** (D-512): وجهتُها باسمها، ويومُها يومُ أصلها وشارتُه — فتقف بجانبه
+  // ‏**توائمُ الصفحة** (D-513): وجهتُها باسمها، ويومُها يومُ أصلها وشارتُه — فتقف بجانبه
   const dests = new Map<string, string>()
   const { results: twins } = await db
     .prepare(`SELECT t.id, a.display_name AS page, o.id AS origin FROM posts t

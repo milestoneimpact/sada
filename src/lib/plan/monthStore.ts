@@ -85,7 +85,7 @@ export async function calendarItems(db: Db, org: string, planId: string): Promis
                                      (SELECT p.status FROM posts p WHERE p.plan_item_id = i.id AND p.org_id = i.org_id AND p.status != 'rejected' ORDER BY p.id LIMIT 1) AS post_status
                                 FROM plan_items i WHERE i.org_id = ? AND i.plan_id = ? AND i.due_local IS NOT NULL ORDER BY i.due_local, i.item_key`).bind(org, planId)
     .all<{ id: string; platform: string; due_local: string; title: string; copy: string | null; post_text: string | null; post_status: string | null }>().catch(() => ({ results: [] as never[] }))
-  // ‏**وتوأمُ الصفحة بجانب بنده** (D-512): منشورٌ آخرُ على «LinkedIn · صفحة» بيومه — لا يُعتمد من التقويم، يتبع أصلَه
+  // ‏**وتوأمُ الصفحة بجانب بنده** (D-513): منشورٌ آخرُ على «LinkedIn · صفحة» بيومه — لا يُعتمد من التقويم، يتبع أصلَه
   const t = await db.prepare(`SELECT i.id, t.status FROM plan_items i
                                 JOIN posts p ON p.plan_item_id = i.id AND p.org_id = i.org_id AND p.status != 'rejected' AND p.platform = 'linkedin'
                                 JOIN posts t ON t.org_id = p.org_id AND t.platform = 'linkedin' AND t.status != 'rejected'

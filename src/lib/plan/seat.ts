@@ -532,7 +532,7 @@ export async function seatPlan(
       .bind(jobId, org, kind, source.ref ?? null, normalized.contentHash, normalized.periods.length === 1 ? normalized.periods[0]! : null,
         JSON.stringify({ seated: items.length, kept, updated, skipped: skipped.length, periods: normalized.periods, replaced: existing !== null }), planId),
   )
-  // ‏مفتاحُ المحدَّث قبل تحديثه — فتوأمُه بمفتاحه القديم يُعاد بناؤه بالجديد (D-512)
+  // ‏مفتاحُ المحدَّث قبل تحديثه — فتوأمُه بمفتاحه القديم يُعاد بناؤه بالجديد (D-513)
   const oldKeys = new Map<string, string>()
   for (const p of posts) {
     if (p.mode !== 'update' || p.row.platform !== 'linkedin') continue
@@ -541,7 +541,7 @@ export async function seatPlan(
   }
   if (db.batch !== undefined) await db.batch(statements)
   else for (const st of statements) await st.run()
-  // ‏وتوأمُ الصفحة (D-512): للمولود الآن توأمٌ، وللمحدَّث نصُّه في توأمه
+  // ‏وتوأمُ الصفحة (D-513): للمولود الآن توأمٌ، وللمحدَّث نصُّه في توأمه
   const { ensureTwin, syncTwins, dropOpenTwins } = await import('../alsoPage')
   for (const p of posts) {
     if (p.row.platform !== 'linkedin' || p.mode === 'relink') continue

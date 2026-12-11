@@ -456,7 +456,7 @@ export interface PanelData {
   readonly targets: readonly Target[]
   /** منصّاتٌ حساباتُها الحيّةُ صفحاتٌ لا أشخاص — فالنشرُ باسمها لم يُبنَ (D-087). */
   readonly pageOnly: readonly string[]
-  /** ‏«وعلى الصفحة أيضًا» للمنشور المفتوح في المحرّر (D-512). */
+  /** ‏«وعلى الصفحة أيضًا» للمنشور المفتوح في المحرّر (D-513). */
   readonly alsoPage?: { readonly name: string; readonly checked: boolean } | null
   /** الصورُ المولَّدة لهذه المسوّدات. */
   readonly media: readonly MediaView[]

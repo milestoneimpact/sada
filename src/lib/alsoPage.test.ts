@@ -1,5 +1,5 @@
 /**
- * ‏«انشر على الصفحة أيضًا» (D-512): توأمٌ على الصفحة لكلّ منشور LinkedIn شخصيٍّ جديد — بمفتاحه، يتبع قرارَ أصله،
+ * ‏«انشر على الصفحة أيضًا» (D-513): توأمٌ على الصفحة لكلّ منشور LinkedIn شخصيٍّ جديد — بمفتاحه، يتبع قرارَ أصله،
  * ‏ويُجدوَل معه ولا يمسكه، ولا يراه العميلُ بطاقةً ثانية.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -203,7 +203,7 @@ describe('رابطُ العميل', () => {
   })
 })
 
-describe('التوأمُ يتبع موعدَ أصله (مراجعة D-513)', () => {
+describe('التوأمُ يتبع موعدَ أصله (مراجعة D-514)', () => {
   const twin = (): Record<string, unknown> => one("SELECT status, scheduled_at, account_id FROM posts WHERE idempotency_key = 'k:a1:dest:pg'")
   beforeEach(async () => {
     seedAccounts()
@@ -247,7 +247,7 @@ describe('التوأمُ يتبع موعدَ أصله (مراجعة D-513)', () 
   })
 })
 
-describe('المرفوضُ يحرّر مفتاحَ توأمه (مراجعة D-513)', () => {
+describe('المرفوضُ يحرّر مفتاحَ توأمه (مراجعة D-514)', () => {
   it('إعادةُ الملفّ بعد الرفض: توأمٌ جديدٌ للأصل الجديد، والقديمُ لا يقوده', async () => {
     seedAccounts()
     await writeAlsoPage(db, ORG, 'pg', 'o')
@@ -268,7 +268,7 @@ describe('المرفوضُ يحرّر مفتاحَ توأمه (مراجعة D-51
   })
 })
 
-describe('وسيطُ الأصل يصل توأمَه (مراجعة D-513)', () => {
+describe('وسيطُ الأصل يصل توأمَه (مراجعة D-514)', () => {
   it('صورةٌ أُلحقت بالأصل بعد ولادة التوأم تصله، وإزالتُها تزيلها', async () => {
     seedAccounts()
     db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key) VALUES ('d1', 'linkedin', 'text', 'مسوّدة', 'draft', 'draft:k1')`)

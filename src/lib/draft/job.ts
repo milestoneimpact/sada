@@ -243,7 +243,7 @@ async function insertDraft(db: Db, org: string, input: NewDraft): Promise<DraftO
   if (input.existing !== null) {
     // ‏المرفوضُ يُحرِّر مفتاحَه في المعاملة نفسِها — **وشرطُ الحال فيها**: مرفوضةٌ أُعيدت
     // ‏بـ «تراجَع» بين القراءة والكتابة تبقى بمفتاحها، فيصطدم الإدراجُ بالقيد ويُقال `already`
-    // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-513)
+    // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-514)
     statements.push(freeTwinKeys(db, org, input.existing.id))
     statements.push(db
       .prepare(`UPDATE posts SET idempotency_key = idempotency_key || ':rejected:' || id
@@ -282,7 +282,7 @@ async function insertDraft(db: Db, org: string, input: NewDraft): Promise<DraftO
         input.sourceId,
       ))
     await atomically(db, statements)
-    // ‏وتوأمُ الصفحة (D-512) يولد مع مسوّدته
+    // ‏وتوأمُ الصفحة (D-513) يولد مع مسوّدته
     if (input.platform === 'linkedin') {
       const { ensureTwin } = await import('../alsoPage')
       await ensureTwin(db, org, postId).catch(() => null)

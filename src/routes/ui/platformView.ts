@@ -121,7 +121,7 @@ export interface PlatformScreenData {
   readonly reachNoScope?: boolean
   /** ‏أضُبط سرّا تطبيق صفحة LinkedIn الثاني؟ (D-423) — لـ LinkedIn وحدها، وغيابُه «لا». */
   readonly pageApp?: boolean
-  /** ‏«انشر على الصفحة أيضًا» (D-512) — في تبويب الإعداد وحدَه. */
+  /** ‏«انشر على الصفحة أيضًا» (D-513) — في تبويب الإعداد وحدَه. */
   readonly alsoPage?: AlsoPageView
   /** نبضُ القناة لهذا العميل (D-263) — يغيب لمنصّةٍ لا تُقاس. */
   readonly pulse?: Pulse
@@ -966,11 +966,11 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
     ${setup === '' ? '' : `<h3 class="sec" id="setup">${d.view.client === true ? 'الربط' : 'ضبط التطبيق ودليلُه'}</h3>\n${setup}`}`
 }
 
-/** ‏«انشر على الصفحة أيضًا» (D-512): الصفحاتُ المربوطة، والمختارةُ منها أو `null` حين يُطفأ. */
+/** ‏«انشر على الصفحة أيضًا» (D-513): الصفحاتُ المربوطة، والمختارةُ منها أو `null` حين يُطفأ. */
 export interface AlsoPageView { readonly pages: readonly { readonly id: string; readonly name: string }[]; readonly selected: string | null }
 
 /**
- * ‏**«انشر على الصفحة أيضًا»** (D-512): إعدادُ المساحة — بلا صفحةٍ مربوطةٍ تلميحٌ لا مفتاح. وصفحتان فأكثر: اختيارُ أيّها.
+ * ‏**«انشر على الصفحة أيضًا»** (D-513): إعدادُ المساحة — بلا صفحةٍ مربوطةٍ تلميحٌ لا مفتاح. وصفحتان فأكثر: اختيارُ أيّها.
  * ‏ونموذجان بلا سكربت: الحفظ، و«طبّقه على المنشورات المجدولة القادمة» حين يكون قائمًا.
  */
 export function alsoPageBlock(a: AlsoPageView): string {

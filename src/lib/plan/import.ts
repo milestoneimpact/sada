@@ -533,7 +533,7 @@ export async function applyPlan(
       const statements: DbStatement[] = []
       if (existing !== null) {
         // ‏رفضه المالكُ ثمّ اعتمد الملفَّ من جديد: المرفوضُ يبقى سجلًّا، ومفتاحُه يُحرَّر (كـ D-088)
-        // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-513)
+        // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-514)
         statements.push(freeTwinKeys(db, org, existing.id))
         statements.push(db
           .prepare(`UPDATE posts SET idempotency_key = idempotency_key || ':rejected:' || id WHERE id = ? AND org_id = ?`)
@@ -553,7 +553,7 @@ export async function applyPlan(
         .bind(postId, row.platform, isThread(row.platform ?? '', row.text) ? 'thread' : 'text', row.text, key, by, dbNow(now), row.accountId, row.accountId))
       if (row.uploadId !== null && upload !== null) statements.push(uploadMediaRow(db, postId, row.uploadId, upload))
       await atomically(db, statements)
-      // ‏وتوأمُ الصفحة (D-512) يولد معه، ويُجدوَل بجدولته
+      // ‏وتوأمُ الصفحة (D-513) يولد معه، ويُجدوَل بجدولته
       const { ensureTwin } = await import('../alsoPage')
       await ensureTwin(db, org, postId).catch(() => null)
     }
@@ -561,7 +561,7 @@ export async function applyPlan(
     const drive = driveMediaRow(db, org, postId, row)
     if (drive !== null) {
       await drive.run()
-      // ‏ووسيطُ Drive يصل توأمَ الصفحة (مراجعة D-513): وُلد التوأمُ قبله
+      // ‏ووسيطُ Drive يصل توأمَ الصفحة (مراجعة D-514): وُلد التوأمُ قبله
       const { syncTwins } = await import('../alsoPage')
       await syncTwins(db, org, postId).catch(() => 0)
     }

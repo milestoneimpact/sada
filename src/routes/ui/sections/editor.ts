@@ -59,7 +59,7 @@ export interface EditorInput {
   readonly assist?: { readonly how: AssistHow; readonly text: string } | null
   /** ‏أتُعرض أزرارُ المساعدة؟ — حين يُوجَّه مزوّدٌ للكتابة. */
   readonly assistOn?: boolean
-  /** ‏«وعلى الصفحة أيضًا» (D-512): لمنشور LinkedIn شخصيٍّ وصفحةٌ مربوطة — اسمُها وأمختارٌ لهذا المنشور. */
+  /** ‏«وعلى الصفحة أيضًا» (D-513): لمنشور LinkedIn شخصيٍّ وصفحةٌ مربوطة — اسمُها وأمختارٌ لهذا المنشور. */
   readonly alsoPage?: { readonly name: string; readonly checked: boolean } | null
 }
 
@@ -73,7 +73,7 @@ function ownerTime(at: string | null, zone: string | null, now: Date): string {
 }
 
 
-/** ‏«وعلى الصفحة أيضًا» (D-512): مربّعٌ يتبع إعدادَ المساحة ويغلبه لهذا المنشور — والحقلُ المخفيّ يقول إنّه عُرض، فتركُه «لا». */
+/** ‏«وعلى الصفحة أيضًا» (D-513): مربّعٌ يتبع إعدادَ المساحة ويغلبه لهذا المنشور — والحقلُ المخفيّ يقول إنّه عُرض، فتركُه «لا». */
 export function alsoPageField(input: Pick<EditorInput, 'alsoPage'>): string {
   const a = input.alsoPage ?? null
   if (a === null) return ''

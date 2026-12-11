@@ -795,7 +795,7 @@ async function postsData(load: Load): Promise<PostsData> {
   }
 }
 
-/** ‏«وعلى الصفحة أيضًا» (D-512): لمسوّدة LinkedIn الشخصيّة حين تُربط صفحة — والاختيارُ المحفوظُ على المنشور يغلب الإعداد. */
+/** ‏«وعلى الصفحة أيضًا» (D-513): لمسوّدة LinkedIn الشخصيّة حين تُربط صفحة — والاختيارُ المحفوظُ على المنشور يغلب الإعداد. */
 async function alsoPageFor(db: Env['DB'], org: string, d: { readonly id: string; readonly platform: string; readonly status: string }): Promise<{ name: string; checked: boolean } | null> {
   if (d.platform !== 'linkedin' || d.status !== 'draft') return null
   const row = await db.prepare('SELECT idempotency_key, account_id FROM posts WHERE id = ? AND org_id = ?').bind(d.id, org).first<{ idempotency_key: string; account_id: string | null }>()

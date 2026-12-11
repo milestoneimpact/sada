@@ -181,7 +181,7 @@ export async function schedulePost(
     .bind(accountId, at, postId, post.org_id)
     .run()
 
-  // ‏**وتوأمُ الصفحة يُجدوَل معه** (D-512) — وسقوطُه لا يمسّ الأصل: يبقى معتمَدًا بسببه
+  // ‏**وتوأمُ الصفحة يُجدوَل معه** (D-513) — وسقوطُه لا يمسّ الأصل: يبقى معتمَدًا بسببه
   if (post.platform === 'linkedin') {
     const { followTwins } = await import('../alsoPage')
     await followTwins(db, post.org_id, postId, when, now, holdSeconds).catch(() => [])
@@ -190,7 +190,7 @@ export async function schedulePost(
   return { ok: true, at, account: account.display_name, platform: post.platform }
 }
 
-/** ‏**توأمُ الصفحة يتبع موعدَ أصله** (مراجعة D-513): سحبٌ أو تحريكٌ أو إعادةٌ للأصل تصل توأمَه — وسقوطُها لا يمسّ الأصل. */
+/** ‏**توأمُ الصفحة يتبع موعدَ أصله** (مراجعة D-514): سحبٌ أو تحريكٌ أو إعادةٌ للأصل تصل توأمَه — وسقوطُها لا يمسّ الأصل. */
 async function trail(db: Db, org: string, postId: string): Promise<void> {
   const { trailTwins } = await import('../alsoPage')
   await trailTwins(db, org, postId).catch(() => 0)

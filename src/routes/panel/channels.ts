@@ -151,7 +151,7 @@ channels.post('/panel/channels/app', async (c) => {
 })
 
 /**
- * ‏**«انشر على الصفحة أيضًا»** (D-512): إعدادُ المساحة — صفحةٌ مربوطةٌ أو لا شيء. للمحرّر فأعلى (`guardPost`).
+ * ‏**«انشر على الصفحة أيضًا»** (D-513): إعدادُ المساحة — صفحةٌ مربوطةٌ أو لا شيء. للمحرّر فأعلى (`guardPost`).
  */
 channels.post('/panel/channels/also-page', async (c) => {
   const gate = await guardPost(c)
@@ -166,7 +166,7 @@ channels.post('/panel/channels/also-page', async (c) => {
   return c.redirect('/panel/channels/linkedin?tab=setup#also-page', 303)
 })
 
-/** ‏«طبّقه على المنشورات المجدولة القادمة» (D-512): توأمٌ لكلّ مجدولٍ بلا توأم — وإعادتُه لا تكرّر. */
+/** ‏«طبّقه على المنشورات المجدولة القادمة» (D-513): توأمٌ لكلّ مجدولٍ بلا توأم — وإعادتُه لا تكرّر. */
 channels.post('/panel/channels/also-page/apply', async (c) => {
   const gate = await guardPost(c)
   if ('denied' in gate) return gate.denied
@@ -466,7 +466,7 @@ channels.get('/panel/channels/:platform', async (c) => {
     baseUrl: c.env.PUBLIC_BASE_URL,
     // ‏وسرّا تطبيق الصفحة (D-423): اسمٌ يُسأل عن وجوده، لا قيمة
     pageApp: pageApp(c.env as unknown as Record<string, unknown>) !== null,
-    // ‏«انشر على الصفحة أيضًا» (D-512): في الإعداد وحدَه
+    // ‏«انشر على الصفحة أيضًا» (D-513): في الإعداد وحدَه
     ...(platform === 'linkedin' && tab === 'setup'
       ? { alsoPage: { pages: await linkedPages(c.env.DB, activeOrg(session.record)), selected: await readAlsoPage(c.env.DB, activeOrg(session.record)) } }
       : {}),
