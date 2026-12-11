@@ -12,7 +12,7 @@
  * ‏- **ولا يراه العميل**: لا `plan_id` ولا `plan_item_id` له، فرابطُ الموافقة يعرض البندَ مرّةً، ورأيُ العميل يُحكم به على التوأم
  * ‏  من أصله (`clientApprovalHold`).
  */
-import type { Db } from './tokens'
+import type { Db, DbStatement } from './tokens'
 import { destinationKeyOf, PAGE_SAY, pageCanPublish } from './linkedinPage'
 
 export const ALSO_PAGE_KEY = 'linkedin_also_page'
@@ -170,11 +170,15 @@ export async function twinsOf(db: Db, org: string, key: string): Promise<TwinRow
 export async function syncTwins(db: Db, org: string, postId: string): Promise<number> {
   const p = await origin(db, org, postId)
   if (p === null || p.idempotency_key.includes(':dest:')) return 0
-  const base = p.idempotency_key.replace(/:rejected:[^:]+$/, '')
+  // ‏**بمفتاح الأصل كما هو** (مراجعة D-513): المرفوضُ الذي حُرّر مفتاحُه حُرّر معه مفتاحُ توأمه (`freeTwinKeys`)، فلا يقود توأمَ
+  // ‏الأصل الجديد بالمفتاح نفسِه
   let changed = 0
-  for (const t of await twinsOf(db, org, base)) {
+  for (const t of await twinsOf(db, org, p.idempotency_key)) {
     const open = t.status === 'draft' || t.status === 'approved' || t.status === 'edited' || t.status === 'rejected'
-    if (!open || t.dispatched_at !== null) continue
+    if (t.dispatched_at !== null) continue
+    // ‏ووسيطُه وسيطُ أصله ما لم يغادر (D-513): صورةٌ أُلحقت أو وُلّدت أو أُزيلت بعد ولادته تصله
+    if (open || t.status === 'queued') changed += await syncTwinMedia(db, org, p.id, t.id, pageOfKey(t.idempotency_key)!)
+    if (!open) continue
     let next: string | null = null
     if (p.status === 'rejected') next = 'rejected'
     else if (p.status === 'draft') next = 'draft'
@@ -191,6 +195,92 @@ export async function syncTwins(db: Db, org: string, postId: string): Promise<nu
       .bind(next, text, p.id, org, p.id, org, next, p.approved_by, next, p.approved_at, t.id, org)
       .run()
     changed += 1
+  }
+  return changed
+}
+
+/** ‏يجعل وسيطَ التوأم الجاهزَ وسيطَ أصله الجاهز — حين يفترقان وحدَه. ويعيد ١ إن بدّل. */
+async function syncTwinMedia(db: Db, org: string, originId: string, twinId: string, page: string): Promise<number> {
+  const sig = async (id: string): Promise<string> => {
+    const { results } = await db.prepare("SELECT r2_key, upload_id FROM media WHERE post_id = ? AND org_id = ? AND status = 'ready' ORDER BY r2_key, upload_id")
+      .bind(id, org).all<{ r2_key: string | null; upload_id: string | null }>()
+    return results.map((r) => `${r.r2_key ?? ''}|${r.upload_id ?? ''}`).join(',')
+  }
+  if ((await sig(originId)) === (await sig(twinId))) return 0
+  await db.prepare('DELETE FROM media WHERE post_id = ? AND org_id = ?').bind(twinId, org).run()
+  await db
+    .prepare(
+      `INSERT INTO media (id, post_id, org_id, brand_id, r2_key, mime, bytes, prompt, model, cost_usd, status, idempotency_key, note, headline, width, height, upload_id, duration_ms)
+       SELECT lower(hex(randomblob(16))), ?1, org_id, brand_id, r2_key, mime, bytes, prompt, model, 0, status, idempotency_key || ':dest:' || ?2, note, headline, width, height, upload_id, duration_ms
+         FROM media WHERE post_id = ?3 AND org_id = ?4 AND status = 'ready'`,
+    )
+    .bind(twinId, page, originId, org)
+    .run()
+  await db.prepare('UPDATE posts SET media_json = (SELECT media_json FROM posts WHERE id = ? AND org_id = ?) WHERE id = ? AND org_id = ?')
+    .bind(originId, org, twinId, org).run()
+  return 1
+}
+
+/**
+ * ‏**تحريرُ مفتاح التوأم مع أصله المرفوض** (مراجعة D-513): جملةٌ تُوضع **قبل** جملة تحرير مفتاح الأصل في المعاملة نفسِها، فتصير
+ * ‏مفاتيحُ توائمه التي لم تغادر `<مفتاح الأصل>:rejected:<id الأصل>:dest:<الصفحة>` — فالأصلُ الجديد بالمفتاح نفسِه يولد له توأمٌ جديد
+ * ‏بوسيطه هو، ولا يقود المرفوضُ القديمُ توأمَ غيره.
+ */
+export function freeTwinKeys(db: Db, org: string, originId: string): DbStatement {
+  return db
+    .prepare(
+      `UPDATE posts
+          SET idempotency_key = (SELECT o.idempotency_key FROM posts o WHERE o.id = ?1 AND o.org_id = ?2) || ':rejected:' || ?1
+                                || substr(idempotency_key, length((SELECT o.idempotency_key FROM posts o WHERE o.id = ?1 AND o.org_id = ?2)) + 1)
+        WHERE org_id = ?2 AND dispatched_at IS NULL AND status IN ('draft', 'approved', 'edited', 'rejected')
+          AND EXISTS (SELECT 1 FROM posts o WHERE o.id = ?1 AND o.org_id = ?2 AND o.status = 'rejected'
+                        AND instr(o.idempotency_key, ':rejected:') = 0
+                        AND substr(posts.idempotency_key, 1, length(o.idempotency_key) + 6) = o.idempotency_key || ':dest:'
+                        AND instr(substr(posts.idempotency_key, length(o.idempotency_key) + 7), ':') = 0)`,
+    )
+    .bind(originId, org)
+}
+
+/**
+ * ‏**التوأمُ يتبع موعدَ أصله** (مراجعة D-513) — بعد كلّ سحبٍ أو تراجعٍ أو تحريكٍ أو إعادةٍ أو إمساكٍ للأصل:
+ * ‏- أصلٌ لم يعد مجدولًا: توأمُه المجدوَلُ الذي لم يُختَم يعود إلى حال أصله (معتمَدًا أو مسوّدة) بلا موعد.
+ * ‏- أصلٌ مجدوَلٌ: توأمُه المجدوَلُ يأخذ موعدَه، والمعتمَدُ (سُحب معه ثمّ استُعيد الأصل) يُجدوَل بموعده ما لم تُمسكه صفحتُه.
+ * ‏وما خُتم للإرسال لا يُمسّ بحال.
+ */
+export async function trailTwins(db: Db, org: string, postId: string): Promise<number> {
+  const p = await origin(db, org, postId)
+  if (p === null || p.platform !== 'linkedin' || p.idempotency_key.includes(':dest:')) return 0
+  let changed = 0
+  for (const t of await twinsOf(db, org, p.idempotency_key)) {
+    if (t.dispatched_at !== null) continue
+    if (p.status !== 'queued') {
+      if (t.status !== 'queued') continue
+      const to = p.status === 'draft' ? 'draft' : p.status === 'rejected' ? 'rejected' : 'approved'
+      const r = await db
+        .prepare(`UPDATE posts SET status = ?, scheduled_at = NULL, account_id = NULL, enqueued_for = NULL,
+                         approved_by = CASE WHEN ? = 'draft' THEN NULL ELSE approved_by END,
+                         approved_at = CASE WHEN ? = 'draft' THEN NULL ELSE approved_at END
+                   WHERE id = ? AND org_id = ? AND status = 'queued' AND dispatched_at IS NULL RETURNING id`)
+        .bind(to, to, to, t.id, org).first<{ id: string }>()
+      if (r !== null) changed += 1
+      continue
+    }
+    if (p.scheduled_at === null) continue
+    if (t.status === 'queued' && t.scheduled_at !== p.scheduled_at) {
+      const r = await db
+        .prepare(`UPDATE posts SET scheduled_at = ?, enqueued_for = NULL
+                   WHERE id = ? AND org_id = ? AND status = 'queued' AND dispatched_at IS NULL RETURNING id`)
+        .bind(p.scheduled_at, t.id, org).first<{ id: string }>()
+      if (r !== null) changed += 1
+    } else if (t.status === 'approved' || t.status === 'edited') {
+      const page = pageOfKey(t.idempotency_key)!
+      if ((await pageHold(db, org, page)) !== null) continue
+      const r = await db
+        .prepare(`UPDATE posts SET status = 'queued', scheduled_at = ?, account_id = ?, enqueued_for = NULL
+                   WHERE id = ? AND org_id = ? AND status IN ('approved', 'edited') AND scheduled_at IS NULL AND dispatched_at IS NULL RETURNING id`)
+        .bind(p.scheduled_at, page, t.id, org).first<{ id: string }>()
+      if (r !== null) changed += 1
+    }
   }
   return changed
 }

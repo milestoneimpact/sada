@@ -27,6 +27,7 @@ import { readBrief, voiceSection } from '../brief'
 import { containsUrl } from '../idempotency'
 import { digest } from '../security/digest'
 import { atomically, type Db, type DbStatement } from '../tokens'
+import { freeTwinKeys } from '../alsoPage'
 import type { Role } from '../ownerEmail'
 import {
   DRAFT_SCHEMA, ideaPrompt, parseDraft, PLATFORMS, systemPrompt, userPrompt,
@@ -242,6 +243,8 @@ async function insertDraft(db: Db, org: string, input: NewDraft): Promise<DraftO
   if (input.existing !== null) {
     // ‏المرفوضُ يُحرِّر مفتاحَه في المعاملة نفسِها — **وشرطُ الحال فيها**: مرفوضةٌ أُعيدت
     // ‏بـ «تراجَع» بين القراءة والكتابة تبقى بمفتاحها، فيصطدم الإدراجُ بالقيد ويُقال `already`
+    // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-513)
+    statements.push(freeTwinKeys(db, org, input.existing.id))
     statements.push(db
       .prepare(`UPDATE posts SET idempotency_key = idempotency_key || ':rejected:' || id
                  WHERE id = ? AND org_id = ? AND status = 'rejected'`)

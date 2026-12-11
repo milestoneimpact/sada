@@ -12,6 +12,7 @@
  */
 import { PLATFORM_LABEL } from '../oauth/providers'
 import { atomically, type Db, type DbStatement } from '../tokens'
+import { freeTwinKeys } from '../alsoPage'
 import { isLinkedInPage, isPublishablePage, type LinkedAccount } from '../channels'
 import { PAGE_SAY } from '../linkedinPage'
 import { isThread, longestTweet, THREAD_MAX, tweetsOf } from '../draft/thread'
@@ -532,6 +533,8 @@ export async function applyPlan(
       const statements: DbStatement[] = []
       if (existing !== null) {
         // ‏رفضه المالكُ ثمّ اعتمد الملفَّ من جديد: المرفوضُ يبقى سجلًّا، ومفتاحُه يُحرَّر (كـ D-088)
+        // ‏ومفتاحُ توأمه على الصفحة يُحرَّر معه وقبله (مراجعة D-513)
+        statements.push(freeTwinKeys(db, org, existing.id))
         statements.push(db
           .prepare(`UPDATE posts SET idempotency_key = idempotency_key || ':rejected:' || id WHERE id = ? AND org_id = ?`)
           .bind(existing.id, org))
@@ -556,7 +559,12 @@ export async function applyPlan(
     }
     // ‏وسيطتُه من مكتبة Drive (D-363) تُربط كما يُختار من المكتبة — ولا تُولَّد له صورة
     const drive = driveMediaRow(db, org, postId, row)
-    if (drive !== null) await drive.run()
+    if (drive !== null) {
+      await drive.run()
+      // ‏ووسيطُ Drive يصل توأمَ الصفحة (مراجعة D-513): وُلد التوأمُ قبله
+      const { syncTwins } = await import('../alsoPage')
+      await syncTwins(db, org, postId).catch(() => 0)
+    }
     pending.push({ at: out.length, line: row.line, slot: { id: postId, account: row.accountId, at: row.whenUtc, local: row.local ?? ownerLocal(row.whenUtc, row.zone), exact: true } })
     out.push({ line: row.line, result: 'failed', reason: '' })
   }

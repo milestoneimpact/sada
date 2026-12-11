@@ -8,7 +8,7 @@ import { applyUpcoming, ensureTwin, readAlsoPage, syncTwins, writeAlsoPage } fro
 import { applyPlan, readPlan, type PlanFacts } from './plan/import'
 import { seatPlan } from './plan/seat'
 import { decide, saveText } from './draft/store'
-import { schedulePost } from './schedule/job'
+import { clearForDispatch, reschedulePost, restoreSchedule, schedulePost, undoSchedule, unschedule } from './schedule/job'
 import { createLink, findLink, recordVerdict } from './clientReview'
 import { writeClientOptions } from './clientOptions'
 import { reviewModel } from './plan/review'
@@ -200,5 +200,84 @@ describe('رابطُ العميل', () => {
     await recordVerdict(db, (await findLink(db, token, NOW))!, 's1|linkedin|2099-01-04|07:00', 'approve', '')
     expect((await schedulePost(db, 'p1', 'me', '2099-01-04T04:00', NOW, ORG)).ok).toBe(true)
     expect(one(`SELECT status FROM posts WHERE id = '${twin}'`).status).toBe('queued')
+  })
+})
+
+describe('التوأمُ يتبع موعدَ أصله (مراجعة D-513)', () => {
+  const twin = (): Record<string, unknown> => one("SELECT status, scheduled_at, account_id FROM posts WHERE idempotency_key = 'k:a1:dest:pg'")
+  beforeEach(async () => {
+    seedAccounts()
+    await writeAlsoPage(db, ORG, 'pg', 'o')
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key, approved_by, approved_at) VALUES ('a1', 'linkedin', 'text', 'ن', 'approved', 'k:a1', 'o', '2098-12-01')`)
+    await ensureTwin(db, ORG, 'a1')
+    expect((await schedulePost(db, 'a1', 'me', '2099-01-04T10:00', NOW, ORG)).ok).toBe(true)
+    expect(twin()).toEqual({ status: 'queued', scheduled_at: '2099-01-04 10:00:00', account_id: 'pg' })
+  })
+
+  it('«اسحب» يسحب التوأمَ، و«تراجَع» يعيده بموعده', async () => {
+    const pulled = await unschedule(db, 'a1', ORG)
+    expect(pulled.ok).toBe(true)
+    expect(twin()).toEqual({ status: 'approved', scheduled_at: null, account_id: null })
+    expect((await restoreSchedule(db, 'a1', '2099-01-04 10:00:00', 'me', ORG)).ok).toBe(true)
+    expect(twin()).toEqual({ status: 'queued', scheduled_at: '2099-01-04 10:00:00', account_id: 'pg' })
+  })
+
+  it('تغييرُ الموعد يحرّك التوأمَ معه', async () => {
+    expect((await reschedulePost(db, 'a1', '2099-01-04T14:00', NOW, ORG)).ok).toBe(true)
+    expect(twin()).toMatchObject({ status: 'queued', scheduled_at: '2099-01-04 14:00:00' })
+  })
+
+  it('«تراجَع» في إشعار الجدولة يعيد التوأمَ مسوّدةً مع أصله', async () => {
+    const r = await undoSchedule(db, 'a1', ORG, { at: '2099-01-04 10:00:00', until: '2098-12-20T10:02:00Z', to: 'draft' }, NOW)
+    expect(r.ok).toBe(true)
+    expect(twin()).toEqual({ status: 'draft', scheduled_at: null, account_id: null })
+  })
+
+  it('إمساكُ الأصل عند الإرسال يمسك التوأمَ — وما خُتم للإرسال لا يُمسّ', async () => {
+    db.raw.exec("UPDATE posts SET dispatched_at = '2099-01-04 10:00:00' WHERE idempotency_key = 'k:a1:dest:pg'")
+    expect((await unschedule(db, 'a1', ORG)).ok).toBe(true)
+    expect(twin()).toMatchObject({ status: 'queued', scheduled_at: '2099-01-04 10:00:00' })
+  })
+
+  it('clearForDispatch يُمسك الأصلَ فيُمسك توأمَه', async () => {
+    await writeClientOptions(db, ORG, { approvalRequired: true, reportMail: false })
+    expect(await clearForDispatch(db, [{ id: 'a1', org: ORG }])).toHaveLength(0)
+    expect(one("SELECT status FROM posts WHERE id = 'a1'").status).toBe('approved')
+    expect(twin()).toEqual({ status: 'approved', scheduled_at: null, account_id: null })
+  })
+})
+
+describe('المرفوضُ يحرّر مفتاحَ توأمه (مراجعة D-513)', () => {
+  it('إعادةُ الملفّ بعد الرفض: توأمٌ جديدٌ للأصل الجديد، والقديمُ لا يقوده', async () => {
+    seedAccounts()
+    await writeAlsoPage(db, ORG, 'pg', 'o')
+    const read = readPlan('date,time,platform,text\n2099-01-12,09:30,linkedin,أوّل\n', facts())
+    await applyPlan(db, ORG, read.rows, 'o', NOW)
+    const a = one("SELECT id, idempotency_key FROM posts WHERE instr(idempotency_key, ':dest:') = 0") as { id: string; idempotency_key: string }
+    await unschedule(db, a.id, ORG)
+    db.raw.exec(`INSERT INTO media (id, post_id, org_id, brand_id, r2_key, mime, bytes, prompt, model, status, idempotency_key) SELECT 'm_old', id, org_id, brand_id, 'r/old', 'image/png', 1, 'p', 'm', 'ready', 'mk_old' FROM posts WHERE idempotency_key = '${a.idempotency_key}:dest:pg'`)
+    db.raw.exec(`UPDATE posts SET status = 'rejected'`)
+    await applyPlan(db, ORG, read.rows, 'o', NOW)
+    const twins = rows("SELECT id, idempotency_key, status FROM posts WHERE instr(idempotency_key, ':dest:') > 0 ORDER BY status") as { id: string; idempotency_key: string; status: string }[]
+    expect(twins.map((t) => t.status)).toEqual(['queued', 'rejected'])
+    expect(twins[1]!.idempotency_key).toBe(`${a.idempotency_key}:rejected:${a.id}:dest:pg`)
+    expect(one(`SELECT COUNT(*) AS n FROM media WHERE post_id = '${twins[0]!.id}'`).n).toBe(0)
+    // ‏وقرارٌ على القديم لا يمسّ توأمَ الجديد
+    await syncTwins(db, ORG, a.id)
+    expect(one(`SELECT status FROM posts WHERE id = '${twins[0]!.id}'`).status).toBe('queued')
+  })
+})
+
+describe('وسيطُ الأصل يصل توأمَه (مراجعة D-513)', () => {
+  it('صورةٌ أُلحقت بالأصل بعد ولادة التوأم تصله، وإزالتُها تزيلها', async () => {
+    seedAccounts()
+    db.raw.exec(`INSERT INTO posts (id, platform, type, text, status, idempotency_key) VALUES ('d1', 'linkedin', 'text', 'مسوّدة', 'draft', 'draft:k1')`)
+    const t = await ensureTwin(db, ORG, 'd1', 'on')
+    db.raw.exec(`INSERT INTO media (id, post_id, r2_key, mime, bytes, prompt, model, status, idempotency_key) VALUES ('m1', 'd1', 'r/1', 'image/png', 1, 'p', 'm', 'ready', 'mk1')`)
+    await syncTwins(db, ORG, 'd1')
+    expect(rows(`SELECT r2_key, idempotency_key FROM media WHERE post_id = '${t!.id}'`)).toEqual([{ r2_key: 'r/1', idempotency_key: 'mk1:dest:pg' }])
+    db.raw.exec("DELETE FROM media WHERE id = 'm1'")
+    await syncTwins(db, ORG, 'd1')
+    expect(one(`SELECT COUNT(*) AS n FROM media WHERE post_id = '${t!.id}'`).n).toBe(0)
   })
 })
