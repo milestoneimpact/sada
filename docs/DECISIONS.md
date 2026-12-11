@@ -147,3 +147,10 @@
 
 - **المشكلة**: بعد D-512 ردّ LinkedIn صفحةَ الموافقة نفسَها («Bummer, something went wrong»): تبويبُ Auth لتطبيق «SADA Pages» يمنح `rw_organization_admin` ولا يمنح `r_organization_admin`.
 - **القرار**: `PAGE_SCOPES` يطلب `rw_organization_admin`. ولا يُكتب به شيءٌ في صدى: يُستعمل لقراءة `organizationAcls` وحدها، والنشرُ ما زال بـ`w_organization_social`.
+
+## D-516 · بطاقةُ صفحة LinkedIn تُقاس بنطاقات الصفحة
+
+**التاريخ**: 2026-12-11 · **الحال**: مبنيّ · **الشدّة**: متوسّطة (إنذارٌ كاذب) · **من**: D-423، D-515
+
+- **المشكلة**: بعد أوّل ربطٍ ناجح لصفحةٍ على staging قالت بطاقتُها «ينقص 3 نطاقات»: `capabilities` تقيس كلَّ حسابات LinkedIn بنطاقات الحساب الشخصيّ (`openid` و`profile` و`w_member_social`)، وتصف نطاقاتِ الصفحة بأنّ صدى لا يستعملها. والنشرُ لم يتأثّر: يسأل عن `w_organization_social` وحده.
+- **القرار**: `capabilities(platform, granted, kind)` يقيس حسابَ `kind = 'org'` على LinkedIn بـ`LINKEDIN_PAGE_SCOPES` (`rw_organization_admin` و`w_organization_social` و`r_organization_social`)، والشخصيُّ كما كان.

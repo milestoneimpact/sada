@@ -133,3 +133,19 @@ describe('القدرات — والممنوح الزائد لا يُخفى', () 
     expect(extra!.granted).toBe(true)
   })
 })
+
+describe('صفحةُ LinkedIn تُقاس بنطاقاتها (D-516)', () => {
+  it('لا ينقص الصفحةَ نطاقٌ شخصيّ، ونطاقاتُها موصوفة', () => {
+    const rows = capabilities('linkedin', 'r_organization_social,rw_organization_admin,w_organization_social', 'org')
+    expect(rows.filter((r) => !r.granted)).toEqual([])
+    expect(rows.map((r) => r.spec.name)).not.toContain('openid')
+    expect(rows.find((r) => r.spec.name === 'w_organization_social')?.spec.enables).toBe('النشر باسم الصفحة')
+  })
+  it('والصفحةُ بلا إذن النشر ينقصها نطاقٌ واحد', () => {
+    const rows = capabilities('linkedin', 'rw_organization_admin r_organization_social', 'org')
+    expect(rows.filter((r) => !r.granted).map((r) => r.spec.name)).toEqual(['w_organization_social'])
+  })
+  it('والحسابُ الشخصيّ كما كان', () => {
+    expect(capabilities('linkedin', 'openid profile w_member_social', 'person').every((r) => r.granted)).toBe(true)
+  })
+})

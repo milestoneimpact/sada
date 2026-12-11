@@ -912,7 +912,7 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
   const accountBlocks = accounts
     .map((a, i) => {
       const granted = d.scopes[a.id] ?? ''
-      const rows = capabilities(platform, granted)
+      const rows = capabilities(platform, granted, a.kind)
       const missing = rows.filter((x) => !x.granted).length
       return `<div class="card acct-card">
         <div class="card-head">

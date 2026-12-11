@@ -71,6 +71,34 @@ const LINKEDIN_SCOPES: readonly ScopeSpec[] = [
   },
 ]
 
+/**
+ * ‏**صفحةُ LinkedIn بتطبيقها الثاني** (D-516): تُقاس بنطاقاتها هي لا بنطاقات الحساب الشخصيّ. كانت بطاقةُ الصفحة تقول
+ * ‏«ينقص 3 نطاقات» (`openid` و`profile` و`w_member_social`) وهي لا تحتاج شيئًا منها، وتصف نطاقاتِها بأنّ صدى لا يستعملها.
+ */
+const LINKEDIN_PAGE_SCOPES: readonly ScopeSpec[] = [
+  {
+    name: 'rw_organization_admin',
+    need: 'identity',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'معرفة الصفحات التي تديرها لتختار منها',
+  },
+  {
+    name: 'w_organization_social',
+    need: 'publish',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'النشر باسم الصفحة',
+  },
+  {
+    name: 'r_organization_social',
+    need: 'identity',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'قراءة منشورات الصفحة وتفاعلها للنتائج',
+  },
+]
+
 const X_SCOPES: readonly ScopeSpec[] = [
   {
     name: 'users.read',
@@ -272,9 +300,9 @@ export interface Capability {
  * ويُقرأ من الممنوح لا من المطلوب. ونطاقٌ منحته المنصّةُ ولم نطلبه
  * **لا يُخفى**: قد يفسّر سلوكا لا نفهمه، وإخفاؤه يجعل الشاشةَ تكذب.
  */
-export function capabilities(platform: Platform, grantedRaw: string): Capability[] {
+export function capabilities(platform: Platform, grantedRaw: string, kind?: string): Capability[] {
   const granted = new Set(parseGranted(grantedRaw))
-  const known = SCOPES[platform]
+  const known = platform === 'linkedin' && kind === 'org' ? LINKEDIN_PAGE_SCOPES : SCOPES[platform]
   const rows: Capability[] = known.map((spec) => ({ spec, granted: granted.has(spec.name) }))
 
   for (const extra of granted) {
