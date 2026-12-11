@@ -77,7 +77,8 @@ export function pageOfKey(key: string): string | null {
   const at = key.lastIndexOf(':dest:')
   if (at < 0) return null
   const acct = key.slice(at + 6)
-  return acct === '' || acct.includes(':') ? null : acct
+  // ‏ومعرّفُ الحساب الحقيقيّ فيه نقطتان (`linkedin:org:<id>`) — فلا يُردّ بهما (D-517)
+  return acct === '' ? null : acct
 }
 
 async function choiceOf(db: Db, org: string, postId: string): Promise<string | null> {
