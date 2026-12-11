@@ -19,9 +19,9 @@ export const LINKEDIN_ORG_SCOPE = 'w_organization_social'
 export const LINKEDIN_ORG_READ_SCOPE = 'r_organization_social'
 /**
  * ‏نطاقُ قراءة الصفحات التي يديرها صاحبُ الرمز (`organizationAcls`). بدونه يردّ LinkedIn ‏403 فلا تُعرض صفحةٌ تُختار
- * ‏(قِيس على staging: «organizationAcls: 403»). قراءةٌ لا كتابة، وأضيقُ من `rw_organization_admin`.
+ * ‏(قِيس على staging: «organizationAcls: 403»). وهو ما يمنحه منتجُ Community Management API لهذا التطبيق (تبويب Auth)؛ `r_organization_admin` غيرُ ممنوحٍ فيردّه LinkedIn قبل الموافقة (D-515).
  */
-export const LINKEDIN_ORG_ADMIN_READ_SCOPE = 'r_organization_admin'
+export const LINKEDIN_ORG_ADMIN_READ_SCOPE = 'rw_organization_admin'
 /** ما يطلبه التطبيقُ الثاني — هذه الثلاثة وحدها. */
 export const PAGE_SCOPES: readonly string[] = [LINKEDIN_ORG_SCOPE, LINKEDIN_ORG_READ_SCOPE, LINKEDIN_ORG_ADMIN_READ_SCOPE]
 

@@ -140,3 +140,10 @@
 - **المشكلة**: على staging عاد الربطُ بـ«organizationAcls: 403». التطبيقُ الثاني يطلب `w_organization_social` و`r_organization_social` وحدهما، وقراءةُ الصفحات التي يديرها صاحبُ الرمز (`organizationAcls`) تحتاج نطاقَ إدارةٍ، فلا تُعرض صفحةٌ تُختار.
 - **القرار**: `PAGE_SCOPES` يضيف `r_organization_admin` (قراءةٌ لا كتابة، أضيقُ من `rw_organization_admin`). ولا يتغيّر شرطُ النشر: `pageCanPublish` ما زال يطلب `w_organization_social`.
 - **على المالك**: إعادةُ «اربط صفحة LinkedIn» مرّةً، والموافقةُ على الإذن الجديد.
+
+## D-515 · نطاقُ قراءة الصفحات `rw_organization_admin` لا `r_organization_admin`
+
+**التاريخ**: 2026-12-11 · **الحال**: مبنيّ · **الشدّة**: عالية (الربطُ لا يبدأ) · **من**: D-512
+
+- **المشكلة**: بعد D-512 ردّ LinkedIn صفحةَ الموافقة نفسَها («Bummer, something went wrong»): تبويبُ Auth لتطبيق «SADA Pages» يمنح `rw_organization_admin` ولا يمنح `r_organization_admin`.
+- **القرار**: `PAGE_SCOPES` يطلب `rw_organization_admin`. ولا يُكتب به شيءٌ في صدى: يُستعمل لقراءة `organizationAcls` وحدها، والنشرُ ما زال بـ`w_organization_social`.
