@@ -261,3 +261,17 @@ describe('ما أصلحته المراجعة الثانية', () => {
     expect(kv.ttlOf('hook:pkg_a:d-1')).toBe(86_400)
   })
 })
+
+describe('ملاحظةُ المحرّر لا تصير منشورًا (D-518)', async () => {
+  const { parseCopy, editorialLeak } = await import('./copy')
+  const md = '## 12 — الجدارات\n\n**LinkedIn**\n\nنصٌّ للقارئ.\n\n#القيادة\n\n> ملاحظة: هذه المادة قيد الاعتماد.\n\n<!-- للمالك -->\n---\n'
+  it('المحلّلُ يحذف سطر «>» والتعليق ويُبقي النصّ', () => {
+    const li = parseCopy(md).items.get('12')!.linkedin!
+    expect(li.text).toBe('نصٌّ للقارئ.\n\n#القيادة')
+  })
+  it('والجدولةُ تمسك نصًّا بقيت فيه', () => {
+    expect(editorialLeak('نصّ\n\n> ملاحظة: داخليّة')).not.toBeNull()
+    expect(editorialLeak('نصّ\nملاحظة: للمالك')).not.toBeNull()
+    expect(editorialLeak('قابلًا للملاحظة، والمنهجيةُ أوّلًا')).toBeNull()
+  })
+})
