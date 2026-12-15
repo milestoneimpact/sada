@@ -45,8 +45,29 @@ export function threadify(text: string): string {
   return out.join('\n').trim()
 }
 
+/**
+ * ‏**ملاحظةُ المحرّر لا تُنشر** (D-518): سطرٌ يبدأ بـ`>` في ملفّ النصوص اقتباسُ Markdown، والحزمةُ تكتب به ملاحظاتها للمالك
+ * ‏(«> ملاحظة: … قيد الاعتماد»). فتُحذف هذه الأسطر من النصّ قبل أن يصير منشورًا، وكذلك تعليقاتُ `<!-- -->`.
+ */
+export function stripEditorial(body: string): string {
+  return body
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split('\n')
+    .filter((line) => !/^\s*>/.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+}
+
+/** ‏أثرُ ملاحظةٍ تحريريّة بقي في نصٍّ يوشك أن يُنشر — يُمسك به الجدولةُ (D-518). */
+export function editorialLeak(text: string): string | null {
+  if (/^\s*>/m.test(text) || /<!--/.test(text)) return 'في النصّ ملاحظةٌ للمحرّر (سطرٌ يبدأ بـ «>») — احذفها قبل الجدولة'
+  if (/^\s*ملاحظة\s*[:：]/m.test(text)) return 'في النصّ سطرٌ يبدأ بـ «ملاحظة:» — تأكّد أنّه للقارئ لا للمحرّر، ثمّ احذفه أو أعد صياغته'
+  return null
+}
+
 function piece(platform: 'x' | 'linkedin', body: string, form: string): CopyPiece {
-  const text = platform === 'x' && /سلسلة/.test(form) ? threadify(body.trim()) : body.trim()
+  const clean = stripEditorial(body)
+  const text = platform === 'x' && /سلسلة/.test(form) ? threadify(clean.trim()) : clean.trim()
   const problems: string[] = []
   if (text === '') problems.push('لم أفهم هذا النصّ')
   if (platform === 'x' && text !== '') {

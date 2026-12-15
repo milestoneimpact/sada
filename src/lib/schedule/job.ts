@@ -120,6 +120,12 @@ export async function schedulePost(
   const hold = await approvalHoldFor(db, post.org_id, postId)
   if (hold !== null) return { ok: false, reason: hold }
 
+  // ‏**ولا يُجدوَل نصٌّ فيه ملاحظةٌ للمحرّر** (D-518): الحارسُ الأخير بعد المحلّل، لنصٍّ كُتب أو لُصق باليد
+  const body = await db.prepare('SELECT text FROM posts WHERE id = ? AND org_id = ?').bind(postId, post.org_id).first<{ text: string | null }>()
+  const { editorialLeak } = await import('../package/copy')
+  const leak = editorialLeak(body?.text ?? '')
+  if (leak !== null) return { ok: false, reason: leak }
+
   // ‏ومنشورٌ يعرف الناشرُ أنّه سيردّه عند موعده لا يُجدوَل: TikTok وYouTube بلا مقطع،
   // ‏وInstagram بلا صورةٍ ولا مقطع — «مجدولة» على بطاقته وعدٌ يُخلَف بعد أيّام
   const { results: ready } = await db
