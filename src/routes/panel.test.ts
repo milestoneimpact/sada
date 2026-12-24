@@ -4560,8 +4560,8 @@ describe('فيديوهاتك: من الملفّ إلى منشورات على ا�
     const page = await (await everyPane((p) => app.request(p, withSession(cookie), env)))
     expect(page).toContain('متّصل · يصل خاصًّا')
     expect(page).toContain('Google لم تُجِز تطبيقك بعد — تنشره أنت من YouTube Studio.')
-    expect(page).toContain('متّصل · لا يراه غيرك')
-    expect(page).toContain('TikTok لم تُجِز تطبيقك بعد — تنشره أنت من تطبيق TikTok.')
+    expect(page).toContain('متّصل · يصل مسوّدة')
+    expect(page).not.toContain('TikTok لم تُجِز تطبيقك بعد')
     // ‏والـ Short يقرّره YouTube وحدَه، فيُقال ما سيكون وسببُه
     expect(page).toContain('يصير Short وحده لأنّه رأسيّ وأقصر من ثلاث دقائق')
     // ‏والعنوانُ يُقال فوق الحقل ويُعَدّ تحته
@@ -5488,9 +5488,10 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       const flip = await post(cookie, '/panel/settings', { key: 'tiktok_public', value: 'true', return: 'platform:tiktok:setup' })
       expect(where(flip)).toBe('/panel/channels/tiktok?tab=setup')
       const setup = await (await app.request('/panel/channels/tiktok?tab=setup', withSession(cookie), env)).text()
-      expect(setup).toContain('حسابُك المربوط بلا video.publish')
-      expect(setup).toContain('يصل الصندوق')
-      expect(setup).toContain('أعده خاصًّا')
+      expect(setup).toContain('يصل مسوّدةً إلى تطبيق TikTok')
+      // ‏ولا نطاقَ يُطلب من المالك ولا مفتاحَ علنيٍّ لا يعمل (D-519)
+      expect(setup).not.toContain('name="key" value="tiktok_public"')
+      expect(setup).not.toContain('اربطه من جديد وامنحه')
       const needs = await (await app.request('/panel/channels/tiktok', withSession(cookie), env)).text()
       expect(needs).toContain('يصل صندوق تطبيقك ثمّ تنشره بيدك')
       expect(needs).not.toContain('علنيّ فور موعده')
@@ -5498,8 +5499,7 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       const id = await uploaded(cookie)
       const row = rowOf(await (await everyPane((p) => app.request(p, withSession(cookie), env))), id)
       expect(row).not.toContain('يُنشر للعامّة')
-      expect(row).toContain('متّصل · يصل صندوقَك')
-      expect(row).toContain('href="/panel/channels/tiktok?tab=setup"')
+      expect(row).toContain('متّصل · يصل مسوّدة')
       // ‏والنصُّ لا يصل الصندوق: يُقال تحت الحقل الواحد
       expect(row).toContain('وTikTok يصله المقطع بلا النصّ')
 
@@ -5508,7 +5508,7 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       await post(cookie, `/panel/uploads/${id}/schedule`, { preset: 'tomorrow', post: shown })
       const scheduled = await (await everyPane((p) => app.request(p, withSession(cookie), env)))
       expect(scheduled).toContain('جُدول على TikTok')
-      expect(scheduled).toContain('قلبت النشر العلنيّ وحسابُك المربوط بلا video.publish')
+      expect(scheduled).toContain('يصل مسوّدةً إلى تطبيق TikTok بلا نصّه')
 
       // ‏وبالنطاق: «للعامّة» كما قرّر، ولا ملاحظةَ صندوق
       db.raw.prepare(`UPDATE tokens SET scopes = 'user.info.basic video.upload video.publish' WHERE account_id = 'acc-tt'`).run()
@@ -5523,7 +5523,7 @@ describe('الكتابة من فكرة ومن وصف المقطع، والربط
       const cookie = await login()
       await post(cookie, '/panel/settings', { key: 'tiktok_public', value: 'true', return: 'platform:tiktok:setup' })
       const page = await (await app.request('/panel/channels/tiktok?tab=setup', withSession(cookie), env)).text()
-      expect(page).toContain('قُلب النشر على TikTok للعامّة، وحسابُك المربوط بلا video.publish')
+      expect(page).toContain('لا يُنشر على TikTok للعامّة من صدى')
       expect(page).not.toContain('صار النشر على TikTok للعامّة')
     })
 

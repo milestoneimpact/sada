@@ -27,7 +27,7 @@
  */
 import { localWhen } from '../../lib/time/zone'
 import { panelHref } from '../../lib/nav/panes'
-import { SCOPES, scopeSet, type ScopeSpec } from '../../lib/oauth/scopes'
+import { canPublish as mayPublish, canUploadMedia, missingScopes, SCOPES, scopeSet, type ScopeSpec } from '../../lib/oauth/scopes'
 import { blamedScopes } from '../../lib/oauth/refusal'
 import { PLATFORM_LABEL, type Platform } from '../../lib/oauth/providers'
 import { callbackStep, SETUP, setupHref } from '../../lib/channels'
@@ -61,6 +61,8 @@ function head(platform: Platform, eyebrow: string, title: string, lede: string):
 /** صفٌّ لكلّ نطاق: أمُنح، وما يفتحه، ومَن يمنحه إن نقص. */
 function scopeRows(platform: Platform, granted: ReadonlySet<string>): string {
   return SCOPES[platform]
+    // ‏ما لا يُطلب لا يُقال ناقصًا (D-519)
+    .filter((s) => s.unrequested !== true || granted.has(s.name))
     .map((spec: ScopeSpec) => {
       const on = granted.has(spec.name)
       return `<tr>
@@ -96,13 +98,16 @@ export interface ConnectedData {
 /** رُبط الحساب — وما يستطيعه يُقال هنا لا يُترك ليُكتشَف عند أوّل نشر. */
 export function connectedBody(d: ConnectedData): string {
   const granted = new Set(d.grantedScopes)
-  const missing = SCOPES[d.platform].filter((s) => !granted.has(s.name))
-  const canPublish = SCOPES[d.platform]
-    .filter((s) => s.need === 'publish')
-    .every((s) => granted.has(s.name))
+  const raw = d.grantedScopes.join(' ')
+  const missing = missingScopes(d.platform, raw)
+  const canPublish = mayPublish(d.platform, raw)
+  const drafts = d.platform === 'tiktok' && !canUploadMedia('tiktok', raw)
 
   const verdict =
-    missing.length === 0
+    missing.length === 0 && drafts
+      ? `<div class="outcome"><span class="kv-k">تمّ</span><span class="kv-v">
+         <b>يصل كلّ مقطع مسوّدةً إلى تطبيق TikTok</b> بعد موافقتك عليه، وتنشره أنت منه بيدك.</span></div>`
+    : missing.length === 0
       ? `<div class="outcome"><span class="kv-k">تمّ</span><span class="kv-v">
          كلّ النطاقات ممنوحة. <b>يستطيع صدى أن ينشر باسم هذا الحساب</b> —
          بعد موافقتك على كلّ منشور على حدة.</span></div>`

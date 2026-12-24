@@ -15,6 +15,13 @@ describe('صفحةُ نجاح الربط', () => {
     expect(html).not.toContain('/panel/client#setup')
     expect(html).toContain('href="/panel/channels/linkedin"')
   })
+  it('TikTok بالإذنين المطلوبين تامّ، ويُقال مسوّدةً لا نشرًا (D-519)', () => {
+    const html = connectedBody({ ...base, platform: 'tiktok', grantedScopes: ['user.info.basic', 'video.upload'] })
+    expect(html).not.toContain('video.publish')
+    expect(html).not.toContain('ناقص')
+    expect(html).toContain('يصل كلّ مقطع مسوّدةً إلى تطبيق TikTok')
+    expect(connectedBody({ ...base, platform: 'tiktok', grantedScopes: ['user.info.basic', 'video.upload', 'video.publish'] })).toContain('video.publish')
+  })
   it('انتهاءُ المهلة: «اربط من جديد» إلى بدء الدورة', () => {
     const html = expiredBody('x')
     expect(html).toContain('انتهت مهلة الربط')

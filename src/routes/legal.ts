@@ -35,7 +35,7 @@ import { counted, NOUNS } from '../lib/format'
 export const legal = new Hono<{ Bindings: Env }>()
 
 /** تاريخُ آخر تعديلٍ جوهريّ — يُرفع باليد حين يتبدّل ما تصفه الوثيقة. */
-const UPDATED = '2026-11-12'
+const UPDATED = '2026-12-24'
 
 /**
  * جهةُ التشغيل والتواصل.
@@ -265,7 +265,7 @@ function policyBody(env: Env, base: string): string {
       <li><b>YouTube</b> — <span class="mono">youtube.readonly</span> لمعرفة القناة، و
         <span class="mono">youtube.upload</span> لرفع مقاطع المشغّل إليها.</li>
       <li><b>TikTok</b> — <span class="mono">user.info.basic</span> لمعرفة الحساب، و
-        <span class="mono">video.upload</span> و <span class="mono">video.publish</span> لنشر مقاطعه.</li>
+        <span class="mono">video.upload</span> لإرسال مقاطعه مسوّداتٍ إلى تطبيق TikTok.</li>
       <li><b>Instagram</b> — <span class="mono">instagram_business_basic</span> لمعرفة الحساب الاحترافيّ، و
         <span class="mono">instagram_business_content_publish</span> لنشر الصور والمقاطع عليه — وحدهما.</li>
     </ul>
@@ -351,9 +351,9 @@ function termsBody(env: Env, base: string): string {
       المشغّل: ${escapeHtml(entity)} · النطاق: <span class="mono">${escapeHtml(base)}</span></p>
   </header>
 
-  ${section('١ · ما صدى', `<p>صدى أداة لإدارة المحتوى ونشره: يربط فيها صاحبُ الحساب حساباتِه
-    على المنصّات، ويكتب معه المسوّدات، وينشر ما يعتمده <b>على حساباته هو وحدها</b>. ولا تنشر على
-    حساب أحدٍ آخر، ولا تجمع بيانات غير صاحبها.</p>`)}
+  ${section('١ · ما صدى', `<p>صدى أداة لإدارة المحتوى ونشره: يربط فيها المشغّلُ حساباتِه وحساباتِ عملائه
+    على المنصّات بإذن أصحابها، ويكتب المسوّدات، وينشر ما يُعتمد <b>على هذه الحسابات وحدها</b>. ولا تنشر على
+    حسابٍ لم يأذن صاحبُه، ولا تجمع بيانات غيرهم.</p>`)}
 
   ${section('٢ · المحتوى ومسؤوليّتُه', `<p>تصوغ نماذج لغويّة مسوّدات المنشورات، <b>ولا
     يُنشر منها شيء قبل أن يقرأه المشغّل أو ناشرٌ من فريقه ويعتمده بيده.</b> والمشغّل هو المسؤول وحده عن كلّ ما
@@ -417,8 +417,8 @@ function policyEnglish(contact: string | null): string {
   <p>Most of these services are outside Saudi Arabia (mostly in the United States).</p>
   <h3>TikTok data</h3>
   <p>With your consent through Login Kit, SADA requests <span class="mono">user.info.basic</span> (open id, display name,
-    avatar) to show which account is connected, and <span class="mono">video.upload</span> /
-    <span class="mono">video.publish</span> (Content Posting API) to post the videos you approve. SADA does not read
+    avatar) to show which account is connected, and <span class="mono">video.upload</span>
+    (Content Posting API) to send the videos you approve to your TikTok app as drafts. SADA does not read
     your feed, followers, messages or other users' content.</p>
   <h3>Retention</h3>
   <p>A nightly job deletes the activity log after ${String(r.auditDays)} days, shortens its IP addresses to their network after
@@ -452,9 +452,9 @@ function termsEnglish(contact: string | null): string {
   return html`<section id="en" lang="en" dir="ltr">
   <h2>Terms of Service (English)</h2>
   <h3>1. What SADA is</h3>
-  <p>SADA is a content management and publishing tool. The account owner connects their own social accounts, drafts posts
-    with SADA, and publishes what they approve <b>to their own accounts only</b>. SADA never posts to anyone else's account
-    and does not collect data about other people.</p>
+  <p>SADA is a content management and publishing tool. The operator connects their own social accounts and those of their clients,
+    with each account owner's authorization, drafts posts with SADA, and publishes what is approved <b>to those accounts only</b>.
+    SADA never posts to an account whose owner has not authorized it and does not collect data about other people.</p>
   <h3>2. Content and responsibility</h3>
   <p>Language models draft posts, but <b>nothing is published until the owner, or a publisher on their team, reads and approves it</b>. The owner is solely
     responsible for what is published under their name and for complying with each platform's terms.</p>

@@ -44,7 +44,7 @@ import { backTo } from '../../lib/nav/back'
 import { metricsFor } from '../../lib/metrics/job'
 import { readFacts } from '../../lib/insights/whatWorks'
 import { channelPulse } from '../../lib/insights/pulse'
-import { tiktokNeedsScope } from '../../lib/media/uploads'
+import { tiktokDrafts } from '../../lib/media/uploads'
 import { filterOf, platformScreen, tabOf } from '../ui/platformView'
 import { applyUpcoming, linkedPages, readAlsoPage, writeAlsoPage } from '../../lib/alsoPage'
 import { injectCsrf, soloPage } from '../ui/shell'
@@ -475,7 +475,7 @@ channels.get('/panel/channels/:platform', async (c) => {
     // ‏ووميضُ الفعل يُقرأ حيث عاد المالك، لا في لوحٍ لم يفتحه
     flash: await takeFlash(c.env, c.req.raw),
     ...(clipReach === undefined ? {} : { reachPublic: clipReach }),
-    ...(platform === 'tiktok' && reach !== null ? { reachNoScope: tiktokNeedsScope(reach) } : {}),
+    ...(platform === 'tiktok' && reach !== null ? { reachDrafts: tiktokDrafts(reach) } : {}),
     // ‏نبضُ القناة لهذا العميل (D-263) — في «المنشورات» وحدها، من الحقائق نفسِها التي يقرؤها «ما ينجح»
     ...(tab === 'posts' && needs?.measured === true && view.accounts.length > 0
       ? { pulse: channelPulse(await readFacts(c.env.DB, activeOrg(session.record), platform), now, await ownerZone(c.env.DB, c.req.header('Cookie') ?? null)) }

@@ -110,7 +110,9 @@ describe('تصفان ما يقع فعلا', () => {
    */
   it('تذكران منصّات المقاطع ونطاقاتِها، وشروط YouTube وسياسة Google وسحب الإذن', async () => {
     const privacy = await (await app.request('/privacy', {}, env())).text()
-    for (const scope of ['youtube.upload', 'video.publish', 'video.upload']) expect(privacy).toContain(scope)
+    for (const scope of ['youtube.upload', 'video.upload']) expect(privacy).toContain(scope)
+    // ‏ولا يُذكر نطاقٌ لا يُطلب (D-519)
+    expect(privacy).not.toContain('video.publish')
     expect(privacy).toContain('YouTube API')
     expect(privacy).toContain('href="https://www.youtube.com/t/terms"')
     expect(privacy).toContain('href="https://policies.google.com/privacy"')

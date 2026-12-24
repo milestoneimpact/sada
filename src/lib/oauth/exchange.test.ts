@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeFetch } from '../../test/fakes'
 import { exchangeCode, isExpiring, OAuthError, refreshToken } from './exchange'
-import { LINKEDIN, redirectUri, X } from './providers'
+import { LINKEDIN, redirectUri, TIKTOK, X } from './providers'
 
 const CREDS = { clientId: 'cid', clientSecret: 'csecret' }
 const NOW = new Date('2026-09-03T10:00:00.000Z')
@@ -168,5 +168,19 @@ describe('isExpiring', () => {
 
   it('يعدّ التاريخ التالف موشكا — الاحتياط لا التخمين', () => {
     expect(isExpiring('ليس تاريخا', NOW)).toBe(true)
+  })
+})
+
+describe('TikTok: client_key في الجسم لا client_id (D-519)', () => {
+  it('عند التجديد كما عند الإصدار، ويُقرأ أجلُ رمز التجديد باسمه عندها', async () => {
+    let sent = new URLSearchParams()
+    const f = (async (_url: unknown, init?: { body?: unknown }) => {
+      sent = new URLSearchParams(String(init?.body))
+      return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_in: 86400, refresh_expires_in: 864000 }))
+    }) as unknown as typeof fetch
+    const tokens = await refreshToken(TIKTOK, CREDS, 'old', NOW, f)
+    expect(sent.get('client_key')).toBe(CREDS.clientId)
+    expect(sent.has('client_id')).toBe(false)
+    expect(tokens.refreshExpiresAt).toBe(new Date(NOW.getTime() + 864_000_000).toISOString())
   })
 })

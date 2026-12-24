@@ -23,7 +23,7 @@ import { analyzeSource } from '../../lib/analyze/job'
 import { getDraft, listDrafts, type DraftRow } from '../../lib/draft/store'
 import { everScheduledPost, journeyCounts } from '../../lib/home'
 import { type PublishPlatform } from '../../lib/oauth/providers'
-import { listUploads, reachOf, tiktokNeedsScope, VIDEO_PLATFORMS } from '../../lib/media/uploads'
+import { listUploads, reachOf, tiktokDrafts, VIDEO_PLATFORMS } from '../../lib/media/uploads'
 import { type PaneId } from '../../lib/nav/panes'
 import { readPeaks, type Peaks } from '../../lib/schedule/peak'
 import { mediaFor } from '../../lib/image/job'
@@ -1061,12 +1061,11 @@ home.post('/panel/settings', async (c) => {
     const name = key === 'youtube_public' ? 'YouTube' : 'TikTok'
     // ‏وTikTok بحكم الناشر: قلبٌ بلا `video.publish` يبقى صندوقًا — يُقال الآن لا بعد أوّل مقطع
     const noScope = key === 'tiktok_public' && result.stored === 'true'
-      && tiktokNeedsScope(await reachNow(c.env.DB, activeOrg(gate.session.record)))
+      && tiktokDrafts(await reachNow(c.env.DB, activeOrg(gate.session.record)))
     flash = noScope
       ? {
           kind: 'warn',
-          text: 'قُلب النشر على TikTok للعامّة، وحسابُك المربوط بلا video.publish — فيصل كلّ مقطع صندوق تطبيقك'
-            + ' بلا نصّه حتّى تربطه من جديد وتمنحه («اربط حسابا آخر» في الإعداد، بالحساب نفسِه).',
+          text: 'لا يُنشر على TikTok للعامّة من صدى: يصل كلّ مقطع مسوّدةً إلى تطبيق TikTok بلا نصّه، فتنشره أنت منه.',
         }
       : result.stored === 'true'
       ? { kind: 'ok', text: `صار النشر على ${name} للعامّة — يُطلب لكلّ مقطع في موعده.` }

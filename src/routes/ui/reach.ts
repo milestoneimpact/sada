@@ -11,7 +11,7 @@ import { escapeHtml } from './escape'
 import { statusBadge } from './components/badge'
 import { platformLabel } from '../../lib/oauth/providers'
 import type { LinkState } from '../../lib/channels'
-import { tiktokNeedsScope, UNAUDITED, type Reach } from '../../lib/media/uploads'
+import { tiktokDrafts, UNAUDITED, type Reach } from '../../lib/media/uploads'
 
 /** أين يُصلَح الربط — صفحةُ المنصّة نفسُها، وفي رأسها زرُّ الربط وحالُه. */
 function channelHref(platform: string): string {
@@ -30,11 +30,10 @@ export function linkLine(platform: string, link: LinkState, reach: Reach): strin
   }
   if (platform === 'youtube' || platform === 'tiktok') {
     if (reach[platform]) return statusBadge('ok', '●', 'متّصل · يُنشر للعامّة')
-    // ‏قلب المالكُ العلنيَّ والحسابُ بلا `video.publish`: الناشرُ يرسل إلى الصندوق — فلا «للعامّة» (D-190)
-    if (platform === 'tiktok' && tiktokNeedsScope(reach)) {
-      return `${statusBadge('warn', '!', 'متّصل · يصل صندوقَك')}
-      <span class="ago">ينقص <bdi dir="ltr">video.publish</bdi> — <a class="tap" href="${escapeHtml(`${channelHref(platform)}?tab=setup`)}"
-        aria-label="اربط TikTok من جديد وامنح video.publish">اربطه من جديد وامنحه</a>.</span>`
+    // ‏بلا `video.publish` يصل المقطعُ مسوّدةً (D-519) — ولا يُطلب من المالك نطاقٌ لا تجيزه TikTok له
+    if (platform === 'tiktok' && tiktokDrafts(reach)) {
+      return `${statusBadge('ok', '●', 'متّصل · يصل مسوّدة')}
+      <span class="ago">تنشره أنت من تطبيق TikTok وتلصق نصَّه.</span>`
     }
     return `${statusBadge('warn', '!', platform === 'youtube' ? 'متّصل · يصل خاصًّا' : 'متّصل · لا يراه غيرك')}
       <span class="ago">${escapeHtml(`${UNAUDITED[platform]} — ${platform === 'youtube'

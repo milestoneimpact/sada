@@ -118,7 +118,7 @@ export interface PlatformScreenData {
    * لـ TikTok: قُلب العلنيُّ ولا حسابَ نشطًا بـ `video.publish` (D-190) — فالناشرُ يرسل إلى
    * صندوق التطبيق، وتقول البطاقةُ ذلك بدل «للعامّة».
    */
-  readonly reachNoScope?: boolean
+  readonly reachDrafts?: boolean
   /** ‏أضُبط سرّا تطبيق صفحة LinkedIn الثاني؟ (D-423) — لـ LinkedIn وحدها، وغيابُه «لا». */
   readonly pageApp?: boolean
   /** ‏«انشر على الصفحة أيضًا» (D-513) — في تبويب الإعداد وحدَه. */
@@ -828,7 +828,16 @@ function mediaSection(d: PlatformScreenData): string {
  * على YouTube؟» ولا جوابَ في شاشته. فالجوابُ هنا والمفتاحُ بجانبه: افتراضُه خاصّ، **ولا
  * يُقلَب من شيءٍ غير يده** — لا ردَّ من المنصّة يقول «أُجيز».
  */
-function reachCard(platform: 'youtube' | 'tiktok', isPublic: boolean, noScope = false): string {
+function reachCard(platform: 'youtube' | 'tiktok', isPublic: boolean, drafts = false): string {
+  // ‏**TikTok مسوّدةٌ لا نشر** (D-519): لا مفتاحَ يُقلَب ولا إجازةَ تُنتظر — إلّا لحسابٍ مُنح النشرَ المباشر
+  if (platform === 'tiktok' && drafts) {
+    return '<h3 class="sec" id="reach">مَن يرى ما تنشره</h3>' + card({
+      title: 'يصل مسوّدةً إلى تطبيق TikTok',
+      action: statusBadge('ok', '●', 'مسوّدة'),
+      body: `<p class="hint">في موعد المنشور يصل المقطع إشعارًا في تطبيق TikTok على هاتف صاحب الحساب. افتحه، والصق النصّ من صدى، ثمّ انشره.
+        <b>ولا يراه أحدٌ قبل ذلك.</b></p>`,
+    })
+  }
   const who = platform === 'youtube' ? 'Google' : 'TikTok'
   const where = platform === 'youtube' ? 'من YouTube Studio' : 'من تطبيق TikTok'
   const why = platform === 'youtube'
@@ -841,25 +850,21 @@ function reachCard(platform: 'youtube' | 'tiktok', isPublic: boolean, noScope = 
   const flipped = platform === 'youtube'
     ? 'يُنشر كلّ مقطع على YouTube للعامّة في موعده.'
     : 'يُطلب لكلّ مقطع على TikTok النشر للعامّة في موعده، إن سمح حسابُك بذلك، وإلّا فبأضيق ما يسمح به.'
-  const body = isPublic && noScope
-    ? `<p class="hint"><b>قلبت النشر العلنيّ، وحساب TikTok المربوط لم يُمنح <bdi dir="ltr">video.publish</bdi></b>
-         — فيصل كلّ مقطع صندوق تطبيقك بلا نصّه، لا حسابَك، حتّى تمنحه. اضغط «اربط حسابا آخر» أعلاه
-         وادخل بالحساب نفسِه ووافق على النشر المباشر: يُحدَّث الحساب نفسُه ولا يُضاف ثان.</p>`
-    : isPublic
+  // ‏مهمّةُ الإجازة ليوتيوب وحدها: مراجعةُ TikTok طُويت (D-519)
+  const audit = platform === 'youtube' ? '<a class="tap" href="' + taskHref('M-28') + '">مهامّك لتُجاز</a>' : ''
+  const body = isPublic
     ? `<p class="hint">${flipped}
          <b>وإن لم تكن ${who} قد أجازت تطبيقك</b> فسيصل خاصًّا رغم ذلك — أعده خاصًّا حتّى تُجاز.</p>`
     : `<p class="hint">${why} فيصل كلّ مقطع خاصًّا، وتنشره أنت ${where}.
          <b>وبعد أن تُجيز ${who} تطبيقَك</b> اقلب هذا، ${after}
-         <a class="tap" href="${taskHref(platform === 'youtube' ? 'M-28' : 'M-29')}">مهامّك لتُجاز</a></p>`
+         ${audit}</p>`
   const confirm = isPublic
     ? `يعود كلّ مقطع على ${platformLabel(platform)} خاصًّا تنشره أنت ${where}. أتمضي؟`
     : `أأجازت ${who} تطبيقك؟ قبل الإجازة يصل المقطع خاصًّا مهما طُلب. من الآن يُطلب لكلّ مقطع على ${platformLabel(platform)} النشر للعامّة.`
   return `<h3 class="sec" id="reach">مَن يرى ما تنشره</h3>
     ${card({
       title: `النشر العلنيّ — بعد إجازة ${who}`,
-      action: isPublic && noScope
-        ? statusBadge('warn', '!', 'يصل الصندوق')
-        : isPublic ? statusBadge('ok', '●', 'للعامّة') : statusBadge('warn', '!', 'خاصّ'),
+      action: isPublic ? statusBadge('ok', '●', 'للعامّة') : statusBadge('warn', '!', 'خاصّ'),
       body: `${body}
       <form class="inline" method="POST" action="/panel/settings" data-confirm="${escapeHtml(confirm)}" data-busy="جار الحفظ…">
         <input type="hidden" name="key" value="${platform}_public">
@@ -915,7 +920,7 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
   const accountBlocks = accounts
     .map((a, i) => {
       const granted = d.scopes[a.id] ?? ''
-      const rows = capabilities(platform, granted)
+      const rows = capabilities(platform, granted, a.kind)
       const missing = rows.filter((x) => !x.granted).length
       return `<div class="card acct-card">
         <div class="card-head">
@@ -961,7 +966,7 @@ function setupSection(d: PlatformScreenData, r: Readiness): string {
       : ''}
     ${spec.id === 'linkedin' ? pageConnectCard(d.pageApp === true, d.baseUrl, accounts, d.view.client === true, d.alsoPage) : ''}
     ${(spec.id === 'youtube' || spec.id === 'tiktok') && d.reachPublic !== undefined
-      ? reachCard(spec.id, d.reachPublic, d.reachNoScope === true)
+      ? reachCard(spec.id, d.reachPublic, d.reachDrafts === true)
       : ''}
     ${setup === '' ? '' : `<h3 class="sec" id="setup">${d.view.client === true ? 'الربط' : 'ضبط التطبيق ودليلُه'}</h3>\n${setup}`}`
 }

@@ -199,7 +199,7 @@ oauth.get('/oauth/:platform/start', async (c) => {
   // بالاسم المعياريّ يُردّ بخطأٍ لا يذكر السبب
   url.searchParams.set(provider.clientIdParam ?? 'client_id', creds.clientId)
   url.searchParams.set('redirect_uri', uri)
-  url.searchParams.set('scope', scopes.join(' '))
+  url.searchParams.set('scope', scopes.join(provider.scopeSeparator ?? ' '))
   url.searchParams.set('state', state)
   // **ولا يُرسَل PKCE إلى مَن لا يدعمه** (D-075): حقلٌ لبروتوكولٍ لا
   // يجري عند المستقبِل ليس حيادا — وإسقاطُه يضيّق دائرةَ الشكّ

@@ -722,7 +722,7 @@ describe('TikTok — المقطع يصل، والباب يُقال', () => {
    * ‏**والصندوقُ لا يُرسَل إليه نصّ** (مراجعة D-190): النصُّ المدفوعُ الذي راجعه المالكُ لا يصل
    * ‏TikTok، فيُقال بعد النشر «بلا نصّه — الصقه»، لا «نُشر» وحدَها.
    */
-  it('والصندوق يُقال بعد النشر: وصل بلا نصّه — ولماذا إن كان العلنيّ مقلوبًا', async () => {
+  it('والصندوق يُقال بعد النشر: وصل بلا نصّه — ولو كان العلنيّ مقلوبًا', async () => {
     const postId = await seedTikTok()
     await writeSetting(db, 'tiktok_public', 'true', 'test')
     await publishPost({ ...deps(fakeFetch(TIKTOK_OK)), bucket: clipBucket }, { postId })
@@ -731,7 +731,8 @@ describe('TikTok — المقطع يصل، والباب يُقال', () => {
     const saved = JSON.parse(row.response_json) as { request: { direct: boolean; privacy_level: string | null }; note: string }
     expect(saved.request).toMatchObject({ direct: false, privacy_level: null })
     expect(saved.note).toContain('بلا نصّه')
-    expect(saved.note).toContain('video.publish')
+    // ‏ولا يُطلب من المالك نطاقٌ لا تجيزه TikTok له (D-519)
+    expect(saved.note).not.toContain('video.publish')
   })
 
   it('ورمز بلا نطاق رفع يُردّ قبل النداء ويُسمّى الناقص', async () => {

@@ -192,6 +192,8 @@ describe('GET /oauth/:platform/start', () => {
     expect(`${location.origin}${location.pathname}`).toBe(TIKTOK.authorizeUrl)
     expect(location.searchParams.get('client_key')).toBe('tt-key')
     expect(location.searchParams.get('client_id')).toBeNull()
+    // ‏إذنان لا ثلاثة، وبفاصلةٍ كما تطلب TikTok (D-519)
+    expect(location.searchParams.get('scope')).toBe('user.info.basic,video.upload')
   })
 
   /*

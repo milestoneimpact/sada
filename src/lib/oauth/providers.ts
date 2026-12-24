@@ -112,6 +112,8 @@ export interface Provider {
    * OAuth 2.0، ورابطٌ يحمل الاسمَ المعياريَّ يُردّ بخطأٍ لا يذكر السبب.
    */
   readonly clientIdParam?: string
+  /** ‏فاصلُ النطاقات في رابط الإذن: مسافةٌ عند الجميع، وفاصلةٌ عند TikTok (D-519). */
+  readonly scopeSeparator?: string
   /**
    * معاملاتٌ إضافيّةٌ في رابط الإذن.
    *
@@ -199,6 +201,7 @@ export const TIKTOK: Provider = {
   pkce: true,
   extraHeaders: {},
   clientIdParam: 'client_key',
+  scopeSeparator: ',',
 }
 
 /**

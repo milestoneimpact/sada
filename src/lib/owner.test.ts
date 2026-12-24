@@ -24,6 +24,7 @@ const RETIRED = new Map([
   ['M-01', 'المستودع قائم — وهذه الشيفرة فيه'],
   ['M-05', 'النطاقان يعملان و D1 و KV و R2 مربوطة في `wrangler.toml`'],
   ['M-06', 'حساب الخدمة قائم — و`M-11` هي الحيّة منه (تدوير مفتاحه)'],
+  ['M-29', 'طُويت بقرار D-519: TikTok تصل مسوّداتٍ، ولا إجازةَ تُطلب'],
   ['M-10', 'سرّ النشر مضبوط — **٤٢ تشغيل `deploy` ناجحا**، آخرُها اليوم'],
 ])
 
@@ -263,18 +264,6 @@ describe('مهامّ الربط وخطواتُها (ر-1)', () => {
       expect(DOC, task.code).toMatch(new RegExp(`<a name="${anchor}"></a>\\n\\n##+ (?:✅\\s*)?${task.code}\\b`))
     }
     expect(taskDoc('M-24')).toBe('https://github.com/milestoneimpact/sada/blob/main/docs/MANUAL-TASKS.md#m-24')
-  })
-})
-
-/*
- * ‏**ودليلُ M-29 بحكم الناشر** (مراجعة D-190): قلبُ العلنيّ وحسابٌ بلا `video.publish` يبقى
- * ‏صندوقًا، فلا يُقال «مقلوبٌ بقرارك» وحدَها كأنّ الإجازةَ عملت.
- */
-describe('دليل M-29', () => {
-  const m29 = OWNER_TASKS.find((t) => t.code === 'M-29')!
-  it('القلب بلا النطاق يُقال صندوقًا، وبالنطاق قرارًا', () => {
-    expect(m29.evidence!({ ...empty, publicReach: new Set(['tiktok']), tiktokNoScope: true })).toContain('بلا video.publish')
-    expect(m29.evidence!({ ...empty, publicReach: new Set(['tiktok']) })).toBe('النشر العلنيّ مقلوب بقرارك')
   })
 })
 
