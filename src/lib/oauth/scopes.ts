@@ -45,6 +45,8 @@ export interface ScopeSpec {
   readonly where: string
   /** ما يفتحه في صدى. */
   readonly enables: string
+  /** ‏لا يُطلب في الربط ولا يُعدّ ناقصًا، ويُحترم إن مُنح (D-519). */
+  readonly unrequested?: true
 }
 
 const LINKEDIN_SCOPES: readonly ScopeSpec[] = [
@@ -68,6 +70,34 @@ const LINKEDIN_SCOPES: readonly ScopeSpec[] = [
     grantedBy: 'Share on LinkedIn',
     where: 'تبويب Products ← Request access — يُمنَح فورا بلا مراجعة',
     enables: 'النشر باسمك، ورفع الصور مع المنشور',
+  },
+]
+
+/**
+ * ‏**صفحةُ LinkedIn بتطبيقها الثاني** (D-516): تُقاس بنطاقاتها هي لا بنطاقات الحساب الشخصيّ. كانت بطاقةُ الصفحة تقول
+ * ‏«ينقص 3 نطاقات» (`openid` و`profile` و`w_member_social`) وهي لا تحتاج شيئًا منها، وتصف نطاقاتِها بأنّ صدى لا يستعملها.
+ */
+const LINKEDIN_PAGE_SCOPES: readonly ScopeSpec[] = [
+  {
+    name: 'rw_organization_admin',
+    need: 'identity',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'معرفة الصفحات التي تديرها لتختار منها',
+  },
+  {
+    name: 'w_organization_social',
+    need: 'publish',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'النشر باسم الصفحة',
+  },
+  {
+    name: 'r_organization_social',
+    need: 'identity',
+    grantedBy: 'Community Management API',
+    where: 'تطبيق SADA Pages ← تبويب Products',
+    enables: 'قراءة منشورات الصفحة وتفاعلها للنتائج',
   },
 ]
 
@@ -160,6 +190,8 @@ const TIKTOK_SCOPES: readonly ScopeSpec[] = [
     grantedBy: 'Content Posting API — بعد Audit المحتوى',
     where: 'Content Posting API ← Direct Post ← اطلب المراجعة',
     enables: 'النشر مباشرةً بلا فتح التطبيق — ويحتاج إجازة TikTok',
+    // ‏TikTok لا تجيزه لأداةٍ تنشر على حساباتٍ يديرها صاحبُها وفريقُه (D-519)
+    unrequested: true,
   },
 ]
 
@@ -248,7 +280,7 @@ export const SCOPES: Readonly<Record<Platform, readonly ScopeSpec[]>> = {
 export type ScopeMode = 'full' | 'identity'
 
 export function scopeSet(platform: Platform, mode: ScopeMode = 'full'): readonly string[] {
-  const all = SCOPES[platform]
+  const all = SCOPES[platform].filter((s) => s.unrequested !== true)
   const wanted = mode === 'identity' ? all.filter((s) => s.need === 'identity') : all
   return wanted.map((s) => s.name)
 }
@@ -272,10 +304,11 @@ export interface Capability {
  * ويُقرأ من الممنوح لا من المطلوب. ونطاقٌ منحته المنصّةُ ولم نطلبه
  * **لا يُخفى**: قد يفسّر سلوكا لا نفهمه، وإخفاؤه يجعل الشاشةَ تكذب.
  */
-export function capabilities(platform: Platform, grantedRaw: string): Capability[] {
+export function capabilities(platform: Platform, grantedRaw: string, kind?: string): Capability[] {
   const granted = new Set(parseGranted(grantedRaw))
-  const known = SCOPES[platform]
+  const known = platform === 'linkedin' && kind === 'org' ? LINKEDIN_PAGE_SCOPES : SCOPES[platform]
   const rows: Capability[] = known.map((spec) => ({ spec, granted: granted.has(spec.name) }))
+    .filter((r) => r.granted || r.spec.unrequested !== true)
 
   for (const extra of granted) {
     if (known.some((s) => s.name === extra)) continue
@@ -328,5 +361,5 @@ export function canUploadMedia(platform: Platform, grantedRaw: string): boolean 
 /** ما نقص من النطاقات المطلوبة — أسماءٌ ومصادرُها، لا رسالةُ فشل. */
 export function missingScopes(platform: Platform, grantedRaw: string): ScopeSpec[] {
   const granted = new Set(parseGranted(grantedRaw))
-  return SCOPES[platform].filter((s) => !granted.has(s.name))
+  return SCOPES[platform].filter((s) => s.unrequested !== true && !granted.has(s.name))
 }

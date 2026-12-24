@@ -369,13 +369,13 @@ export function reachOf(
   }
 }
 
-/** طلب المالكُ العلنيَّ لـ TikTok والحسابُ بلا `video.publish` — فيصل الصندوقَ لا الحساب. */
-export function tiktokNeedsScope(reach: Reach): boolean {
-  return reach.tiktokWanted === true && reach.tiktokInbox === true
+/** ‏أيصل TikTok مسوّدةً؟ — نعم ما لم يُعرف حسابٌ نشطٌ بـ `video.publish`، قُلب العلنيُّ أو لم يُقلَب (D-519). */
+export function tiktokDrafts(reach: Reach): boolean {
+  return !reach.tiktok && reach.tiktokInbox !== false
 }
 
-/** ما يُقال حين قُلب العلنيّ ونقص النطاق — في صفّ المقطع وإشعار الجدولة والإعداد بنصٍّ واحد. */
-export const TIKTOK_NO_SCOPE = 'يصل صندوق تطبيقك لا حسابَك: قلبت النشر العلنيّ وحسابُك المربوط بلا video.publish — اربطه من جديد وامنحه'
+/** ‏الأصلُ في TikTok (D-519): بلا `video.publish` يصل مسوّدةً — بنصٍّ واحد في صفّ المقطع وإشعار الجدولة والخطّة. */
+export const TIKTOK_DRAFT = 'يصل مسوّدةً إلى تطبيق TikTok بلا نصّه — تنشره أنت منه'
 
 /**
  * جملةٌ واحدةٌ لما يصل خاصًّا من هذه المنصّات — أو `null` إن لم يكن فيها ما يصل خاصًّا:
@@ -384,14 +384,14 @@ export const TIKTOK_NO_SCOPE = 'يصل صندوق تطبيقك لا حسابَك
 export function privateReach(platforms: readonly string[], reach: Reach = PRIVATE_ONLY): string | null {
   const yt = platforms.includes('youtube') && !reach.youtube
   const tt = platforms.includes('tiktok') && !reach.tiktok
-  const noScope = tiktokNeedsScope(reach)
+  const drafts = tiktokDrafts(reach)
   if (yt && tt) {
-    return noScope
-      ? `YouTube وTikTok لا يُنشران للعامّة: الأوّل يصل قناتك خاصًّا فتنشره من YouTube Studio، والثاني ${TIKTOK_NO_SCOPE}.`
+    return drafts
+      ? `YouTube وTikTok لا يُنشران للعامّة: الأوّل يصل قناتك خاصًّا فتنشره من YouTube Studio، والثاني ${TIKTOK_DRAFT}.`
       : 'YouTube وTikTok لا يُنشران للعامّة: الأوّل يصل قناتك خاصًّا فتنشره من YouTube Studio، والثاني لا يراه غيرك حتّى تنشره من تطبيق TikTok.'
   }
   if (yt) return `YouTube لا يُنشر للعامّة: ${PRIVATE_REACH.youtube}.`
-  if (tt) return `TikTok لا يُنشر للعامّة: ${noScope ? TIKTOK_NO_SCOPE : PRIVATE_REACH.tiktok}.`
+  if (tt) return `TikTok لا يُنشر للعامّة: ${drafts ? TIKTOK_DRAFT : PRIVATE_REACH.tiktok}.`
   return null
 }
 

@@ -109,14 +109,12 @@ export interface TikTokOutcome extends PublishResult {
  * ما يُقال للمالك عن نشرٍ نجح **ولم يقع كما قرّره** (D-190) — أو `null`.
  *
  * ‏١ · الصندوق: لا نصَّ يُرسَل معه (نهايتُه لا تقبل وصفًا)، فالنصُّ الذي راجعه المالكُ يُلصق
- *     بيده حين ينشره من التطبيق. ويُقال لماذا وصل الصندوقَ إن كان قد قلب العلنيّ.
+ *     بيده حين ينشره من التطبيق.
  * ‏٢ · نشرٌ مباشرٌ قُلب له العلنيُّ ولم يُعرض `PUBLIC_TO_EVERYONE`: نُشر بأضيقِ ما عُرض.
  */
 export function tiktokNote(out: Pick<TikTokOutcome, 'inbox' | 'privacy'>, wantedPublic: boolean): string | null {
   if (out.inbox) {
-    return wantedPublic
-      ? 'وصل صندوق تطبيق TikTok لا حسابَك، وبلا نصّه: حسابُك بلا video.publish ولو قُلب العلنيّ — انشره من التطبيق والصق نصَّه، واربط TikTok من جديد لتمنحه'
-      : 'وصل صندوق تطبيق TikTok بلا نصّه — انشره من التطبيق والصق نصَّه هناك'
+    return 'وصل صندوق تطبيق TikTok بلا نصّه — انشره من التطبيق والصق نصَّه هناك'
   }
   if (wantedPublic && out.privacy !== null && out.privacy !== 'PUBLIC_TO_EVERYONE') {
     return `نُشر بـ ${out.privacy} لا للعامّة: حسابُك على TikTok لم يعرض النشر للجميع`

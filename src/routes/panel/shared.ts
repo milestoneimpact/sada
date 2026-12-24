@@ -18,7 +18,7 @@ import { listPasskeys } from '../../lib/security/factors'
 import { listAccounts } from '../../lib/channels'
 import { activeScopes } from '../../lib/platform/screen'
 import { type OwnerFacts } from '../../lib/owner'
-import { reachOf, tiktokNeedsScope, type Reach } from '../../lib/media/uploads'
+import { reachOf, type Reach } from '../../lib/media/uploads'
 import { relyingParty } from '../../lib/security/rp'
 import { record } from '../../lib/audit'
 import { loginPage, type PanelFlash } from '../panelView'
@@ -317,8 +317,6 @@ export async function ownerFacts(c: {
       ...(ownerSettings.youtubePublic ? ['youtube'] : []),
       ...(ownerSettings.tiktokPublic ? ['tiktok'] : []),
     ]),
-    // ‏وقلبٌ بلا `video.publish` يبقى صندوقًا — بحكم الناشر (D-190)
-    tiktokNoScope: tiktokNeedsScope(reachOf(ownerSettings, await activeScopes(c.env.DB, org, 'tiktok'))),
   }
 }
 

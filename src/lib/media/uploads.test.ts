@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeDb, type FakeDb } from '../../test/fakes'
 import {
   captionProblem, completeUpload, cutTitle, expireStaleUploads, listUploads, MAX_UPLOAD_BYTES, PART_BYTES, postsFromUpload,
-  privateReach, reachOf, scheduleFromUpload, SHAPE_NOTE, startUpload, TIKTOK_NO_SCOPE, titleProblem, uploadPart, videoChecks,
+  privateReach, reachOf, scheduleFromUpload, SHAPE_NOTE, startUpload, TIKTOK_DRAFT, titleProblem, uploadPart, videoChecks,
   youtubeShape, youtubeText, type MultipartBucket,
 } from './uploads'
 import type { LinkedAccount } from '../channels'
@@ -223,15 +223,15 @@ describe('ما يصل خاصًّا يُقال حيث يقرّر المالك (ر
   it('علنيّ TikTok المقلوب بلا video.publish ليس علنيًّا — ويُقال الصندوق وسببُه', () => {
     const inbox = reachOf({ youtubePublic: false, tiktokPublic: true }, INBOX)
     expect(inbox).toEqual({ youtube: false, tiktok: false, tiktokInbox: true, tiktokWanted: true })
-    expect(privateReach(['tiktok'], inbox)).toBe(`TikTok لا يُنشر للعامّة: ${TIKTOK_NO_SCOPE}.`)
-    expect(privateReach(['youtube', 'tiktok'], inbox)).toContain('اربطه من جديد وامنحه')
+    expect(privateReach(['tiktok'], inbox)).toBe(`TikTok لا يُنشر للعامّة: ${TIKTOK_DRAFT}.`)
+    expect(privateReach(['youtube', 'tiktok'], inbox)).toContain(TIKTOK_DRAFT)
     // ‏وحسابٌ سقط إذنُه لا يُقرأ: لا نطاقَ نشطًا فلا علنيّ
     expect(reachOf({ youtubePublic: false, tiktokPublic: true }, []).tiktok).toBe(false)
     // ‏وحسابٌ نشطٌ واحدٌ بالنطاق يكفي — وهو ما يحكم به الناشر
     expect(reachOf({ youtubePublic: false, tiktokPublic: true }, [...INBOX, ...DIRECT]).tiktok).toBe(true)
-    // ‏وغيرُ المقلوب بلا نطاقٍ صندوقٌ كما كان: الجملةُ القديمةُ صادقة
+    // ‏وغيرُ المقلوب بلا نطاقٍ مسوّدةٌ كذلك (D-519)
     expect(privateReach(['tiktok'], reachOf({ youtubePublic: false, tiktokPublic: false }, INBOX)))
-      .toBe('TikTok لا يُنشر للعامّة: لا يراه غيرك حتّى تنشره أنت من تطبيق TikTok.')
+      .toBe(`TikTok لا يُنشر للعامّة: ${TIKTOK_DRAFT}.`)
   })
 })
 

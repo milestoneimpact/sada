@@ -9,7 +9,7 @@ import { escapeHtml } from './escape'
 import { MAX_PLAN_ROWS, type PlanRead, type PlanRow } from '../../lib/plan/import'
 import { counted, NOUNS } from '../../lib/format'
 import { platformLabel } from '../../lib/oauth/providers'
-import { PRIVATE_ONLY, PRIVATE_REACH, TIKTOK_NO_SCOPE, tiktokNeedsScope, type Reach } from '../../lib/media/uploads'
+import { PRIVATE_ONLY, PRIVATE_REACH, TIKTOK_DRAFT, tiktokDrafts, type Reach } from '../../lib/media/uploads'
 import { momentLabel } from '../../lib/time/local'
 import { statusBadge } from './components/badge'
 
@@ -57,7 +57,7 @@ function rowHtml(r: PlanRow, now: Date, reachNow: Reach): string {
   // ‏ويسكت حين قلب المالكُ النشرَ علنيًّا بعد الإجازة (D-190)
   // ‏وTikTok المقلوبُ بلا `video.publish` صندوقٌ بحكم الناشر — يُقال بسببه (مراجعة D-190)
   const reach = ok && (r.platform === 'youtube' || r.platform === 'tiktok') && !reachNow[r.platform]
-    ? r.platform === 'tiktok' && tiktokNeedsScope(reachNow) ? TIKTOK_NO_SCOPE : PRIVATE_REACH[r.platform]
+    ? r.platform === 'tiktok' && tiktokDrafts(reachNow) ? TIKTOK_DRAFT : PRIVATE_REACH[r.platform]
     : null
   return `<tr${ok ? '' : ' class="bad"'}>
     <td data-label="الموعد">${when(r, now)}${zone}<span class="ago">السطر ${r.line}</span></td>
