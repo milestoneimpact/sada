@@ -167,8 +167,8 @@ ${how('ar')}
 <h2>المنصّات</h2>${platformRow()}
 <p><b>X وLinkedIn وYouTube</b> تعمل اليوم. <b>TikTok وInstagram</b> عبر واجهاتهما الرسميّة، ولا يُرفع إليهما مقطعٌ ولا صورةٌ إلّا بعد أن يعتمده صاحبُ الحساب.</p>
 <h2>كيف يستعمل صدى TikTok</h2>
-<ul><li>تربط حسابك أنت عبر <b>Login Kit</b> بإذنك، ويطلب صدى <span class="mono">user.info.basic</span> ليعرض اسم الحساب وصورته.</li>
-<li>عبر <b>Content Posting API</b> (<span class="mono">video.upload</span>) يصل المقطع مسوّدةً إلى تطبيق TikTok عندك <b>بعد أن تعتمده</b>، وتنشره أنت منه.</li>
+<ul><li>يُربط كلّ حساب TikTok، حسابُك أو حسابُ عميلك، عبر <b>Login Kit</b> بإذن صاحبه، ويطلب صدى <span class="mono">user.info.basic</span> ليعرض اسم الحساب وصورته.</li>
+<li>عبر <b>Content Posting API</b> (<span class="mono">video.upload</span>) يصل المقطع مسوّدةً إلى تطبيق TikTok عند صاحب الحساب <b>بعد أن يُعتمد</b>، وينشره هو منه.</li>
 <li>لا يقرأ صدى خلاصتك ولا متابعيك ولا رسائلك، ولا تُباع بياناتك ولا تُشارَك.</li></ul>
 <h2>الأمن</h2>
 <ul><li>أذونات الحسابات مشفّرةٌ بـ AES-GCM، والمفتاح في أسرار الخادم لا في القاعدة.</li>
@@ -190,8 +190,8 @@ brief, sources, posts and connected accounts, kept separate, and team members ha
 <h2>Supported platforms</h2>${platformRow()}
 <p><b>X, LinkedIn and YouTube</b> are live today. <b>TikTok and Instagram</b> use their official APIs; content is uploaded only after the account owner approves it.</p>
 <h2>How SADA uses TikTok</h2>
-<ul><li>You connect <b>your own</b> TikTok account through <b>Login Kit</b>. SADA requests <span class="mono">user.info.basic</span> to show the connected account’s display name and avatar.</li>
-<li>Through the <b>Content Posting API</b> (<span class="mono">video.upload</span>), a video is sent to your TikTok app as a draft <b>only after you approve it</b>, and you publish it from there.</li>
+<ul><li>Each TikTok account, yours or a client’s, is connected through <b>Login Kit</b> with its owner’s authorization. SADA requests <span class="mono">user.info.basic</span> to show the connected account’s display name and avatar.</li>
+<li>Through the <b>Content Posting API</b> (<span class="mono">video.upload</span>), a video is sent to the account owner’s TikTok app as a draft <b>only after it is approved</b>, and they publish it from there.</li>
 <li>SADA does not read your feed, followers or messages. Your data is never sold or shared.</li></ul>
 <h2>Security</h2>
 <ul><li>Platform access credentials are encrypted with AES-GCM; the key is kept in server secrets, not in the database.</li>

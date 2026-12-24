@@ -2807,7 +2807,7 @@ YouTube يردّ Cloudflare فسترى الرفضَ بسببه أوّلَ مرّ
 مكتوبةً في عقد العميل غالبًا)، وأنّ جهةَ التشغيل وبريدَ التواصل مضبوطان (وهو M-17).
 
 **٢ · لماذا الآن.** لأنّ D-322 جعل الصفحةَ تسمّي النقلَ خارج المملكة صراحةً — وكانت تسكت عنه — **ومراجعاتُ المنصّات تقرؤها**
-(M-03 وM-24 وM-28 وM-29)، وعملاؤك يقرؤونها حين تعطيهم الرابط. وتسبقها M-17 (بلا كيانٍ ولا بريدٍ تقول الصفحةُ «لم يُضبط بريد تواصل»).
+(M-03 وM-24 وM-28)، وعملاؤك يقرؤونها حين تعطيهم الرابط. وتسبقها M-17 (بلا كيانٍ ولا بريدٍ تقول الصفحةُ «لم يُضبط بريد تواصل»).
 
 **٣ · الخطوات.**
 
@@ -3191,11 +3191,11 @@ YouTube يردّ Cloudflare فسترى الرفضَ بسببه أوّلَ مرّ
 
 1. `npx wrangler d1 migrations apply sada-staging --remote` — وفي القائمة `0069_plan_platform_flags.sql`.
 2. انشر الشيفرة على staging.
-3. أتمم M-14 (Instagram) وM-24 (TikTok) إن لم تتمّا: في `https://sada2.basserh.com/panel` ← **القنوات** ← **اربط** لكلٍّ منهما، حتّى تقول بطاقتُه «نشط».
+3. أتمم M-24 (Instagram) وM-14 (TikTok) إن لم تتمّا: في `https://sada2.basserh.com/panel` ← **القنوات** ← **اربط** لكلٍّ منهما، حتّى تقول بطاقتُه «نشط».
 4. افتح **خطّة جديدة** ← الخطوة ٢ «المنصّات»: يجب أن ترى أربعَ بطاقات. (ولتجربة العلم بلا ربط: `npx wrangler d1 execute sada-staging --remote --command "INSERT INTO plan_platform_flags (org_id, platform, enabled, updated_by) VALUES ('<org>', 'tiktok', 1, 'owner')"`.)
 5. ابنِ الخطّة، وفي المراجعة أضف صورةً لبند Instagram ومقطعًا لبند TikTok، ثمّ اعتمد بندًا من كلّ منصّة بموعدٍ بعد ربع ساعة.
 
-**٤ · ما يعني النجاح.** بندُ Instagram بلا وسيطٍ يظهر في شريط الفحص «وسيط ناقص» ولا يُجدوَل؛ وبعد الموعد منشورٌ ظاهرٌ على كلّ منصّةٍ من الأربع، و`SELECT platform, idempotency_key FROM posts WHERE plan_id = '<plan>'` يعطي مفتاحًا مختلفًا لكلّ منصّة، و`SELECT operation FROM cost_ledger ORDER BY at DESC LIMIT 10` فيه سطرٌ لكلّ نشرٍ مدفوع.
+**٤ · ما يعني النجاح.** بندُ Instagram بلا وسيطٍ يظهر في شريط الفحص «وسيط ناقص» ولا يُجدوَل؛ وبعد الموعد منشورٌ ظاهرٌ على LinkedIn وX وInstagram، وعلى TikTok إشعارُ مسوّدةٍ في التطبيق تنشرها بيدك (D-519)، و`SELECT platform, idempotency_key FROM posts WHERE plan_id = '<plan>'` يعطي مفتاحًا مختلفًا لكلّ منصّة، و`SELECT operation FROM cost_ledger ORDER BY at DESC LIMIT 10` فيه سطرٌ لكلّ نشرٍ مدفوع.
 
 **٥ · ماذا لو فشل.** لا تظهر بطاقةُ Instagram أو TikTok: اقرأ `SELECT platform, status FROM accounts WHERE org_id = '<org>'` — الحسابُ يجب أن يكون `active`. خطأ `no such table: plan_platform_flags` في سجلّ Worker: الترحيلُ لم يُطبَّق. فشلُ النشر: أرسل إليّ `last_error` من `posts` للبند وسطرَ السجلّ — لا رمزًا ولا سرًّا.
 

@@ -87,7 +87,8 @@ function withClientInBody(
   body: URLSearchParams,
 ): URLSearchParams {
   if (provider.clientAuth === 'body') {
-    body.set('client_id', creds.clientId)
+    // ‏وTikTok يسمّيه `client_key` هنا أيضًا، لا في رابط الإذن وحدَه (D-519)
+    body.set(provider.clientIdParam ?? 'client_id', creds.clientId)
     body.set('client_secret', creds.clientSecret)
   } else {
     // X يطلب client_id في الجسم أيضا مع Basic على مسار PKCE
@@ -101,6 +102,8 @@ interface RawToken {
   refresh_token?: unknown
   expires_in?: unknown
   refresh_token_expires_in?: unknown
+  /** ‏اسمُه عند TikTok. */
+  refresh_expires_in?: unknown
   scope?: unknown
 }
 
@@ -114,9 +117,10 @@ function parseToken(raw: RawToken, now: Date, requestedScopes: readonly string[]
   const expiresAt = new Date(now.getTime() + raw.expires_in * 1000).toISOString()
 
   const refreshToken = typeof raw.refresh_token === 'string' ? raw.refresh_token : null
+  const refreshFor = raw.refresh_token_expires_in ?? raw.refresh_expires_in
   const refreshExpiresAt =
-    refreshToken !== null && typeof raw.refresh_token_expires_in === 'number'
-      ? new Date(now.getTime() + raw.refresh_token_expires_in * 1000).toISOString()
+    refreshToken !== null && typeof refreshFor === 'number'
+      ? new Date(now.getTime() + refreshFor * 1000).toISOString()
       : null
 
   // X لا يعيد `scope` أحيانا؛ نسجل ما طلبناه بدل أن نترك الحقل فارغا
